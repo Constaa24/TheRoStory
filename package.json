@@ -40,7 +40,7 @@
     "eslint": "^10.0.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.3.0",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.3.0",
     "postcss": "^8.5.18",
     "stylelint": "^16.26.1",
     "stylelint-config-standard": "^39.0.1",
