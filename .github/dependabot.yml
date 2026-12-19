@@ -8,6 +8,15 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # A new major version of a tool usually needs its partners upgraded with
+    # it (stylelint-config-standard 41 wants stylelint 18; the build then
+    # fails on `npm install`) and a look at what it changes. Those upgrades
+    # are made by hand, on purpose (Vite, Tailwind, Lucide, TypeScript are
+    # waiting). Security fixes are not held back by this: Dependabot opens
+    # those whatever is written here.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
