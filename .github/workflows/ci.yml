@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
@@ -110,7 +110,7 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: denoland/setup-deno@v2
         with:
@@ -153,7 +153,7 @@ jobs:
         if: ${{ env.VITE_SUPABASE_URL == '' }}
         run: echo "::notice::Browser tests skipped — add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY as repository secrets to run them."
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: ${{ env.VITE_SUPABASE_URL != '' }}
 
       - uses: actions/setup-node@v5
