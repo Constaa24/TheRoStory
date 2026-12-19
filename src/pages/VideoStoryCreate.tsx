@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Category } from "@/lib/supabase";
-import { fetchCategories, uploadUserFile, uploadSubtitleFile, createArticle, updateArticle, deleteStorageFile, fetchAnyArticle, extractStoragePath, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage, type Article } from "@/lib/supabase";
+import { fetchCategories, uploadUserFile, uploadSubtitleFile, createArticle, updateArticle, deleteStorageFile, deleteStorageFileIfUnused, fetchAnyArticle, extractStoragePath, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage, type Article } from "@/lib/supabase";
 import { ARTICLE_LIMITS, MAX_VIDEO_BYTES, asMb } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
 import { useAuth } from "@/hooks/use-auth";
@@ -9,7 +9,7 @@ import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes";
 import { UnsavedChangesDialog } from "@/components/ui/unsaved-changes-dialog";
 import { PublishingFields, usePublishGuard, publishAtToSave, scheduleProblem, toLocalInput, fromLocalInput, type CheckItem } from "@/components/organisms/PublishingFields";
 import { useStoryDraft } from "@/hooks/use-story-draft";
-import { DraftOfferBanner, PreviewLink, useSaveBar } from "@/components/organisms/StoryDraftUi";
+import { DraftOfferBanner, EditorLoadError, PreviewLink, useSaveBar } from "@/components/organisms/StoryDraftUi";
 import { FormBlock, Field } from "@/components/ui/form-field";
 import { PageHead } from "@/components/layout/PageHead";
 import {
@@ -31,7 +31,7 @@ import {
   FilmExtrasFields, EMPTY_FILM_EXTRAS, filmExtrasFromArticle, filmExtrasSnapshot, filmExtrasErrors,
   shouldSendFilmExtras, draftToFilm, type FilmExtrasDraft,
 } from "@/components/organisms/FilmExtrasFields";
-import { prepareSubtitleFile } from "@/lib/subtitles";
+import { prepareSubtitleFile, decodeSubtitleBytes } from "@/lib/subtitles";
 
 const VideoStoryCreate: React.FC = () => {
   const { user, isAdmin } = useAuth();
@@ -42,6 +42,13 @@ const VideoStoryCreate: React.FC = () => {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // A story that could not be read must not open as an empty form: saving it
+  // would overwrite the real film with blanks.
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  // Which film the form holds. A poster made from a film that has since been
+  // replaced or removed must not land on the new one.
+  const filmTokenRef = useRef(0);
   const [isUploading, setIsUploading] = useState(false);
   const [isGeneratingPoster, setIsGeneratingPoster] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -235,7 +242,10 @@ const VideoStoryCreate: React.FC = () => {
           });
         }
       } catch (err) {
-        if (!isAbortError(err)) console.error("Error loading video data:", err);
+        if (!isAbortError(err)) {
+          console.error("Error loading video data:", err);
+          if (!cancelled) setLoadError(true);
+        }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -243,7 +253,7 @@ const VideoStoryCreate: React.FC = () => {
     loadAll();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingId]);
+  }, [editingId, reloadKey]);
 
   // Clean up files uploaded this session if the user leaves without saving.
   // savedRef gates it so a successful save (which navigates away) keeps its
@@ -303,6 +313,7 @@ const VideoStoryCreate: React.FC = () => {
       sessionUploadsRef.current.add(storagePath);
       toast.success(language === 'en' ? "Video uploaded" : "Video încărcat");
 
+      const token = ++filmTokenRef.current;
       setIsGeneratingPoster(true);
       createVideoPosterImageFile(file, `${crypto.randomUUID()}-poster.jpg`)
         .then(async (posterFile) => {
@@ -313,6 +324,11 @@ const VideoStoryCreate: React.FC = () => {
             userId: user.id,
             subfolder: 'stories/posters',
           });
+          if (token !== filmTokenRef.current) {
+            // The film was replaced or removed while this poster was made.
+            void deleteStorageFile('articles', posterRes.storagePath);
+            return;
+          }
           setPosterUrl(posterRes.publicUrl);
           setPosterStoragePath(posterRes.storagePath);
           sessionUploadsRef.current.add(posterRes.storagePath);
@@ -321,7 +337,7 @@ const VideoStoryCreate: React.FC = () => {
           console.warn("Poster generation/upload failed:", posterError);
           toast.warning(language === 'en' ? "Poster generation failed — upload one manually." : "Generarea posterului a eșuat — încarcă unul manual.");
         })
-        .finally(() => setIsGeneratingPoster(false));
+        .finally(() => { if (token === filmTokenRef.current) setIsGeneratingPoster(false); });
     } catch (error) {
       console.error("Error uploading video:", error);
       const message = error instanceof Error ? error.message : (language === 'en' ? "Error uploading video" : "Eroare la încărcarea videoclipului");
@@ -376,7 +392,13 @@ const VideoStoryCreate: React.FC = () => {
     const previousPath = film.subtitles[lang]?.path ?? null;
     setSubtitleUploading(lang);
     try {
-      const prepared = prepareSubtitleFile(await file.text(), file.name, language);
+      const { text, legacy } = decodeSubtitleBytes(await file.arrayBuffer());
+      const prepared = prepareSubtitleFile(text, file.name, language);
+      if (legacy) {
+        toast.info(language === 'en'
+          ? 'This file was not UTF-8; it was read as Windows-1250 (Central European). Check that ă, â, î, ș, ț look right.'
+          : 'Fișierul nu era UTF-8; a fost citit ca Windows-1250 (Europa Centrală). Verifică dacă ă, â, î, ș, ț arată corect.');
+      }
       const { publicUrl, storagePath } = await uploadSubtitleFile(prepared.vtt, user.id);
       sessionUploadsRef.current.add(storagePath);
       if (previousPath && previousPath !== storagePath) discardStoredFile(previousPath);
@@ -451,7 +473,14 @@ const VideoStoryCreate: React.FC = () => {
       return;
     }
     if (!titleEn || !titleRo || !categoryId || !videoUrl || !user) {
-      toast.error(language === 'en' ? "Please fill all required fields and upload a video" : "Completează toate câmpurile obligatorii și încarcă un film");
+      const en = language === 'en';
+      const missing = [
+        !titleEn && (en ? 'the English title' : 'titlul în engleză'),
+        !titleRo && (en ? 'the Romanian title' : 'titlul în română'),
+        !categoryId && (en ? 'a shelf' : 'un raft'),
+        !videoUrl && (en ? 'the film' : 'filmul'),
+      ].filter(Boolean).join(', ');
+      toast.error(en ? `Still missing: ${missing}.` : `Mai lipsesc: ${missing}.`);
       return;
     }
     if (!isArchiveMediaUrl(posterUrl) || !isArchiveMediaUrl(videoUrl)) {
@@ -490,7 +519,7 @@ const VideoStoryCreate: React.FC = () => {
       // The save committed — the article no longer references media the
       // user removed/replaced this session, so it's safe to delete now.
       for (const path of pendingDeletesRef.current) {
-        void deleteStorageFile('articles', path);
+        void deleteStorageFileIfUnused('articles', path, editingId);
       }
       pendingDeletesRef.current.clear();
       navigate("/admin");
@@ -516,6 +545,19 @@ const VideoStoryCreate: React.FC = () => {
       <meta name="robots" content="noindex, nofollow" />
     </PageHead>
   );
+
+  if (!isLoading && loadError) {
+    return (
+      <>
+        {pageHead}
+        <EditorLoadError
+          language={language}
+          onRetry={() => { setLoadError(false); setIsLoading(true); setReloadKey((k) => k + 1); }}
+          onBack={() => navigate('/admin')}
+        />
+      </>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -699,6 +741,10 @@ const VideoStoryCreate: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
+                        if (!window.confirm(language === 'en'
+                          ? 'Remove this film? Nothing is lost until you save, unless you just uploaded it.'
+                          : 'Elimini acest film? Nu se pierde nimic până nu salvezi, în afară de cazul în care tocmai l-ai încărcat.')) return;
+                        filmTokenRef.current++;
                         discardStoredFile(videoStoragePath);
                         discardStoredFile(posterStoragePath);
                         setVideoUrl('');
@@ -869,9 +915,9 @@ const VideoStoryCreate: React.FC = () => {
           </button>
           <button
             onClick={() => publishGuard.guard(handleSave)}
-            disabled={isSaving || isUploading || isGeneratingPoster || !videoUrl}
+            disabled={isSaving || isUploading || isGeneratingPoster || !!subtitleUploading || !videoUrl}
             className="btn-ed"
-            style={{ opacity: isSaving || isUploading || isGeneratingPoster || !videoUrl ? 0.5 : 1 }}
+            style={{ opacity: isSaving || isUploading || isGeneratingPoster || !!subtitleUploading || !videoUrl ? 0.5 : 1 }}
           >
             {isSaving ? (
               <>

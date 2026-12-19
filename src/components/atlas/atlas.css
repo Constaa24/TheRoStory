@@ -589,7 +589,9 @@
   .at-tool { position: static; }
   .at-tool-btn,
   .at-tool .at-pop { pointer-events: auto; }
-  .at-tool-btn { min-height: 32px; padding: 0 11px; }
+  /* Romanian labels are longer: one line each, and a touch smaller, so the
+     strip stays a single row over the sky instead of wrapping onto the pins. */
+  .at-tool-btn { min-height: 32px; padding: 0 10px; white-space: nowrap; font-size: 12.5px; }
   .at-tool .at-pop {
     inset: 40px 0 0; width: auto; min-width: 0; max-width: none;
     overflow: auto; overscroll-behavior: contain; padding: 10px 12px;

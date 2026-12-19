@@ -1,6 +1,6 @@
 // Shared JSON response builder for all edge functions. Every endpoint
 // returns `application/json` bodies with the per-request CORS headers;
-// centralizing the boilerplate keeps the five functions consistent.
+// centralizing the boilerplate keeps the edge functions consistent.
 
 export const jsonResponse = (
   status: number,

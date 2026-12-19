@@ -139,7 +139,7 @@ export const PictureBook: React.FC<{ frames: Frame[]; title: string; language: L
         {frames.map((f, i) => (
           <li key={`${f.url}-print-${i}`} style={{ breakInside: "avoid", marginBottom: 24 }}>
             <figure className="m-0">
-              <img src={storageImage(f.url, "feature")} alt={altOf(f, i)} style={{ width: "100%", height: "auto" }} />
+              <img src={storageImage(f.url, "feature")} alt={altOf(f, i)} loading="lazy" decoding="async" style={{ width: "100%", height: "auto" }} />
               {captionOf(f, language) && <figcaption style={{ marginTop: 8 }}>{toRoman(i + 1)}. {captionOf(f, language)}</figcaption>}
             </figure>
           </li>

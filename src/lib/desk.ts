@@ -7,7 +7,7 @@
  */
 import {
   supabase, toCamelCase, toCamelCaseArray, invalidatePublicContentCache, extractStoragePath, deleteStorageFile,
-  invokeAdminFunction, fetchAllRows, type Article, type Comment,
+  invokeAdminFunction, fetchAllRows, requireRows, type Article, type Comment,
 } from "@/lib/supabase";
 
 // Every list on the desk is read through fetchAllRows: PostgREST answers at
@@ -94,8 +94,9 @@ export const fetchAllViewCounts = async (): Promise<Record<string, number>> => {
 /** Publish (clearing any schedule) or move back to drafts. Admins only; the database enforces it. */
 export const setArticlesPublished = async (ids: string[], published: boolean): Promise<void> => {
   if (!ids.length) return;
-  const { error } = await supabase.from("articles").update({ is_published: published, publish_at: null }).in("id", ids);
+  const { data, error } = await supabase.from("articles").update({ is_published: published, publish_at: null }).in("id", ids).select("id");
   if (error) throw error;
+  requireRows(data, "stories", ids.length);
   invalidatePublicContentCache();
 };
 
@@ -112,8 +113,9 @@ export const deleteArticleWithMedia = async (id: string): Promise<void> => {
         .map((url) => (url ? extractStoragePath(url, "articles") : null))
         .filter((p): p is string => !!p)
     : [];
-  const { error } = await supabase.from("articles").delete().eq("id", id);
+  const { data: gone, error } = await supabase.from("articles").delete().eq("id", id).select("id");
   if (error) throw error;
+  requireRows(gone, "story");
   invalidatePublicContentCache();
   for (const p of paths) void deleteStorageFile("articles", p);
 };
@@ -126,8 +128,9 @@ export const updateShelf = async (id: string, patch: { descriptionEn?: string | 
   const row: Record<string, string | null> = {};
   if (patch.descriptionEn !== undefined) row.description_en = patch.descriptionEn?.trim() || null;
   if (patch.descriptionRo !== undefined) row.description_ro = patch.descriptionRo?.trim() || null;
-  const { error } = await supabase.from("categories").update(row).eq("id", id);
+  const { data, error } = await supabase.from("categories").update(row).eq("id", id).select("id");
   if (error) throw error;
+  requireRows(data, "shelf");
   invalidatePublicContentCache();
 };
 
@@ -186,8 +189,9 @@ export const fetchDeskNotes = async (): Promise<DeskNote[]> => {
 
 /** Hide a note (only its writer and admins see it) or bring it back. */
 export const setNoteHidden = async (id: string, hidden: boolean): Promise<void> => {
-  const { error } = await supabase.from("comments").update({ hidden_at: hidden ? new Date().toISOString() : null }).eq("id", id);
+  const { data, error } = await supabase.from("comments").update({ hidden_at: hidden ? new Date().toISOString() : null }).eq("id", id).select("id");
   if (error) throw error;
+  requireRows(data, "note");
 };
 
 /** Clear a note's flags: the editors have looked and are keeping it. */
@@ -197,8 +201,9 @@ export const clearNoteFlags = async (id: string): Promise<void> => {
 };
 
 export const deleteNote = async (id: string): Promise<void> => {
-  const { error } = await supabase.from("comments").delete().eq("id", id);
+  const { data, error } = await supabase.from("comments").delete().eq("id", id).select("id");
   if (error) throw error;
+  requireRows(data, "note");
 };
 
 /** A reader flags a note for the editors. True if flagged (or already was). */

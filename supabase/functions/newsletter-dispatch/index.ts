@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.112.4";
 import { getCorsHeaders, isAllowedOrigin } from "../_shared/cors.ts";
 import { createRateLimiter, getClientIp } from "../_shared/rate-limit.ts";
 import { jsonResponse } from "../_shared/http.ts";
@@ -150,7 +150,10 @@ Deno.serve(async (req) => {
     if (roleError) throw roleError;
     if (role?.role !== "admin") return jsonResponse(403, { error: "Admin access required" }, corsHeaders);
 
-    const body = await req.json().catch(() => ({} as Record<string, unknown>));
+    // A body that isn't a JSON object (empty, "null", a list) is the caller's mistake.
+    const parsed = await req.json().catch(() => null);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return jsonResponse(400, { error: "Invalid request" }, corsHeaders);
+    const body = parsed as Record<string, unknown>;
     const action = body.action;
     const subject = String(body.subject ?? "").trim();
     const letter = String(body.body ?? "");

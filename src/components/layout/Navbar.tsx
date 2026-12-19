@@ -359,6 +359,13 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
     fetchCategories().then(setCategories).catch(() => {});
   }, []);
 
+  // The page behind must not scroll while the search is open.
+  React.useEffect(() => {
+    const was = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = was; };
+  }, []);
+
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -479,7 +486,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
               aria-labelledby="nav-search-title"
               aria-describedby="nav-search-hint"
               aria-activedescendant={showList ? `nav-search-r${selected}` : undefined}
-              placeholder={en ? "Try ‘Voroneț’, ‘salt mines’, ‘Mărțișor’…" : "Încearcă ‘Voroneț’, ‘saline’, ‘Mărțișor’…"}
+              placeholder={en ? "Try a place, a name, a tradition…" : "Încearcă un loc, un nume, o tradiție…"}
               className="rs-search-input"
             />
             {isSearching ? (

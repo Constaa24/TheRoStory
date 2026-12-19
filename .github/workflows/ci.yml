@@ -10,16 +10,18 @@ name: CI
 #
 # vitest.config.ts hard-codes dummy Supabase credentials for `test.env`, so
 # the unit tests reach nothing real. The browser suite (`npm run test:e2e`)
-# is deliberately NOT here — it builds the app and needs the real
-# VITE_SUPABASE_* values to render anything, so it would need secrets and
-# would go red on every fork PR. Run it locally before deploying, or add a
-# second workflow once those secrets exist.
+# runs in the e2e job below; it needs the two public VITE_SUPABASE_* values
+# as repository secrets and skips itself, saying so, when they are absent.
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # Weekly, so a newly published advisory turns the audit step red on a quiet
+  # week too, not only on the next push.
+  schedule:
+    - cron: "17 6 * * 1"
 
 # A second push to the same branch makes the first run irrelevant.
 concurrency:

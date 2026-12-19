@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.112.4"
 import { getCorsHeaders, isAllowedOrigin } from "../_shared/cors.ts"
 import { createRateLimiter, getClientIp } from "../_shared/rate-limit.ts"
 import { jsonResponse } from "../_shared/http.ts"
@@ -109,10 +109,14 @@ async function removeNewsletterSubscription(adminClient: SupabaseClient, email: 
   const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
   if (!RESEND_API_KEY) return
   try {
-    await fetch(`https://api.resend.com/contacts/${encodeURIComponent(normalized)}`, {
+    const res = await fetch(`https://api.resend.com/contacts/${encodeURIComponent(normalized)}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
     })
+    // 404 = never was a contact there, which is as good as deleted.
+    if (!res.ok && res.status !== 404) {
+      console.warn('removeNewsletterSubscription resend delete refused', res.status)
+    }
   } catch (err) {
     console.warn('removeNewsletterSubscription resend delete failed', err instanceof Error ? err.message : String(err))
   }
@@ -206,19 +210,21 @@ Deno.serve(async (req) => {
         return jsonResponse(403, { error: 'Admins cannot delete their own account' }, corsHeaders)
       }
 
-      // Storage cleanup before the auth row delete: storage objects don't
-      // cascade with auth.users, so without this they orphan forever.
-      // The articles/comments rows themselves cascade via the FK
-      // (migration 20260511000000), so we only need to handle storage.
-      await deleteUserStorage(adminClient, user.id)
-      // Newsletter is keyed by email, not user_id, so it doesn't cascade.
-      await removeNewsletterSubscription(adminClient, user.email)
-
+      // The account goes first: if that fails the person still has an
+      // account AND all their files, and can simply try again. The clean-up
+      // after it is best-effort and never throws.
       const { error } = await adminClient.auth.admin.deleteUser(user.id)
       if (error) {
         console.error('deleteOwnAccount failed', error.message)
         return jsonResponse(500, { error: 'Failed to delete account' }, corsHeaders)
       }
+
+      // Storage objects don't cascade with auth.users, so without this they
+      // orphan forever. The articles/comments rows themselves cascade via
+      // the FK (migration 20260511000000), so only storage is left.
+      await deleteUserStorage(adminClient, user.id)
+      // Newsletter is keyed by email, not user_id, so it doesn't cascade.
+      await removeNewsletterSubscription(adminClient, user.email)
 
       return jsonResponse(200, { success: true }, corsHeaders)
     }
@@ -227,11 +233,24 @@ Deno.serve(async (req) => {
     if (action === 'exportOwnData') {
       try {
         const normalizedEmail = (user.email ?? '').trim().toLowerCase()
+        // The API returns at most 1,000 rows a call: take every page, so a
+        // prolific writer's export is the whole of what we hold.
+        type Row = Record<string, unknown>
+        const allRows = async (table: string, column: string, order: string): Promise<{ data: Row[]; error: { message: string } | null }> => {
+          const rows: Row[] = []
+          for (let from = 0; ; from += 1000) {
+            const { data, error } = await adminClient.from(table).select('*').eq(column, user.id).order(order, { ascending: true }).range(from, from + 999)
+            if (error) return { data: [], error }
+            rows.push(...(data ?? []))
+            if (!data || data.length < 1000) break
+          }
+          return { data: rows, error: null }
+        }
         const [profileRes, articlesRes, commentsRes, favoritesRes, roleRes, flagsRes, newsletterRes] = await Promise.all([
           adminClient.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-          adminClient.from('articles').select('*').eq('user_id', user.id),
-          adminClient.from('comments').select('*').eq('user_id', user.id),
-          adminClient.from('favorites').select('*').eq('user_id', user.id),
+          allRows('articles', 'user_id', 'id'),
+          allRows('comments', 'user_id', 'id'),
+          allRows('favorites', 'user_id', 'id'),
           adminClient.from('user_roles').select('role').eq('user_id', user.id).maybeSingle(),
           // Notes this reader flagged for the editors (migration 20261110120000).
           adminClient.from('comment_flags').select('comment_id, created_at').eq('user_id', user.id),
@@ -241,6 +260,12 @@ Deno.serve(async (req) => {
                 .eq('email', normalizedEmail).maybeSingle()
             : Promise.resolve({ data: null }),
         ])
+
+        // A part that could not be read must not be handed over as "nothing":
+        // an export that quietly leaves things out is worse than an error.
+        const failedPart = [profileRes, articlesRes, commentsRes, favoritesRes, roleRes, flagsRes, newsletterRes]
+          .find((r) => (r as { error?: { message: string } | null }).error)
+        if (failedPart) throw new Error((failedPart as { error: { message: string } }).error.message)
 
         const exported = {
           exportedAt: new Date().toISOString(),
@@ -399,21 +424,33 @@ Deno.serve(async (req) => {
         return jsonResponse(400, { error: 'Cannot delete your own account' }, corsHeaders)
       }
 
-      // Storage objects don't cascade with auth.users — clean them up
-      // first so they don't orphan in the bucket. Articles/comments rows
-      // cascade via the FK (migration 20260511000000).
-      await deleteUserStorage(adminClient, id)
-      // Newsletter is keyed by email (no FK), so look up the target's email
-      // and remove their subscription too.
-      try {
-        const { data: target } = await adminClient.auth.admin.getUserById(id)
-        await removeNewsletterSubscription(adminClient, target?.user?.email)
-      } catch (err) {
-        console.warn('deleteUser newsletter cleanup failed', err instanceof Error ? err.message : String(err))
+      // Another admin is removed by first making them a reader: a deletion
+      // here is not one click from taking the desk away.
+      const { data: targetRole, error: targetRoleError } = await adminClient
+        .from('user_roles').select('role').eq('user_id', id).maybeSingle()
+      if (targetRoleError) throw targetRoleError
+      if (targetRole?.role === 'admin') {
+        return jsonResponse(403, { error: 'Change this admin to another role before deleting the account' }, corsHeaders)
       }
 
+      // The target's email is needed for the newsletter clean-up, and is
+      // gone once the account is.
+      let targetEmail: string | null | undefined
+      try {
+        const { data: target } = await adminClient.auth.admin.getUserById(id)
+        targetEmail = target?.user?.email
+      } catch (err) {
+        console.warn('deleteUser email lookup failed', err instanceof Error ? err.message : String(err))
+      }
+
+      // The account first, so a failure leaves it whole (with its files)
+      // rather than half emptied. Storage objects don't cascade with
+      // auth.users, so clean them up after; articles/comments rows cascade
+      // via the FK (migration 20260511000000). Newsletter is keyed by email.
       const { error } = await adminClient.auth.admin.deleteUser(id)
       if (error) throw error
+      await deleteUserStorage(adminClient, id)
+      await removeNewsletterSubscription(adminClient, targetEmail)
 
       return jsonResponse(200, { success: true }, corsHeaders)
     }

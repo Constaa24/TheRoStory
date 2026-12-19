@@ -69,14 +69,18 @@ const Profile: React.FC = () => {
   const setTab = (next: "shelf" | "notes" | "settings") =>
     setSearchParams(next === "shelf" ? {} : { tab: next }, { replace: true });
   const [notes, setNotes] = useState<ReaderNote[] | null>(null);
+  // A failed load is not "no notes": say so, and offer another try.
+  const [notesFailed, setNotesFailed] = useState(false);
+  const [notesReload, setNotesReload] = useState(0);
   useEffect(() => {
     if (!user?.id) return;
     let cancelled = false;
+    setNotesFailed(false);
     fetchReaderNotes(user.id)
       .then((rows) => { if (!cancelled) setNotes(rows); })
-      .catch(() => { if (!cancelled) setNotes([]); });
+      .catch(() => { if (!cancelled) { setNotes([]); setNotesFailed(true); } });
     return () => { cancelled = true; };
-  }, [user?.id]);
+  }, [user?.id, notesReload]);
   const isMountedRef = useRef(true);
   useEffect(() => () => { isMountedRef.current = false; }, []);
 
@@ -614,6 +618,13 @@ const Profile: React.FC = () => {
             <section id="profile-panel-notes" role="tabpanel" aria-labelledby="profile-tab-notes" style={{ maxWidth: 820 }}>
               {notes === null ? (
                 <p className="m-0 font-display italic" style={{ fontSize: 20, color: 'var(--text-dim)' }}>{en ? 'Gathering your notes…' : 'Îți adunăm notele…'}</p>
+              ) : notesFailed ? (
+                <p role="alert" className="m-0 font-display italic" style={{ fontSize: 20, color: 'var(--danger)' }}>
+                  {en ? 'Your notes could not be loaded.' : 'Notele tale nu au putut fi încărcate.'}{' '}
+                  <button type="button" className="underline" style={{ color: 'var(--gold)', fontStyle: 'normal', fontFamily: 'var(--ui)', fontSize: 15, minHeight: 36 }} onClick={() => { setNotes(null); setNotesReload((k) => k + 1); }}>
+                    {en ? 'Try again' : 'Încearcă din nou'}
+                  </button>
+                </p>
               ) : notes.length === 0 ? (
                 <div className="py-16 px-6 text-center" style={{ border: '1px dashed var(--gold-deep)', borderRadius: 24 }}>
                   <p className="m-0 mb-2 font-display italic" style={{ fontSize: 30, color: 'var(--parchment)' }}>{en ? 'No notes yet.' : 'Încă nicio notă.'}</p>
@@ -633,7 +644,7 @@ const Profile: React.FC = () => {
                         </>
                       )}
                     </p>
-                    <p className="m-0" style={{ fontSize: 18, lineHeight: 1.6, color: 'var(--text)', whiteSpace: 'pre-wrap' }}>{n.content}</p>
+                    <p className="m-0" style={{ fontSize: 18, lineHeight: 1.6, color: 'var(--text)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{n.content}</p>
                   </article>
                 ))
               )}

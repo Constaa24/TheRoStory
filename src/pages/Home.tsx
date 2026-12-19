@@ -139,13 +139,13 @@ const Home: React.FC = () => {
     const raw = parseInt(searchParams.get('page') || '1', 10);
     return Number.isFinite(raw) && raw > 0 ? raw : 1;
   })();
-  const setCurrentPage = useCallback((nextPage: number) => {
+  const setCurrentPage = useCallback((nextPage: number, replace = false) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (nextPage <= 1) next.delete('page');
       else next.set('page', String(nextPage));
       return next;
-    }, { replace: false });
+    }, { replace });
   }, [setSearchParams]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -167,6 +167,7 @@ const Home: React.FC = () => {
   const handleRandomStory = async () => {
     const a = await fetchRandomArticle().catch(() => null);
     if (a) navigate(`/article/${a.id}`, { state: HOME_LINK_STATE });
+    else toast.error(language === 'en' ? 'Could not pick a story just now. Please try again.' : 'Nu am putut alege o poveste acum. Încearcă din nou.');
   };
 
   const toArchive = () => {
@@ -177,7 +178,8 @@ const Home: React.FC = () => {
 
   const handleCategoryChange = (catId: string | null) => {
     setSelectedCategory(catId);
-    setCurrentPage(1);
+    // Choosing a shelf is not a place to come back to: no extra Back step.
+    setCurrentPage(1, true);
     toArchive();
   };
 

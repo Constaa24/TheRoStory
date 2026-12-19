@@ -629,6 +629,8 @@ main:focus-visible {
   display: block;
   margin-bottom: 8px;
 }
+/* A label laid out as a row (the "Timeless" checkbox) keeps its flex. */
+.ed-form label.flex { display: flex; }
 /* The editors' dropdowns stand as tall as the text fields beside them. */
 .ed-form button[role="combobox"] {
   height: auto;

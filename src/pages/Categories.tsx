@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Motif } from "@/components/story/Ornaments";
@@ -60,6 +61,7 @@ const Categories: React.FC = () => {
   const handleRandomStory = async () => {
     const a = await fetchRandomArticle().catch(() => null);
     if (a) navigate(`/article/${a.id}`, { state: { from: '/categories' } });
+    else toast.error(en ? 'Could not pick a story just now. Please try again.' : 'Nu am putut alege o poveste acum. Încearcă din nou.');
   };
 
   const pageTitle = en ? "Shelves" : "Rafturi";

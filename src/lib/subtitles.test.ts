@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cueAt, formatClock, parseClock, parseVtt, prepareSubtitleFile, srtToVtt } from './subtitles';
+import { cueAt, decodeSubtitleBytes, formatClock, parseClock, parseVtt, prepareSubtitleFile, srtToVtt } from './subtitles';
 
 const SRT = `1
 00:00:01,000 --> 00:00:04,250
@@ -103,5 +103,39 @@ describe('clock times', () => {
     expect(parseClock('1:75')).toBeNull();
     expect(parseClock('one')).toBeNull();
     expect(parseClock('')).toBeNull();
+  });
+});
+
+describe('subtitle files in other encodings', () => {
+  // "ș" and "ț" (comma below) are not in Windows-1250; the old code page has
+  // the cedilla forms ş ţ at 0xBA and 0xFE instead, and ă â î at 0xE3 0xE2 0xEE.
+  const win1250 = (text: string) => {
+    const map: Record<string, number> = { 'ă': 0xe3, 'â': 0xe2, 'î': 0xee, 'ş': 0xba, 'ţ': 0xfe };
+    return new Uint8Array([...text].map((c) => map[c] ?? c.charCodeAt(0))).buffer as ArrayBuffer;
+  };
+
+  it('reads UTF-8 as it is', () => {
+    const bytes = new TextEncoder().encode('Încă o noapte').buffer as ArrayBuffer;
+    expect(decodeSubtitleBytes(bytes)).toEqual({ text: 'Încă o noapte', legacy: false });
+  });
+
+  it('reads Windows-1250 instead of losing the letters, and says so', () => {
+    const { text, legacy } = decodeSubtitleBytes(win1250('ăâîşţ'));
+    expect(legacy).toBe(true);
+    expect(text).toBe('ăâîşţ');
+  });
+
+  it('reads UTF-16 with a byte-order mark', () => {
+    const le = new Uint8Array([0xff, 0xfe, 0x41, 0x00, 0x42, 0x00]).buffer as ArrayBuffer;
+    expect(decodeSubtitleBytes(le).text.replace('\uFEFF', '')).toBe('AB');
+  });
+
+  it('turns cedilla s and t into the comma-below letters the site uses', () => {
+    const out = prepareSubtitleFile('1\n00:00:01,000 --> 00:00:02,000\nşi ţara\n', 'a.srt', 'en');
+    expect(out.vtt).toContain('și țara');
+  });
+
+  it('refuses a file with unreadable characters rather than saving them', () => {
+    expect(() => prepareSubtitleFile('1\n00:00:01,000 --> 00:00:02,000\nbro\uFFFDen\n', 'a.srt', 'en')).toThrow(/unreadable/i);
   });
 });

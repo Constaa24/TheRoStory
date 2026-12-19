@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase";
 import type { AuthResponse, AuthTokenResponsePassword, OAuthResponse, User, UserResponse } from "@supabase/supabase-js";
 import { isAbortError } from "@/lib/utils";
 import { detectLanguage, localizedPath, stripLanguage } from "@/lib/locale";
-import { clearStoryDrafts } from "@/lib/story-draft";
+import { allowDraftWrites, blockDraftWrites, clearStoryDrafts } from "@/lib/story-draft";
 import { rememberReturnPath } from "@/lib/return-path";
 
 /**
@@ -226,6 +226,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const handleUserAuthenticated = async (supabaseUser: User) => {
     if (!supabaseUser || !mountedRef.current) return;
+    allowDraftWrites();
 
     // Cancel any previous in-flight profile/role fetch
     fetchControllerRef.current?.abort();
@@ -337,6 +338,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     persistRecoveryMode(false);
     // Unsaved story copies belong to the person who made them: a shared
     // computer shouldn't keep them for the next one (lib/story-draft).
+    blockDraftWrites();
     clearStoryDrafts(user?.id);
     void supabase.auth.signOut();
   };

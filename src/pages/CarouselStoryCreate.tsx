@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Category, MediaCaption } from "@/lib/supabase";
-import { fetchCategories, uploadUserFile, createArticle, updateArticle, deleteStorageFile, fetchAnyArticle, extractStoragePath, ARTICLE_LIMITS, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage, type Article } from "@/lib/supabase";
+import { fetchCategories, uploadUserFile, createArticle, updateArticle, deleteStorageFile, deleteStorageFileIfUnused, fetchAnyArticle, extractStoragePath, ARTICLE_LIMITS, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage, type Article } from "@/lib/supabase";
 
 type GalleryItem = { id: string; url: string; storagePath: string | null };
 import { useLanguage } from "@/hooks/use-language";
@@ -10,7 +10,7 @@ import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes";
 import { UnsavedChangesDialog } from "@/components/ui/unsaved-changes-dialog";
 import { PublishingFields, usePublishGuard, publishAtToSave, scheduleProblem, toLocalInput, fromLocalInput, type CheckItem } from "@/components/organisms/PublishingFields";
 import { useStoryDraft } from "@/hooks/use-story-draft";
-import { DraftOfferBanner, PreviewLink, useSaveBar } from "@/components/organisms/StoryDraftUi";
+import { DraftOfferBanner, EditorLoadError, PreviewLink, useSaveBar } from "@/components/organisms/StoryDraftUi";
 import { FormBlock, Field } from "@/components/ui/form-field";
 import { PageHead } from "@/components/layout/PageHead";
 import {
@@ -38,6 +38,10 @@ const CarouselStoryCreate: React.FC = () => {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // A story that could not be read must not open as an empty form: saving
+  // that would overwrite the real story with blanks.
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublished, setIsPublished] = useState(false);
@@ -156,6 +160,7 @@ const CarouselStoryCreate: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setLoadError(false);
     const loadAll = async () => {
       try {
         const [cats] = await Promise.all([fetchCategories()]);
@@ -231,7 +236,10 @@ const CarouselStoryCreate: React.FC = () => {
           });
         }
       } catch (err) {
-        if (!isAbortError(err)) console.error('Error loading carousel data:', err);
+        if (!isAbortError(err)) {
+          console.error('Error loading carousel data:', err);
+          if (!cancelled) setLoadError(true);
+        }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -239,7 +247,7 @@ const CarouselStoryCreate: React.FC = () => {
     loadAll();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingId]);
+  }, [editingId, reloadKey]);
 
   // Clean up files uploaded this session if the user leaves without saving.
   // savedRef gates it so a successful save (which navigates away) keeps its
@@ -257,36 +265,55 @@ const CarouselStoryCreate: React.FC = () => {
   }, [flushDraft]);
 
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) return;
     if (!user?.id) {
       toast.error(language === 'en' ? "Not authenticated" : "Neautentificat");
       event.target.value = "";
       return;
     }
-    if (isFull) {
+    const room = ARTICLE_LIMITS.MEDIA_URLS_MAX - items.length;
+    if (room <= 0) {
       toast.error(language === 'en'
         ? `Gallery limit reached (max ${ARTICLE_LIMITS.MEDIA_URLS_MAX} images).`
         : `Limita galeriei atinsă (maxim ${ARTICLE_LIMITS.MEDIA_URLS_MAX} imagini).`);
       event.target.value = "";
       return;
     }
+    // Several pictures can be picked at once; they go up one after another
+    // and keep the order they were chosen in.
+    const batch = files.slice(0, room);
+    if (batch.length < files.length) {
+      toast.info(language === 'en'
+        ? `Only ${batch.length} of ${files.length} fit — the gallery holds ${ARTICLE_LIMITS.MEDIA_URLS_MAX} images.`
+        : `Doar ${batch.length} din ${files.length} încap — galeria are loc pentru ${ARTICLE_LIMITS.MEDIA_URLS_MAX} imagini.`);
+    }
     setIsUploading(true);
+    let uploaded = 0;
     try {
-      const { publicUrl, storagePath } = await uploadUserFile(file, {
-        bucket: 'articles',
-        kind: 'image',
-        userId: user.id,
-        subfolder: 'carousels',
-      });
-      setItems(prev => [...prev, { id: crypto.randomUUID(), url: publicUrl, storagePath }]);
-      setMediaCaptions(prev => [...prev, { en: "", ro: "" }]);
-      sessionUploadsRef.current.add(storagePath);
-      toast.success(language === 'en' ? "Image uploaded" : "Imagine încărcată");
-    } catch (error) {
-      console.error("Error uploading image:", error);
-      const message = error instanceof Error ? error.message : (language === 'en' ? "Error uploading image" : "Eroare la încărcarea imaginii");
-      toast.error(message);
+      for (const file of batch) {
+        try {
+          const { publicUrl, storagePath } = await uploadUserFile(file, {
+            bucket: 'articles',
+            kind: 'image',
+            userId: user.id,
+            subfolder: 'carousels',
+          });
+          setItems(prev => [...prev, { id: crypto.randomUUID(), url: publicUrl, storagePath }]);
+          setMediaCaptions(prev => [...prev, { en: "", ro: "" }]);
+          sessionUploadsRef.current.add(storagePath);
+          uploaded += 1;
+        } catch (error) {
+          console.error("Error uploading image:", error);
+          const message = error instanceof Error ? error.message : (language === 'en' ? "Error uploading image" : "Eroare la încărcarea imaginii");
+          toast.error(batch.length > 1 ? `${file.name}: ${message}` : message);
+        }
+      }
+      if (uploaded > 0) {
+        toast.success(uploaded === 1
+          ? (language === 'en' ? "Image uploaded" : "Imagine încărcată")
+          : (language === 'en' ? `${uploaded} images uploaded` : `${uploaded} imagini încărcate`));
+      }
     } finally {
       setIsUploading(false);
       if (event.target) event.target.value = "";
@@ -431,7 +458,14 @@ const CarouselStoryCreate: React.FC = () => {
       return;
     }
     if (!titleEn || !titleRo || !categoryId || items.length === 0 || !user) {
-      toast.error(language === 'en' ? "Please fill all required fields and upload at least one image" : "Completează toate câmpurile obligatorii și încarcă cel puțin o imagine");
+      const missing: string[] = [];
+      if (!titleEn) missing.push(language === 'en' ? 'English title' : 'titlul în engleză');
+      if (!titleRo) missing.push(language === 'en' ? 'Romanian title' : 'titlul în română');
+      if (!categoryId) missing.push(language === 'en' ? 'shelf' : 'raftul');
+      if (items.length === 0) missing.push(language === 'en' ? 'at least one image' : 'cel puțin o imagine');
+      toast.error(language === 'en'
+        ? `Still needed: ${missing.join(', ')}.`
+        : `Mai lipsește: ${missing.join(', ')}.`);
       return;
     }
     if (!isArchiveMediaUrl(posterUrl) || items.some((i) => !isArchiveMediaUrl(i.url))) {
@@ -465,7 +499,7 @@ const CarouselStoryCreate: React.FC = () => {
       // The save committed — the article no longer references media the
       // user removed/replaced this session, so it's safe to delete now.
       for (const path of pendingDeletesRef.current) {
-        void deleteStorageFile('articles', path);
+        void deleteStorageFileIfUnused('articles', path, editingId);
       }
       pendingDeletesRef.current.clear();
       navigate("/admin");
@@ -498,6 +532,19 @@ const CarouselStoryCreate: React.FC = () => {
         {pageHead}
         <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'var(--gold)' }} />
       </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <>
+        {pageHead}
+        <EditorLoadError
+          language={language}
+          onRetry={() => { setIsLoading(true); setReloadKey((k) => k + 1); }}
+          onBack={() => navigate('/admin')}
+        />
+      </>
     );
   }
 
@@ -548,7 +595,7 @@ const CarouselStoryCreate: React.FC = () => {
         <div className="ed-container">
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.4fr] gap-10 items-start">
             {/* LEFT — meta */}
-            <div className="flex flex-col gap-7 lg:sticky lg:top-24">
+            <div className="flex flex-col gap-7 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1 lg:-m-1">
               <FormBlock title={language === 'en' ? 'Story details' : 'Detalii poveste'}>
                 <Field label={language === 'en' ? 'Title (English)' : 'Titlu (Engleză)'} required>
                   <input
@@ -728,6 +775,7 @@ const CarouselStoryCreate: React.FC = () => {
                 ref={imageInputRef}
                 onChange={handleImageUpload}
                 accept="image/*"
+                multiple
                 className="hidden"
               />
 
@@ -764,7 +812,7 @@ const CarouselStoryCreate: React.FC = () => {
                             >
                               {String(index + 1).padStart(2, '0')}
                             </span>
-                            {isFirst && (
+                            {isFirst && !posterUrl && (
                               <span
                                 className="font-ui text-[9px] flex items-center gap-1"
                                 style={{

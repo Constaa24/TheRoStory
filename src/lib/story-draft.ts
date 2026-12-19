@@ -49,8 +49,19 @@ export const readDraft = <F>(key: string, now = Date.now()): StoredDraft<F> | nu
   }
 };
 
+/** The newsletter desk keeps its letter-in-progress under this key (DeskNewsletter). */
+export const DISPATCH_DRAFT_KEY = "rostory_dispatch_draft";
+
+// After signing out nothing more may be written: an editor still on screen
+// writes once more as it unmounts, which would bring the copy back right
+// after sign-out removed it. Signing in again lifts the block.
+let writesBlocked = false;
+export const blockDraftWrites = (): void => { writesBlocked = true; };
+export const allowDraftWrites = (): void => { writesBlocked = false; };
+
 /** False when the browser won't store it (blocked, private, or full). */
 export const writeDraft = <F>(key: string, d: StoredDraft<F>): boolean => {
+  if (writesBlocked) return false;
   try {
     localStorage.setItem(key, JSON.stringify(d));
     return true;
@@ -89,6 +100,8 @@ export const pruneDrafts = (now = Date.now()): void => {
 export const clearStoryDrafts = (userId?: string): void => {
   const mine = userId ? `${DRAFT_PREFIX}${userId}:` : DRAFT_PREFIX;
   for (const k of draftKeys()) if (k.startsWith(mine)) removeDraft(k);
+  // The editor's unsent newsletter is the editor's own, too.
+  removeDraft(DISPATCH_DRAFT_KEY);
 };
 
 /** Whether the story was saved (from anywhere) after the copy's edits began. */

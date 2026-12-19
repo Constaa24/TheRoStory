@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useLanguage } from "@/hooks/use-language";
@@ -19,6 +20,7 @@ const NotFound: React.FC = () => {
   const random = async () => {
     const a = await fetchRandomArticle().catch(() => null);
     if (a) navigate(`/article/${a.id}`);
+    else toast.error(en ? "Could not pick a story just now. Please try again." : "Nu am putut alege o poveste acum. Încearcă din nou.");
   };
   // The header's search listens for ⌘K / Ctrl K; the same key opens it from here.
   const openSearch = () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }));

@@ -200,6 +200,24 @@ const AuthCallback: React.FC = () => {
               scheduleRedirect(takeReturnPath() ?? "/", 2000);
               return;
             }
+            // Opened in another browser than the one that asked (a link sent
+            // from the laptop, tapped on the phone): there is no PKCE
+            // verifier here. For a sign-up the address IS verified by now, so
+            // say so and send the reader to sign in; otherwise say what to do.
+            if ((error as { name?: string }).name === "AuthPKCECodeVerifierMissingError") {
+              if (isVerificationFlow) {
+                setStatus("success");
+                scheduleRedirect("/auth", 2500);
+                return;
+              }
+              setStatus("error");
+              setErrorMessage(
+                languageRef.current === "en"
+                  ? "Open this link in the same browser where you asked for it, or request a new one."
+                  : "Deschide acest link în același browser în care l-ai cerut sau cere unul nou."
+              );
+              return;
+            }
             setStatus("error");
             setErrorMessage(authErrorMessage((error as { code?: string }).code ?? null, languageRef.current));
             return;

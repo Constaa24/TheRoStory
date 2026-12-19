@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.112.4";
 import { getCorsHeaders, isAllowedOrigin } from "../_shared/cors.ts";
 import { createRateLimiter, getClientIp } from "../_shared/rate-limit.ts";
 import { jsonResponse as json } from "../_shared/http.ts";
@@ -18,7 +18,20 @@ const isRateLimited = (req: Request): boolean =>
 // target inbox even across rotating IPs.
 const RESEND_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes
 
+// A day's ceiling per address, on top of the cooldown: two minutes apart is
+// still 700 letters a day to one inbox. (In memory, so per warm instance.)
+const dailyPerAddress = createRateLimiter({
+  globalKey: "__rostoryNewsletterPerAddress",
+  windowMs: 24 * 60 * 60 * 1000,
+  max: 4,
+});
+
 const SITE_URL = "https://therostory.com";
+
+const confirmEmailText = (confirmUrl: string, lang: "en" | "ro") =>
+  lang === "ro"
+    ? `Confirmă-ți abonarea la buletinul The RoStory (o scrisoare pe lună, de pe drum):\n\n${confirmUrl}\n\nDacă nu tu ai cerut acest email, îl poți ignora liniștit — nu vei primi nimic fără confirmare.\n`
+    : `Confirm your subscription to The RoStory dispatch (one letter a month, from the road):\n\n${confirmUrl}\n\nIf you didn't request this, you can safely ignore this email — nothing is sent without confirmation.\n`;
 
 const confirmEmailHtml = (confirmUrl: string, lang: "en" | "ro") => {
   const copy = lang === "ro"
@@ -109,7 +122,7 @@ Deno.serve(async (req) => {
 
     const { data: existing, error: lookupError } = await admin
       .from("newsletter_subscribers")
-      .select("id, status, confirm_sent_at")
+      .select("id, status, confirm_sent_at, confirm_token, unsubscribed_at")
       .eq("email", safeEmail)
       .maybeSingle();
     if (lookupError) throw lookupError;
@@ -138,6 +151,11 @@ Deno.serve(async (req) => {
     // at the DB level, so two concurrent first-time requests for the same
     // address can't collide on the unique constraint (the previous
     // lookup-then-insert raced and surfaced a 500 to the loser).
+    // Past the day's ceiling: the same quiet answer as the cooldown's.
+    if (dailyPerAddress.isRateLimited(`email:${safeEmail}`)) {
+      return json(200, { ok: true }, corsHeaders);
+    }
+
     const confirmToken = crypto.randomUUID();
     const { error: upsertError } = await admin
       .from("newsletter_subscribers")
@@ -161,24 +179,52 @@ Deno.serve(async (req) => {
     // under them. English keeps the bare path — see src/lib/locale.ts.
     const confirmPath = lang === "ro" ? "/ro/newsletter/confirm" : "/newsletter/confirm";
     const confirmUrl = `${SITE_URL}${confirmPath}?token=${confirmToken}`;
-    const resendResp = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: FROM,
-        to: [safeEmail],
-        subject: lang === "ro"
-          ? "Confirmă-ți abonarea — The RoStory"
-          : "Confirm your subscription — The RoStory",
-        html: confirmEmailHtml(confirmUrl, lang),
-      }),
-    });
+    // The row was marked "sent" before the email was: if the email is
+    // refused, put the row back as it was, so the cooldown doesn't lock the
+    // reader out of trying again and a returning subscriber's record isn't
+    // left half changed.
+    const rollback = async () => {
+      const { error } = existing
+        ? await admin
+            .from("newsletter_subscribers")
+            .update({
+              status: existing.status,
+              confirm_token: existing.confirm_token ?? null,
+              confirm_sent_at: existing.confirm_sent_at ?? null,
+              unsubscribed_at: existing.unsubscribed_at ?? null,
+            })
+            .eq("email", safeEmail)
+        : await admin.from("newsletter_subscribers").delete().eq("email", safeEmail);
+      if (error) console.warn("newsletter-subscribe rollback failed:", error.message);
+    };
+
+    let resendResp: Response;
+    try {
+      resendResp = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: FROM,
+          to: [safeEmail],
+          subject: lang === "ro"
+            ? "Confirmă-ți abonarea — The RoStory"
+            : "Confirm your subscription — The RoStory",
+          html: confirmEmailHtml(confirmUrl, lang),
+          text: confirmEmailText(confirmUrl, lang),
+        }),
+      });
+    } catch (error) {
+      console.error("newsletter-subscribe Resend unreachable:", error instanceof Error ? error.message : String(error));
+      await rollback();
+      return json(500, { ok: false, error: "Failed to send confirmation. Please try again later." }, corsHeaders);
+    }
 
     if (!resendResp.ok) {
       console.error("newsletter-subscribe Resend error:", resendResp.status, await resendResp.text());
+      await rollback();
       return json(500, { ok: false, error: "Failed to send confirmation. Please try again later." }, corsHeaders);
     }
 

@@ -55,7 +55,12 @@ const ContactUs: React.FC = () => {
     e.preventDefault();
     const errs = validate();
     setErrors(errs);
-    if (errs.name || errs.email || errs.message) return;
+    if (errs.name || errs.email || errs.message) {
+      // Take the reader to the first thing to put right (top to bottom: letter, name, address).
+      const first = errs.message ? "contact-message" : errs.name ? "contact-name" : "contact-email";
+      document.getElementById(first)?.focus();
+      return;
+    }
     if (isSubmitting || cooldownRemaining > 0) return;
 
     setIsSubmitting(true);
@@ -97,7 +102,7 @@ const ContactUs: React.FC = () => {
   const en = language === 'en';
   const busy = isSubmitting || cooldownRemaining > 0;
   const fieldError = (id: string, text?: string) =>
-    text ? <p id={id} className="sb-error">{text}</p> : null;
+    text ? <p id={id} role="alert" className="sb-error">{text}</p> : null;
   const SOCIALS = [
     { label: 'Instagram', href: 'https://www.instagram.com/therostory' },
     { label: 'TikTok', href: 'https://www.tiktok.com/@therostory' },

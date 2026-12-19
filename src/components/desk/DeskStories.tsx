@@ -112,6 +112,17 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
     }
   };
 
+  // Taking a story off the site is one click away from being a mistake: ask.
+  const unpublish = (ids: string[]) => confirm({
+    title: en ? (ids.length === 1 ? "Move this story to drafts?" : `Move ${ids.length} stories to drafts?`) : (ids.length === 1 ? "Muți această poveste la ciorne?" : `Muți ${ids.length} povești la ciorne?`),
+    description: en
+      ? "Readers can no longer open it or find it in search until you publish it again. Notes and favourites are kept."
+      : "Cititorii nu o mai pot deschide sau găsi în căutare până o publici din nou. Notele și favoritele rămân.",
+    confirmLabel: en ? "Move to drafts" : "Mută la ciorne",
+    tone: "gold",
+    onConfirm: () => publish(ids, false),
+  });
+
   const remove = (ids: string[]) => confirm({
     title: en ? (ids.length === 1 ? "Delete this story?" : `Delete ${ids.length} stories?`) : (ids.length === 1 ? "Ștergi această poveste?" : `Ștergi ${ids.length} povești?`),
     description: en
@@ -130,7 +141,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
     },
   });
 
-  if (failed) return <p className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--danger)" }}>{en ? "The stories could not be loaded." : "Poveștile nu au putut fi încărcate."}</p>;
+  if (failed) return <p role="alert" className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--danger)" }}>{en ? "The stories could not be loaded." : "Poveștile nu au putut fi încărcate."}<button type="button" className="underline" style={{ marginLeft: 10, color: "var(--gold)", fontStyle: "normal", fontFamily: "var(--ui)", fontSize: 15, minHeight: 36 }} onClick={() => { setFailed(false); void load(); }}>{en ? "Try again" : "Încearcă din nou"}</button></p>;
   if (!rows) return <p className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--text-dim)" }}>{en ? "Gathering the stories…" : "Adunăm poveștile…"}</p>;
 
   const ids = [...selected];
@@ -161,7 +172,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
       )}
       <Link to={editorPath(r)} className="rs-icon-act" aria-label={en ? `Edit ${title}` : `Editează ${title}`} title={en ? "Edit" : "Editează"}><Pencil className="w-4 h-4" /></Link>
       {isAdmin && (
-        <button type="button" className="rs-icon-act" disabled={busy} onClick={() => publish([r.id], !r.isPublished)}
+        <button type="button" className="rs-icon-act" disabled={busy} onClick={() => (r.isPublished ? unpublish([r.id]) : publish([r.id], true))}
           aria-label={r.isPublished ? (en ? `Move ${title} to drafts` : `Mută ${title} la ciorne`) : (en ? `Publish ${title}` : `Publică ${title}`)}
           title={r.isPublished ? (en ? "Move to drafts" : "Mută la ciorne") : (en ? "Publish" : "Publică")}>
           {r.isPublished ? <X className="w-4 h-4" /> : <Check className="w-4 h-4" />}
@@ -206,7 +217,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
           {isAdmin && (
             <>
               <button type="button" className="rs-btn" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }} disabled={busy} onClick={() => publish(ids, true)}>{en ? "Publish" : "Publică"}</button>
-              <button type="button" className="rs-btn rs-btn-ghost" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }} disabled={busy} onClick={() => publish(ids, false)}>{en ? "Move to drafts" : "Mută la ciorne"}</button>
+              <button type="button" className="rs-btn rs-btn-ghost" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }} disabled={busy} onClick={() => unpublish(ids)}>{en ? "Move to drafts" : "Mută la ciorne"}</button>
             </>
           )}
           <button type="button" className="rs-btn rs-btn-ghost rs-btn-danger" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }} disabled={busy} onClick={() => remove(ids)}>{en ? "Delete" : "Șterge"}</button>
@@ -214,9 +225,10 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
         </div>
       )}
 
-      {/* Phones: a card per story, everything in view without a sideways
-          scroll. The table below takes over from 768px. */}
-      <div className="md:hidden grid grid-cols-1 gap-2.5">
+      {/* Phones and tablets: a card per story, everything in view without a
+          sideways scroll. The table below needs about 1320 px (the desk's own
+          menu takes a share of it) and takes over from there. */}
+      <div className="min-[1320px]:hidden grid grid-cols-1 gap-2.5">
         {list.length > 0 && (
           <label className="flex items-center gap-2.5 m-0" style={{ fontFamily: "var(--ui)", fontSize: 13, fontWeight: 700, color: "var(--text-dim)" }}>
             <input type="checkbox" checked={allOn} onChange={(e) => selectAll(e.target.checked)} className="rs-check" />
@@ -253,7 +265,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
         {list.length === 0 && none}
       </div>
 
-      <div className="rs-desk-card hidden md:block" style={{ padding: 0, overflow: "hidden" }}>
+      <div className="rs-desk-card hidden min-[1320px]:block" style={{ padding: 0, overflow: "hidden" }}>
         <div className="relative overflow-x-auto">
           <table className="rs-desk-table" style={{ minWidth: 820 }}>
             <thead>
@@ -285,7 +297,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
                       <Link to={editorPath(r)} className="flex items-center gap-3 min-w-0">
                         {thumb(f.cover)}
                         <span className="min-w-0">
-                          <span className="block font-display truncate" style={{ fontSize: 18, lineHeight: 1.2, color: "var(--parchment)", maxWidth: 340 }}>{f.title}</span>
+                          <span className="block font-display truncate" title={f.title} style={{ fontSize: 18, lineHeight: 1.2, color: "var(--parchment)", maxWidth: 340 }}>{f.title}</span>
                           <span className="block" style={{ fontFamily: "var(--ui)", fontSize: 12, color: "var(--text-mute)" }}>{f.meta}</span>
                         </span>
                       </Link>

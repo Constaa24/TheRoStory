@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
-import { useNavigate, useSearchParams, useLocation, Navigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,6 +57,20 @@ const AuthFrame: React.FC<{ language: "en" | "ro"; children: React.ReactNode }> 
   </div>
 );
 
+// Once a reader is signed in the form has nothing left to do: take them back
+// to the page that sent them here (kept by rememberReturnPath), else home.
+// This one place decides, so a redirect and a handler can't override each other.
+const ReturnAfterSignIn: React.FC = () => {
+  const navigate = useNavigate();
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    navigate(takeReturnPath() ?? "/", { replace: true });
+  }, [navigate]);
+  return null;
+};
+
 const Auth: React.FC = () => {
   const {
     signIn,
@@ -68,6 +82,7 @@ const Auth: React.FC = () => {
     user,
     isRecoveryMode,
     exitRecoveryMode,
+    isLoading: authLoading,
   } = useAuth();
   const { t, language } = useLanguage();
   const navigate = useNavigate();
@@ -127,7 +142,7 @@ const Auth: React.FC = () => {
       const result = await signIn(email.trim(), password);
       if (result?.error) throw result.error;
       toast.success(t("auth.welcomeBack"));
-      navigate(takeReturnPath() ?? "/");
+      // The sign-in sets the user; <ReturnAfterSignIn /> then takes them back.
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       // Supabase rejects sign-in on unconfirmed accounts with this error.
@@ -158,7 +173,7 @@ const Auth: React.FC = () => {
     }
     setIsLoading(true);
     try {
-      const result = await signUp({ email: email.trim(), password, displayName });
+      const result = await signUp({ email: email.trim(), password, displayName: displayName.trim() });
 
       // Treat the "User already registered" error path the same as a fresh
       // signup that needs email verification — Supabase otherwise returns a
@@ -184,7 +199,6 @@ const Auth: React.FC = () => {
       } else {
         // Autoconfirm is on — user is immediately signed in
         toast.success(t("auth.accountCreatedWelcome"));
-        navigate(takeReturnPath() ?? "/");
       }
     } catch {
       // Don't surface the underlying error message — generic toast only,
@@ -290,7 +304,7 @@ const Auth: React.FC = () => {
   // login/signup forms are meaningless, so send the user home. (Recovery
   // sessions render the reset-password view, which must stay reachable.)
   if (user && view === "auth" && !isVerificationSent && !isRecoveryMode) {
-    return <Navigate to="/" replace />;
+    return <ReturnAfterSignIn />;
   }
 
   if (isVerificationSent) {
@@ -429,7 +443,7 @@ const Auth: React.FC = () => {
 
   if (view === "reset-password") {
     // If user has no session and not coming from reset mode, show error state
-    if (!isResetMode && !user) {
+    if (!user && (!isResetMode || !authLoading)) {
       return (
         <AuthFrame language={language}>
         {pageHead}

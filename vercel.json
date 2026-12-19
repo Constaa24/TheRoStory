@@ -1,5 +1,16 @@
 {
+  "trailingSlash": false,
   "redirects": [
+    {
+      "source": "/contact",
+      "destination": "/contact-us",
+      "permanent": true
+    },
+    {
+      "source": "/ro/contact",
+      "destination": "/ro/contact-us",
+      "permanent": true
+    },
     {
       "source": "/(.*)",
       "has": [

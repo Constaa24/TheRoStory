@@ -237,9 +237,13 @@ export default async function handler(): Promise<Response> {
 
   let articleEntries: UrlEntry[] = [];
   let categoryEntries: UrlEntry[] = [];
+  // Set when the lists of stories or shelves are missing from this copy: it
+  // is then kept for a minute, not an hour (see Cache-Control below).
+  let degraded = false;
 
   if (!supabaseUrl || !anonKey) {
     console.warn("[sitemap] Supabase env missing — serving static-only sitemap.");
+    degraded = true;
   } else {
     // Independent try/catch per query: a categories failure shouldn't cost us
     // the article URLs, which are the ones that matter for indexing.
@@ -260,6 +264,7 @@ export default async function handler(): Promise<Response> {
       });
     } catch (error) {
       console.error("[sitemap] Failed to fetch articles:", error instanceof Error ? error.message : String(error));
+      degraded = true;
     }
 
     try {
@@ -271,6 +276,7 @@ export default async function handler(): Promise<Response> {
       }));
     } catch (error) {
       console.error("[sitemap] Failed to fetch categories:", error instanceof Error ? error.message : String(error));
+      degraded = true;
     }
   }
 
@@ -297,7 +303,11 @@ export default async function handler(): Promise<Response> {
       // max-age=0 keeps browsers honest; s-maxage lets the CDN absorb crawler
       // traffic, and stale-while-revalidate means a Supabase blip is served
       // from the last good copy instead of degrading to static-only.
-      "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+      // A copy without the stories (Supabase was down) must not be served for
+      // an hour: crawlers would read it as "the stories are gone".
+      "Cache-Control": degraded
+        ? "public, max-age=0, s-maxage=60"
+        : "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
     },
   });
 }

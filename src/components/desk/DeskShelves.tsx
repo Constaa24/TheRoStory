@@ -21,14 +21,17 @@ export const DeskShelves: React.FC<{ language: Lang; refreshKey?: number; onChan
   const [draft, setDraft] = useState({ en: "", ro: "" });
   const [busy, setBusy] = useState(false);
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     invalidatePublicContentCache();
     try {
+      setFailed(false);
       const [cats, n] = await Promise.all([fetchCategories(), fetchArticleCategoryCounts().catch(() => ({} as Record<string, number>))]);
       setShelves(cats);
       setCounts(n);
     } catch {
-      setShelves([]);
+      setShelves(null);
+      setFailed(true);
     }
   }, []);
   useEffect(() => { void load(); }, [load, refreshKey]);
@@ -68,6 +71,7 @@ export const DeskShelves: React.FC<{ language: Lang; refreshKey?: number; onChan
     }
   };
 
+  if (failed) return <p role="alert" className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--danger)" }}>{en ? "The shelves could not be loaded." : "Rafturile nu au putut fi încărcate."}<button type="button" className="underline" style={{ marginLeft: 10, color: "var(--gold)", fontStyle: "normal", fontFamily: "var(--ui)", fontSize: 15, minHeight: 36 }} onClick={() => { void load(); }}>{en ? "Try again" : "Încearcă din nou"}</button></p>;
   if (!shelves) return <p className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--text-dim)" }}>{en ? "Gathering the shelves…" : "Adunăm rafturile…"}</p>;
 
   return (

@@ -35,6 +35,8 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
   // button).
   const hideTimerRef = useRef<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  // The file could not be played (missing, or a format this browser lacks).
+  const [failed, setFailed] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -138,7 +140,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
-    if (v.paused) v.play(); else v.pause();
+    if (v.paused) v.play().catch(() => { /* refused or interrupted: the reader presses play again */ }); else v.pause();
   };
 
   const fullscreen = () => {
@@ -317,8 +319,9 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                 ref={videoRef}
                 src={article.mediaUrl}
                 poster={storageImage(article.posterUrl, posterSurface)}
-                className="absolute inset-0 w-full h-full object-cover"
+                className="absolute inset-0 w-full h-full object-contain"
                 style={{ cursor: controlsVisible ? 'pointer' : 'none' }}
+                onError={() => setFailed(true)}
                 // Only the length and first frame until the reader presses
                 // play: films are served straight from storage (never through
                 // the service worker) and every byte is billed, but the
@@ -331,6 +334,13 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                   <track key={l} kind="subtitles" srcLang={l} label={l === 'en' ? 'English' : 'Română'} src={subtitles[l]!.src} />
                 ))}
               </video>
+              {failed && (
+                <div role="alert" className="absolute inset-0 z-10 grid place-items-center p-6 text-center" style={{ background: 'rgba(13,11,8,0.85)', color: '#f4ead7' }}>
+                  <p className="m-0 font-display italic" style={{ fontSize: 'clamp(16px, 2.4vw, 24px)' }}>
+                    {en ? 'The film could not be played. Try again in a moment, or reload the page.' : 'Filmul nu a putut fi redat. Încearcă din nou peste puțin timp sau reîncarcă pagina.'}
+                  </p>
+                </div>
+              )}
               {captionsOn && (
                 <CaptionOverlay cue={activeCue >= 0 ? cues[activeCue] : undefined} lifted={controlsVisible} lang={subLang} />
               )}

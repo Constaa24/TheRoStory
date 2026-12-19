@@ -217,10 +217,13 @@ export default defineConfig({
   server: {
     port: 3000,
     strictPort: true,
-    // Bind all interfaces so LAN devices can reach the dev server by IP.
-    // Vite's default allowedHosts (localhost + literal IPs) stays active,
-    // which keeps the DNS-rebinding host check: a hostile site can't reach
-    // the dev server through an attacker-controlled hostname.
-    host: true,
+    // Localhost only. Binding every interface exposed the dev server to the
+    // whole network (Vite advisory GHSA-p4f5-76q4-ffq7). To test on a phone,
+    // start it with DEV_HOST=1 on a network you trust. Vite's default
+    // allowedHosts stays active either way (DNS-rebinding check).
+    // 127.0.0.1 rather than "localhost", which can mean ::1 only: the e2e
+    // suite and the CI preview reach the server at 127.0.0.1. (`vite
+    // preview` inherits this.)
+    host: process.env.DEV_HOST === "1" ? true : "127.0.0.1",
   }
 });

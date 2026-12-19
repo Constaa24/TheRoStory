@@ -31,6 +31,28 @@ const TIMING_LINE = new RegExp(`^\\s*${TIMESTAMP.source}\\s*-->\\s*${TIMESTAMP.s
 const toSeconds = (h: string | undefined, m: string, s: string, ms: string) =>
   Number(h || 0) * 3600 + Number(m) * 60 + Number(s) + Number(ms.padEnd(3, "0")) / 1000;
 
+/**
+ * Reads a subtitle file's bytes as text. Subtitle tools often still save in
+ * the old Central European code page, where ă â î ș ț are single bytes that
+ * are not valid UTF-8: read as UTF-8 they come out as � and the letters are
+ * lost without a word. UTF-8 (with or without a BOM) and UTF-16 are read as
+ * such; anything else is read as Windows-1250 and `legacy` says so.
+ */
+export const decodeSubtitleBytes = (bytes: ArrayBuffer): { text: string; legacy: boolean } => {
+  const u8 = new Uint8Array(bytes);
+  if (u8[0] === 0xff && u8[1] === 0xfe) return { text: new TextDecoder("utf-16le").decode(u8), legacy: false };
+  if (u8[0] === 0xfe && u8[1] === 0xff) return { text: new TextDecoder("utf-16be").decode(u8), legacy: false };
+  try {
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(u8), legacy: false };
+  } catch {
+    return { text: new TextDecoder("windows-1250").decode(u8), legacy: true };
+  }
+};
+
+/** Romanian s and t with a cedilla (ş ţ, what the old code pages have) become the comma-below letters the site uses. */
+const commaBelow = (text: string) =>
+  text.replace(/\u015F/g, "\u0219").replace(/\u015E/g, "\u0218").replace(/\u0163/g, "\u021B").replace(/\u0162/g, "\u021A");
+
 const normalizeNewlines = (text: string) => text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 
 /**
@@ -90,7 +112,12 @@ export const prepareSubtitleFile = (text: string, fileName: string, language: "e
   if (new Blob([text]).size > MAX_SUBTITLE_BYTES) {
     throw new Error(en ? "That subtitle file is over 512 KB — is it really subtitles?" : "Fișierul de subtitrare depășește 512 KB — sigur e o subtitrare?");
   }
-  const clean = normalizeNewlines(text);
+  if (text.includes("\uFFFD")) {
+    throw new Error(en
+      ? "This file has unreadable characters (�), so letters like ă, ș, ț would be lost. Save it as UTF-8 in your subtitle tool and try again."
+      : "Fișierul conține caractere ilizibile (�), deci literele ă, ș, ț s-ar pierde. Salvează-l ca UTF-8 în programul de subtitrări și încearcă din nou.");
+  }
+  const clean = normalizeNewlines(commaBelow(text));
   const isVtt = /^WEBVTT/.test(clean.trimStart());
   const vtt = isVtt ? `${clean.trim()}\n` : srtToVtt(clean);
   const cues = parseVtt(vtt);

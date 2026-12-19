@@ -1,14 +1,14 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Category, CHAPTER_DELIMITER, ARTICLE_LIMITS, parseChapters, ArticleSubtype, MAX_IMAGE_BYTES, asMb, MOMENT_LIMITS, type Article, type StoryMoment } from "@/lib/supabase";
-import { fetchCategories, uploadUserFile, createArticle, updateArticle, fetchAnyArticle, deleteStorageFile, extractStoragePath, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage } from "@/lib/supabase";
+import { fetchCategories, uploadUserFile, createArticle, updateArticle, fetchAnyArticle, deleteStorageFile, deleteStorageFileIfUnused, extractStoragePath, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
 import { useAuth } from "@/hooks/use-auth";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes";
 import { UnsavedChangesDialog } from "@/components/ui/unsaved-changes-dialog";
 import { PublishingFields, usePublishGuard, publishAtToSave, scheduleProblem, toLocalInput, fromLocalInput, type CheckItem } from "@/components/organisms/PublishingFields";
 import { useStoryDraft } from "@/hooks/use-story-draft";
-import { DraftOfferBanner, PreviewLink, useSaveBar } from "@/components/organisms/StoryDraftUi";
+import { DraftOfferBanner, EditorLoadError, PreviewLink, useSaveBar } from "@/components/organisms/StoryDraftUi";
 import { FormBlock, Field } from "@/components/ui/form-field";
 import { PageHead } from "@/components/layout/PageHead";
 import {
@@ -82,6 +82,10 @@ const TextStoryCreate: React.FC = () => {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // A story (or the shelves) that could not be read must not open as an
+  // empty form: saving that would overwrite the real story with blanks.
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -203,6 +207,7 @@ const TextStoryCreate: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setLoadError(false);
     const loadAll = async () => {
       try {
         const cats = await fetchCategories();
@@ -282,7 +287,10 @@ const TextStoryCreate: React.FC = () => {
           });
         }
       } catch (err) {
-        if (!isAbortError(err)) console.error("Error loading text data:", err);
+        if (!isAbortError(err)) {
+          console.error("Error loading text data:", err);
+          if (!cancelled) setLoadError(true);
+        }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -290,7 +298,7 @@ const TextStoryCreate: React.FC = () => {
     loadAll();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingId]);
+  }, [editingId, reloadKey]);
 
   // Clean up files uploaded this session if the user leaves without saving.
   // savedRef gates it so a successful save (which navigates away) keeps its
@@ -369,9 +377,23 @@ const TextStoryCreate: React.FC = () => {
 
   const removeChapter = (index: number) => {
     if (chaptersEn.length <= MIN_CHAPTERS) return;
+    const gone = { en: chaptersEn[index] ?? '', ro: chaptersRo[index] ?? '', moment: moments[index] ?? EMPTY_MOMENT };
     setChaptersEn(prev => prev.filter((_, i) => i !== index));
     setChaptersRo(prev => prev.filter((_, i) => i !== index));
     setMoments(prev => prev.filter((_, i) => i !== index));
+    // Both languages go at once, so a slip of the finger is undoable.
+    const put = <T,>(list: T[], item: T): T[] => { const next = [...list]; next.splice(Math.min(index, next.length), 0, item); return next; };
+    toast(language === 'en' ? `Chapter ${index + 1} removed` : `Capitolul ${index + 1} a fost eliminat`, {
+      duration: 10000,
+      action: {
+        label: language === 'en' ? 'Undo' : 'Anulează',
+        onClick: () => {
+          setChaptersEn(prev => (prev.length < MAX_CHAPTERS ? put(prev, gone.en) : prev));
+          setChaptersRo(prev => (prev.length < MAX_CHAPTERS ? put(prev, gone.ro) : prev));
+          setMoments(prev => (prev.length < MAX_CHAPTERS ? put(prev, gone.moment) : prev));
+        },
+      },
+    });
   };
 
   const updateMoment = (index: number, patch: Partial<MomentDraft>) => {
@@ -488,7 +510,7 @@ const TextStoryCreate: React.FC = () => {
       // The save committed — the article no longer references media the
       // user removed/replaced this session, so it's safe to delete now.
       for (const path of pendingDeletesRef.current) {
-        void deleteStorageFile('articles', path);
+        void deleteStorageFileIfUnused('articles', path, editingId);
       }
       pendingDeletesRef.current.clear();
       navigate("/admin");
@@ -521,6 +543,19 @@ const TextStoryCreate: React.FC = () => {
         {pageHead}
         <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'var(--gold)' }} />
       </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <>
+        {pageHead}
+        <EditorLoadError
+          language={language}
+          onRetry={() => { setIsLoading(true); setReloadKey((k) => k + 1); }}
+          onBack={() => navigate('/admin')}
+        />
+      </>
     );
   }
 
@@ -597,7 +632,7 @@ const TextStoryCreate: React.FC = () => {
         <div className="ed-container">
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-10 items-start">
             {/* LEFT — meta */}
-            <div className="flex flex-col gap-7 lg:sticky lg:top-24">
+            <div className="flex flex-col gap-7 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1 lg:-m-1">
               <FormBlock title={language === 'en' ? 'Story details' : 'Detalii poveste'}>
                 <Field label={language === 'en' ? 'Title (English)' : 'Titlu (Engleză)'} required error={showErrors ? errorFor('titleEn')?.message : undefined}>
                   <input

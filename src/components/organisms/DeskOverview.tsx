@@ -36,9 +36,11 @@ export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: 
   const [daily, setDaily] = useState<DailyRead[]>([]);
   const [stats, setStats] = useState<DeskStats | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setFailed(false);
     (async () => {
       const [articles, counts, reads, deskStats] = await Promise.all([
         fetchDeskArticles(ownerId),
@@ -57,7 +59,7 @@ export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: 
       if (!cancelled) setFailed(true);
     });
     return () => { cancelled = true; };
-  }, [ownerId]);
+  }, [ownerId, attempt]);
 
   const facts = useMemo(() => {
     if (!rows) return null;
@@ -77,6 +79,9 @@ export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: 
     const reads30 = bars.reduce((sum, b) => sum + b.views, 0);
     const readsBefore = previous.reduce((sum, d) => sum + (perDay.get(d) || 0), 0);
     const firstDay = [...perDay.keys()].sort()[0] ?? null;
+    // A percentage "on the 30 days before" is only fair once those 30 days
+    // were counted in full.
+    const fullBefore = firstDay !== null && firstDay <= previous[0];
     // The month's most read, from the daily counts; all-time totals until
     // there are any.
     const monthly = perStory.size > 0;
@@ -85,11 +90,11 @@ export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: 
       .filter((x) => x.reads > 0)
       .sort((a, b) => b.reads - a.reads)
       .slice(0, 5);
-    return { published, waiting, written, unwritten, bars, reads30, readsBefore, firstDay, top, monthly };
+    return { published, waiting, written, unwritten, bars, reads30, readsBefore, fullBefore, firstDay, top, monthly };
   }, [rows, views, daily]);
 
   if (failed) {
-    return <p className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--danger)" }}>{en ? "The overview could not be loaded." : "Prezentarea nu a putut fi încărcată."}</p>;
+    return <p role="alert" className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--danger)" }}>{en ? "The overview could not be loaded." : "Prezentarea nu a putut fi încărcată."}<button type="button" className="underline" style={{ marginLeft: 10, color: "var(--gold)", fontStyle: "normal", fontFamily: "var(--ui)", fontSize: 15, minHeight: 36 }} onClick={() => setAttempt((k) => k + 1)}>{en ? "Try again" : "Încearcă din nou"}</button></p>;
   }
   if (!facts) {
     return <p className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--text-dim)" }}>{en ? "Gathering the numbers…" : "Adunăm cifrele…"}</p>;
@@ -97,7 +102,7 @@ export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: 
 
   const n = new Intl.NumberFormat(en ? "en-GB" : "ro-RO");
   const pct = facts.readsBefore > 0 ? Math.round((Math.abs(facts.reads30 - facts.readsBefore) / facts.readsBefore) * 100) : 0;
-  const change = facts.readsBefore > 0
+  const change = facts.readsBefore > 0 && facts.fullBefore
     ? `${facts.reads30 >= facts.readsBefore ? "+" : "−"}${pct}% ${en ? "on the 30 days before" : "față de cele 30 de zile dinainte"}`
     : (en ? "counted day by day" : "numărate zi de zi");
   const kpis: { label: string; value: string; sub: string; tab: string }[] = stats

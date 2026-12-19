@@ -47,7 +47,7 @@ const Terms: React.FC = () => {
         },
         {
           heading: "Intellectual property",
-          body: "The articles published by The RoStory's editorial team, the site design, and the brand are the property of The RoStory. Don't copy, redistribute, or republish them without written permission. User-submitted comments belong to their authors.",
+          body: "The articles published by The RoStory's editorial team, the site design, and the brand are the property of The RoStory. Don't copy, redistribute, or republish them without written permission. User-submitted comments belong to their authors. The site's source code, where it is published, is under the MIT licence; that licence covers the code only, not the stories, images, design or brand.",
         },
         {
           id: "pictures",
@@ -111,7 +111,7 @@ const Terms: React.FC = () => {
         },
         {
           heading: "Proprietate intelectuală",
-          body: "Articolele publicate de echipa editorială The RoStory, design-ul site-ului și brandul sunt proprietatea The RoStory. Nu le copia, redistribui sau republica fără permisiune scrisă. Comentariile postate de utilizatori aparțin autorilor lor.",
+          body: "Articolele publicate de echipa editorială The RoStory, design-ul site-ului și brandul sunt proprietatea The RoStory. Nu le copia, redistribui sau republica fără permisiune scrisă. Comentariile postate de utilizatori aparțin autorilor lor. Codul sursă al site-ului, acolo unde este publicat, este sub licența MIT; această licență acoperă doar codul, nu poveștile, imaginile, designul sau brandul.",
         },
         {
           id: "pictures",

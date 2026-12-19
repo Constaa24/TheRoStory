@@ -190,10 +190,10 @@ export const PlaceTimeFields: React.FC<Props> = ({ value, onChange, county, onCo
         <>
           <div className="grid grid-cols-2 gap-4">
             <Field label={en ? "From year" : "Din anul"} error={errorFor("yearStart")}>
-              <input type="text" inputMode="numeric" value={value.yearStart} onChange={(e) => set({ yearStart: e.target.value })} placeholder="1873" autoComplete="off" />
+              <input type="text" value={value.yearStart} onChange={(e) => set({ yearStart: e.target.value })} placeholder="1873" autoComplete="off" />
             </Field>
             <Field label={en ? "To year (optional)" : "Până în anul (opțional)"} error={errorFor("yearEnd")}>
-              <input type="text" inputMode="numeric" value={value.yearEnd} onChange={(e) => set({ yearEnd: e.target.value })} placeholder="1914" autoComplete="off" />
+              <input type="text" value={value.yearEnd} onChange={(e) => set({ yearEnd: e.target.value })} placeholder="1914" autoComplete="off" />
             </Field>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

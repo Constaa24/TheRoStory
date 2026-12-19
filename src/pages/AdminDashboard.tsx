@@ -361,6 +361,21 @@ const AdminDashboard: React.FC = () => {
     });
   };
 
+  // A role decides what a person can do on the site: ask before changing one.
+  const askRole = (userId: string, name: string, newRole: string) => {
+    const label: Record<string, [string, string]> = { reader: ['reader', 'cititor'], writer: ['writer', 'scriitor'], admin: ['admin', 'administrator'] };
+    const [roleEn, roleRo] = label[newRole] ?? [newRole, newRole];
+    deskConfirm({
+      title: language === 'en' ? `Change ${name}'s role to ${roleEn}?` : `Schimbi rolul lui ${name} în ${roleRo}?`,
+      description: language === 'en'
+        ? 'This changes what they can do on the site straight away.'
+        : 'Aceasta schimbă imediat ce poate face pe site.',
+      confirmLabel: language === 'en' ? 'Change role' : 'Schimbă rolul',
+      tone: 'gold',
+      onConfirm: () => handleUpdateRole(userId, newRole),
+    });
+  };
+
   const handleUpdateRole = async (userId: string, newRole: string) => {
     if (!isAdmin) return;
     
@@ -816,7 +831,7 @@ const AdminDashboard: React.FC = () => {
                       </div>
                       <p className="text-xs text-muted-foreground truncate">{u.email}</p>
                       <div className="flex items-center gap-2 mt-2">
-                        <Select value={u.role} onValueChange={(val) => handleUpdateRole(u.id, val)} disabled={u.id === user?.id}>
+                        <Select value={u.role} onValueChange={(val) => askRole(u.id, u.displayName || t("admin.users.anonymous"), val)} disabled={u.id === user?.id}>
                           <SelectTrigger className="w-36 h-8 text-xs rounded-full" aria-label={language === 'en' ? `Role of ${u.displayName || t("admin.users.anonymous")}` : `Rolul lui ${u.displayName || t("admin.users.anonymous")}`}>
                             <SelectValue />
                           </SelectTrigger>
@@ -927,7 +942,7 @@ const AdminDashboard: React.FC = () => {
                           </td>
                           <td className="hidden xl:table-cell rs-desk-dim tabular-nums" style={{ textAlign: 'right' }}>{notes}</td>
                           <td>
-                            <Select value={u.role} onValueChange={(val) => handleUpdateRole(u.id, val)} disabled={own}>
+                            <Select value={u.role} onValueChange={(val) => askRole(u.id, name, val)} disabled={own}>
                               <SelectTrigger className="w-36 h-8 text-xs rounded-full" aria-label={language === 'en' ? `Role of ${name}` : `Rolul lui ${name}`}>
                                 <SelectValue />
                               </SelectTrigger>

@@ -28,12 +28,28 @@ const cached = new Map<string, string>();
 
 const auth = (apiKey: string) => ({ Authorization: `Bearer ${apiKey}` });
 
+/**
+ * fetch, but a "too many requests" answer (Resend allows a couple of calls a
+ * second) waits for the time it names and tries again, up to three times.
+ * A long list of missing subscribers would otherwise fail on the third or
+ * fourth call and be counted as unreachable.
+ */
+async function resend(url: string, init?: RequestInit): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, init);
+    if (res.status !== 429 || attempt >= 3) return res;
+    const asked = Number(res.headers.get("retry-after"));
+    const waitMs = Number.isFinite(asked) && asked > 0 ? Math.min(asked, 10) * 1000 : 600 * (attempt + 1);
+    await new Promise((r) => setTimeout(r, waitMs));
+  }
+}
+
 export async function newsletterSegmentId(apiKey: string): Promise<string | null> {
   const pinned = Deno.env.get("NEWSLETTER_SEGMENT_ID");
   if (pinned) return pinned;
   const known = cached.get(apiKey);
   if (known) return known;
-  const res = await fetch(`${API}/segments`, { headers: auth(apiKey) });
+  const res = await resend(`${API}/segments`, { headers: auth(apiKey) });
   if (!res.ok) {
     console.error("resend-segment: listing segments failed", res.status, await res.text().catch(() => ""));
     return null;
@@ -55,7 +71,7 @@ export async function newsletterSegmentId(apiKey: string): Promise<string | null
 
 /** Whether a contact (by email) is in the segment. False when Resend can't say. */
 async function isInSegment(apiKey: string, email: string, segmentId: string): Promise<boolean> {
-  const res = await fetch(`${API}/contacts/${encodeURIComponent(email)}/segments?limit=100`, { headers: auth(apiKey) });
+  const res = await resend(`${API}/contacts/${encodeURIComponent(email)}/segments?limit=100`, { headers: auth(apiKey) });
   if (!res.ok) return false;
   const body = await res.json().catch(() => null) as { data?: { id: string }[] } | null;
   return !!body?.data?.some((s) => s.id === segmentId);
@@ -70,7 +86,7 @@ async function isInSegment(apiKey: string, email: string, segmentId: string): Pr
 export async function addToNewsletterSegment(apiKey: string, email: string, segmentId?: string): Promise<boolean> {
   const id = segmentId ?? await newsletterSegmentId(apiKey);
   if (!id) return false;
-  const res = await fetch(`${API}/contacts/${encodeURIComponent(email)}/segments/${encodeURIComponent(id)}`, {
+  const res = await resend(`${API}/contacts/${encodeURIComponent(email)}/segments/${encodeURIComponent(id)}`, {
     method: "POST",
     headers: auth(apiKey),
   });
@@ -89,7 +105,7 @@ async function segmentEmails(apiKey: string, segmentId: string): Promise<Set<str
   for (let page = 0; page < 1000; page++) {
     const q = new URLSearchParams({ segment_id: segmentId, limit: "100" });
     if (after) q.set("after", after);
-    const res = await fetch(`${API}/contacts?${q}`, { headers: auth(apiKey) });
+    const res = await resend(`${API}/contacts?${q}`, { headers: auth(apiKey) });
     if (!res.ok) {
       console.error("resend-segment: listing the segment failed", res.status, await res.text().catch(() => ""));
       return null;

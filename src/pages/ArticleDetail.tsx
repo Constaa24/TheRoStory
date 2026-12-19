@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Article, getLocalized } from "@/lib/supabase";
 import { fetchPublicArticle, incrementView, takePrefetchedArticle } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
+import { useAuth } from "@/hooks/use-auth";
 import { EditorialArticle } from "@/components/organisms/EditorialArticle";
 import { logError, toJsonLd } from "@/lib/utils";
 import { articleCoverUrl, articleExcerpt } from "@/lib/article-utils";
@@ -16,6 +17,7 @@ const ArticleDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { language } = useLanguage();
+  const { user, isAdmin, isLoading: authLoading } = useAuth();
   const [article, setArticle] = useState<Article | null>(null);
   const [views, setViews] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -45,7 +47,7 @@ const ArticleDetailPage: React.FC = () => {
           // Count the view only once we know the article exists and is
           // published — firing earlier counted drafts and produced noise
           // for nonexistent ids. (The RPC also guards server-side now.)
-          incrementView(id);
+          // The count itself waits for the sign-in check (see below).
         } else {
           // The article is genuinely absent — deleted, or unpublished since
           // the link was shared. Render NotFound in place rather than
@@ -73,6 +75,17 @@ const ArticleDetailPage: React.FC = () => {
 
     return () => { cancelled = true; };
   }, [id, attempt]);
+
+  // A view is a reader's. The editors' own visits (checking a story, or
+  // opening it from the desk) and the author's would only inflate the count,
+  // so they wait for the sign-in check and are then left out.
+  const countedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!article || authLoading || countedRef.current === article.id) return;
+    countedRef.current = article.id;
+    if (isAdmin || (user?.id && user.id === article.userId)) return;
+    incrementView(article.id);
+  }, [article, authLoading, isAdmin, user?.id]);
 
   if (isLoading) {
     return (

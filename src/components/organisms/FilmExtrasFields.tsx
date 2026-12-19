@@ -168,7 +168,6 @@ export const FilmExtrasFields: React.FC<{
             value={c.time}
             onChange={(e) => setChapter(i, { time: e.target.value })}
             placeholder="0:00"
-            inputMode="numeric"
             aria-label={en ? `Chapter ${i + 1}, starts at (minutes:seconds)` : `Capitolul ${i + 1}, începe la (minute:secunde)`}
             style={{ width: 92, flex: "none", fontVariantNumeric: "tabular-nums" }}
           />

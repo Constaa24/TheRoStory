@@ -1,4 +1,5 @@
 import React from "react";
+import { FieldLabelContext } from "./field-label-context";
 
 /**
  * Shared building blocks for the three story editors (text / video /
@@ -28,6 +29,7 @@ export const Field: React.FC<{
   children: React.ReactNode;
 }> = ({ label, required, compact, error, children }) => {
   const reactId = React.useId();
+  const labelId = `${reactId}-label`;
 
   // Associate the <label> with its control. Works both for a single native
   // child and for multi-child fields (textarea + character counter): the
@@ -46,11 +48,11 @@ export const Field: React.FC<{
 
   return (
     <div className={compact ? '' : 'flex flex-col'}>
-      <label htmlFor={controlId} style={{ marginBottom: compact ? 4 : 8 }}>
+      <label id={labelId} htmlFor={controlId} style={{ marginBottom: compact ? 4 : 8 }}>
         {label}
         {required && <span style={{ color: 'var(--danger)', marginLeft: 4 }}>*</span>}
       </label>
-      {wired}
+      <FieldLabelContext.Provider value={labelId}>{wired}</FieldLabelContext.Provider>
       {error && (
         <p className="sb-error mt-1.5">
           {error}

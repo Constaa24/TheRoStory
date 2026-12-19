@@ -4,10 +4,11 @@ import { getLocalized, type Article } from "@/lib/supabase";
 import { articleCoverUrl, formatArticleDate } from "@/lib/article-utils";
 import { storageImage } from "@/lib/image-url";
 import { fetchDeskArticles, fetchDeskStats, fetchDispatches, sendDispatch, DISPATCH_LIMITS, type Dispatch } from "@/lib/desk";
+import { DISPATCH_DRAFT_KEY } from "@/lib/story-draft";
 import type { DeskConfirm } from "./types";
 
 type Lang = "en" | "ro";
-const DRAFT_KEY = "rostory_dispatch_draft";
+const DRAFT_KEY = DISPATCH_DRAFT_KEY;
 
 type Draft = { subject: string; body: string; storyIds: string[] };
 const loadDraft = (): Draft => {

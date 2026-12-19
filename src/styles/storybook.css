@@ -215,6 +215,8 @@
   background: var(--ink-2); color: var(--text); font-family: var(--serif); font-size: 17px;
 }
 .sb-input:focus { outline: none; border-color: var(--gold); }
+/* Keyboard focus is more than a border tint. */
+.sb-input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 textarea.sb-input { min-height: 190px; resize: vertical; line-height: 1.6; }
 .sb-error { font-family: var(--ui); font-size: 13px; color: var(--danger); margin: 0; }
 

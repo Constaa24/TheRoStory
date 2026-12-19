@@ -70,7 +70,9 @@ export const PageHead: React.FC<PageHeadProps> = ({
   // whose alternate doesn't match the target page's canonical exactly, so
   // that near-miss would have silently cost the paginated pages their pairing.
   const queryStart = basePath.search(/[?#]/);
-  const pathOnly = queryStart === -1 ? basePath : basePath.slice(0, queryStart);
+  const rawPath = queryStart === -1 ? basePath : basePath.slice(0, queryStart);
+  // "/map/" and "/map" are one page: the address is the one without the slash.
+  const pathOnly = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;
   const suffix = queryStart === -1 ? "" : basePath.slice(queryStart);
   const localized = (lang: "en" | "ro") => `${SITE_URL}${localizedPath(lang, pathOnly)}${suffix}`;
 

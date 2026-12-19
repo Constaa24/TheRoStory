@@ -8,7 +8,15 @@ if (!supabaseUrl || !supabaseAnonKey) {
   console.warn('Supabase URL or Anon Key is missing. Please check your environment variables.');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+/**
+ * PKCE, not the default implicit flow. With the implicit flow any page
+ * accepts `#access_token=…` in its address and signs the visitor in as the
+ * token's owner (a link someone else crafted would put a reader into the
+ * attacker's account, where their notes and saved stories would go). PKCE
+ * only accepts a code that this browser asked for. The price: an email link
+ * must be opened in the browser that requested it; AuthCallback says so.
+ */
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, { auth: { flowType: 'pkce' } });
 
 /**
  * Every row a query matches, a page at a time.
@@ -34,6 +42,37 @@ export const fetchAllRows = async <T>(
     if (batch.length < pageSize) break;
   }
   return rows;
+};
+
+/** The language the reader is in: the URL decides (the Romanian site lives under /ro). */
+const uiLang = (): 'en' | 'ro' =>
+  typeof window !== 'undefined' && /^\/ro(\/|$)/.test(window.location.pathname) ? 'ro' : 'en';
+const say = (en: string, ro: string): string => (uiLang() === 'ro' ? ro : en);
+
+/**
+ * PostgREST answers an update or delete that matched no row with a plain
+ * success. A save into a story deleted elsewhere, or one the writer may no
+ * longer touch (row-level security hides it), then looked as if it had worked
+ * and the editor closed over lost work. Writes ask for the changed rows back
+ * and pass them here: none is a failure.
+ */
+export class NoRowChangedError extends Error {
+  constructor(what: 'story' | 'note' | 'journey' | 'shelf' | 'stories' = 'story') {
+    super(
+      say(
+        `Nothing was saved: this ${what === 'stories' ? 'selection' : what} no longer exists, or you are no longer allowed to change it.`,
+        `Nu s-a salvat nimic: această ${what === 'story' ? 'poveste' : what === 'note' ? 'notă' : what === 'journey' ? 'traseu' : what === 'shelf' ? 'secțiune' : 'selecție'} nu mai există sau nu mai ai dreptul să o modifici.`,
+      ),
+    );
+    this.name = 'NoRowChangedError';
+  }
+}
+export const requireRows = (
+  data: unknown[] | null | undefined,
+  what: ConstructorParameters<typeof NoRowChangedError>[0] = 'story',
+  expected = 1,
+): void => {
+  if (!data || data.length < expected) throw new NoRowChangedError(what);
 };
 
 /**
@@ -558,21 +597,31 @@ export const saveJourney = async (journey: Journey, originalId?: string): Promis
     sort_order: journey.sortOrder,
     is_published: journey.isPublished,
   };
-  const { error } = originalId
-    ? await supabase.from('journeys').update(row).eq('id', originalId)
-    : await supabase.from('journeys').insert(row);
-  if (error) throw error;
+  if (originalId) {
+    const { data, error } = await supabase.from('journeys').update(row).eq('id', originalId).select('id');
+    if (error) throw error;
+    requireRows(data, 'journey');
+  } else {
+    const { error } = await supabase.from('journeys').insert(row);
+    if (error) throw error;
+  }
 
   const { error: stopsError } = await supabase.rpc('set_journey_stops', {
     p_journey_id: journey.id,
     p_article_ids: journey.stops,
   });
-  if (stopsError) throw stopsError;
+  if (stopsError) {
+    // A journey that was only just created and has no stops would sit in the
+    // list half-made, and saving again would fail on its own id: take it back.
+    if (!originalId) await supabase.from('journeys').delete().eq('id', journey.id);
+    throw stopsError;
+  }
 };
 
 export const deleteJourney = async (id: string): Promise<void> => {
-  const { error } = await supabase.from('journeys').delete().eq('id', id);
+  const { data, error } = await supabase.from('journeys').delete().eq('id', id).select('id');
   if (error) throw error;
+  requireRows(data, 'journey');
 };
 
 /**
@@ -593,13 +642,21 @@ const ARTICLE_CARD_COLUMNS =
 const CARD_COLUMNS = `${ARTICLE_CARD_COLUMNS}, ${ATLAS_PLACE_COLUMNS}`;
 
 /**
+ * The same, with the text. The story page's small strips (nearby, journey
+ * neighbours, related) hold two to five rows, and their cards say how long a
+ * story takes to read and show its first line — both come from the text.
+ * Without it every one of them said "1-minute read".
+ */
+const CARD_WITH_TEXT_COLUMNS = `${CARD_COLUMNS}, content_en, content_ro`;
+
+/**
  * Published stories from the same county as the one being read — the story
  * page's "nearby" card. Newest first.
  */
 export const fetchNearbyArticles = async (location: string, excludeId: string, limit = 2): Promise<Article[]> => {
   const { data, error } = await supabase
     .from('articles')
-    .select(CARD_COLUMNS)
+    .select(CARD_WITH_TEXT_COLUMNS)
     .eq('is_published', true)
     .eq('location', location)
     .neq('id', excludeId)
@@ -615,7 +672,7 @@ export const fetchArticleCardsByIds = async (ids: string[]): Promise<Article[]> 
   if (!ids.length) return [];
   const { data, error } = await supabase
     .from('articles')
-    .select(CARD_COLUMNS)
+    .select(CARD_WITH_TEXT_COLUMNS)
     .eq('is_published', true)
     .in('id', ids);
   if (error) throw error;
@@ -636,7 +693,7 @@ export const fetchRelatedArticles = async (
 ): Promise<Article[]> => {
   if (limit <= 0) return [];
   try {
-    const columns = CARD_COLUMNS;
+    const columns = CARD_WITH_TEXT_COLUMNS;
     let sameCategory: Article[] = [];
     if (categoryId) {
       const { data, error } = await supabase
@@ -646,6 +703,7 @@ export const fetchRelatedArticles = async (
         .eq('category_id', categoryId)
         .neq('id', excludeId)
         .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
         .limit(limit);
       if (error) throw error;
       sameCategory = toCamelCaseArray<Article>((data || []) as unknown as Record<string, unknown>[]);
@@ -662,9 +720,11 @@ export const fetchRelatedArticles = async (
       .eq('is_published', true)
       .neq('id', excludeId)
       .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
       .limit(remaining);
     if (categoryId) {
-      supplementalQuery = supplementalQuery.neq('category_id', categoryId);
+      // `neq` alone drops stories that sit on no shelf (NULL is never "not equal").
+      supplementalQuery = supplementalQuery.or(`category_id.is.null,category_id.neq.${categoryId}`);
     }
     const { data: supplementalData, error: supplementalError } = await supplementalQuery;
     if (supplementalError) throw supplementalError;
@@ -794,13 +854,13 @@ const placeDateRow = (p: ArticlePlaceDate): Record<string, unknown> => {
 const explainPlaceDateError = (error: unknown): unknown => {
   const e = error as { code?: string; message?: string } | null;
   if (e?.code === 'PGRST204' && /lat|lng|place_name|year_|era_label|timeless/.test(e.message || '')) {
-    return new Error('Place and date can be saved once the Atlas database update (migration 20261031120000) has been applied.');
+    return new Error(say('The archive could not save the place and date.', 'Arhiva nu a putut salva locul și data.'));
   }
   if (e?.code === 'PGRST204' && /note_/.test(e.message || '')) {
-    return new Error('“About this story” can be saved once the database update (migration 20261101090000) has been applied.');
+    return new Error(say('The archive could not save “About this story”.', 'Arhiva nu a putut salva „Despre această poveste”.'));
   }
   if (e?.code === 'PGRST204' && /subtitles_|film_chapters|moments/.test(e.message || '')) {
-    return new Error('Subtitles, film chapters and moments can be saved once the database update (migration 20261102140000) has been applied.');
+    return new Error(say('The archive could not save the subtitles, chapters or moments.', 'Arhiva nu a putut salva subtitrările, capitolele sau momentele.'));
   }
   return error;
 };
@@ -880,7 +940,7 @@ export const ARTICLE_LIMITS = {
 
 const assertLen = (value: string, max: number, field: string) => {
   if (value.length > max) {
-    throw new Error(`${field} exceeds ${max} characters`);
+    throw new Error(say(`${field} is longer than ${max} characters.`, `${field} depășește ${max} de caractere.`));
   }
 };
 
@@ -894,9 +954,9 @@ const validateArticleInput = (input: Omit<NewArticleInput, 'userId'>): void => {
   const titleRo = input.titleRo.trim();
   const location = input.location?.trim() || null;
 
-  if (!titleEn) throw new Error('Title (English) is required');
-  if (!titleRo) throw new Error('Title (Romanian) is required');
-  if (!input.categoryId) throw new Error('Category is required');
+  if (!titleEn) throw new Error(say('The English title is required.', 'Titlul în engleză este obligatoriu.'));
+  if (!titleRo) throw new Error(say('The Romanian title is required.', 'Titlul în română este obligatoriu.'));
+  if (!input.categoryId) throw new Error(say('Choose a shelf for the story.', 'Alege un raft pentru poveste.'));
 
   assertLen(titleEn, ARTICLE_LIMITS.TITLE_MAX, 'Title (English)');
   assertLen(titleRo, ARTICLE_LIMITS.TITLE_MAX, 'Title (Romanian)');
@@ -928,13 +988,13 @@ const validateArticleInput = (input: Omit<NewArticleInput, 'userId'>): void => {
   ];
   for (const [url, field] of media) {
     if (!isArchiveMediaUrl(url)) {
-      throw new Error(`${field} is a link to another site. Only files uploaded to the archive can be shown: upload it instead.`);
+      throw new Error(`${field}: ${foreignMediaMessage(uiLang())}`);
     }
   }
 };
 
 export const createArticle = async (input: NewArticleInput): Promise<{ id: string }> => {
-  if (!input.userId) throw new Error('Not authenticated');
+  if (!input.userId) throw new Error(say('Please sign in again.', 'Autentifică-te din nou.'));
   validateArticleInput(input);
 
   const id = `art_${crypto.randomUUID()}`;
@@ -1014,8 +1074,9 @@ export const updateArticle = async (input: UpdateArticleInput): Promise<void> =>
     ...(input.publishAt !== undefined ? { publish_at: input.isPublished ? null : input.publishAt } : {}),
   };
 
-  const { error } = await supabase.from('articles').update(updates).eq('id', input.id);
+  const { data, error } = await supabase.from('articles').update(updates).eq('id', input.id).select('id');
   if (error) throw explainPlaceDateError(error);
+  requireRows(data, 'story');
 
   invalidatePublicContentCache();
 };
@@ -1397,13 +1458,14 @@ export const postComment = async (
 
 export const deleteComment = async (commentId: string, userId: string): Promise<boolean> => {
   try {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('comments')
       .delete()
       .eq('id', commentId)
-      .eq('user_id', userId);
+      .eq('user_id', userId)
+      .select('id');
     if (error) throw error;
-    return true;
+    return (data?.length ?? 0) > 0;
   } catch (error) {
     console.error("Error deleting comment:", error);
     return false;
@@ -1412,13 +1474,14 @@ export const deleteComment = async (commentId: string, userId: string): Promise<
 
 export const updateComment = async (commentId: string, userId: string, content: string): Promise<boolean> => {
   try {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('comments')
       .update({ content })
       .eq('id', commentId)
-      .eq('user_id', userId);
+      .eq('user_id', userId)
+      .select('id');
     if (error) throw error;
-    return true;
+    return (data?.length ?? 0) > 0;
   } catch (error) {
     console.error("Error updating comment:", error);
     return false;
@@ -1480,7 +1543,9 @@ export const fetchUserFavorites = async (userId: string): Promise<Article[]> => 
 
     if (error) throw error;
     const rows = (data ?? []) as unknown as { articles: Record<string, unknown> }[];
-    return toCamelCaseArray<Article>(rows.map((r) => r.articles));
+    // Newest story first: the query itself comes back in no particular order.
+    return toCamelCaseArray<Article>(rows.map((r) => r.articles))
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
   } catch (error) {
     if (!isAbortError(error)) {
       console.error("Error fetching user favorites from Supabase:", error);
@@ -1817,10 +1882,38 @@ export const sendContactMessage = async (
 export const deleteStorageFile = async (bucket: string, path: string): Promise<void> => {
   if (!path) return;
   try {
-    await supabase.storage.from(bucket).remove([path]);
+    // `remove` reports a refusal in its result rather than by throwing.
+    const { error } = await supabase.storage.from(bucket).remove([path]);
+    if (error) console.warn(`Failed to delete storage file ${bucket}/${path}:`, error.message);
   } catch (error) {
     console.warn(`Failed to delete storage file ${bucket}/${path}:`, error);
   }
+};
+
+/**
+ * Deletes a story file only if no other story still points at it. The
+ * editors invite pasting the link of an uploaded picture, so two stories can
+ * share one file; replacing it in one must not take it from the other. Where
+ * the check itself fails the file is kept: an orphan is cheaper than a hole.
+ * (A writer sees only published stories and their own, so a draft of someone
+ * else's is invisible here; the storage sweep remains the backstop.)
+ */
+export const deleteStorageFileIfUnused = async (bucket: string, path: string, exceptArticleId?: string | null): Promise<void> => {
+  if (!path) return;
+  try {
+    const url = supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+    let query = supabase
+      .from('articles')
+      .select('id', { head: false })
+      .or(`media_url.eq."${url}",poster_url.eq."${url}",subtitles_en_url.eq."${url}",subtitles_ro_url.eq."${url}",media_urls.cs.{"${url}"}`)
+      .limit(1);
+    if (exceptArticleId) query = query.neq('id', exceptArticleId);
+    const { data, error } = await query;
+    if (error || (data?.length ?? 0) > 0) return;
+  } catch {
+    return;
+  }
+  await deleteStorageFile(bucket, path);
 };
 
 /**
@@ -1955,7 +2048,7 @@ export const uploadSubtitleFile = async (vtt: string, userId: string): Promise<U
   if (error) {
     // The bucket refuses text/vtt until migration 20261102140000 has run.
     if (/mime|type/i.test(error.message)) {
-      throw new Error('Subtitles can be uploaded once the database update (migration 20261102140000) has been applied.');
+      throw new Error(say('The archive did not accept this subtitle file.', 'Arhiva nu a acceptat acest fișier de subtitrare.'));
     }
     throw error;
   }
@@ -1975,29 +2068,42 @@ export const uploadUserFile = async (
   opts: UploadUserFileOptions
 ): Promise<UploadUserFileResult> => {
   const { bucket, kind, userId, subfolder } = opts;
-  if (!userId) throw new Error('Not authenticated');
+  if (!userId) throw new Error(say('Please sign in again.', 'Autentifică-te din nou.'));
 
   const allowedExtensions = kind === 'image' ? IMAGE_EXTENSIONS : VIDEO_EXTENSIONS;
   const allowedMime = kind === 'image' ? IMAGE_MIME_PREFIXES : VIDEO_MIME_PREFIXES;
   const maxBytes = opts.maxBytes ?? (kind === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES);
 
-  if (!file) throw new Error('No file provided');
+  if (!file) throw new Error(say('No file was chosen.', 'Nu a fost ales niciun fișier.'));
+  const mb = (maxBytes / (1024 * 1024)).toFixed(0);
   if (file.size > maxBytes) {
-    throw new Error(`File too large (max ${(maxBytes / (1024 * 1024)).toFixed(0)}MB)`);
+    throw new Error(say(`This file is too large (the limit is ${mb} MB).`, `Fișierul este prea mare (limita este ${mb} MB).`));
+  }
+
+  // iPhones save photos as HEIC, which browsers cannot show: say what to do
+  // rather than "unsupported".
+  const rawExtension = (file.name.split('.').pop() || '').toLowerCase();
+  if (kind === 'image' && (['heic', 'heif'].includes(rawExtension) || /^image\/hei[cf]/.test(file.type))) {
+    throw new Error(say(
+      'HEIC photos cannot be shown on the web. Export it as JPEG first (on an iPhone: Settings → Camera → Formats → Most Compatible, or share it as JPEG).',
+      'Fotografiile HEIC nu pot fi afișate pe web. Exportă-o mai întâi ca JPEG (pe iPhone: Setări → Cameră → Formate → Cel mai compatibil, sau trimite-o ca JPEG).',
+    ));
   }
 
   const mimeOk = allowedMime.some((prefix) => file.type.startsWith(prefix));
-  if (!mimeOk) throw new Error('Unsupported file type');
+  if (!mimeOk) throw new Error(say('This kind of file is not supported here.', 'Acest tip de fișier nu este acceptat aici.'));
 
-  const rawExtension = (file.name.split('.').pop() || '').toLowerCase();
   if (!(allowedExtensions as readonly string[]).includes(rawExtension)) {
-    throw new Error('Unsupported file extension');
+    throw new Error(say(
+      `Files ending in .${rawExtension || '?'} are not supported (use ${allowedExtensions.join(', ')}).`,
+      `Fișierele cu extensia .${rawExtension || '?'} nu sunt acceptate (folosește ${allowedExtensions.join(', ')}).`,
+    ));
   }
 
   // Extension and MIME type both come from the client; also sniff the first
   // bytes so a mislabeled file fails fast instead of uploading.
   if (!(await matchesMagicBytes(file, kind))) {
-    throw new Error('File content does not match its type');
+    throw new Error(say('The content of this file does not match its type.', 'Conținutul fișierului nu corespunde tipului său.'));
   }
 
   const id = crypto.randomUUID();
@@ -2012,7 +2118,7 @@ export const uploadUserFile = async (
     // place, so a year's cache is safe; Supabase's default is an hour.
     // Avatars keep the default, so a deleted account's picture doesn't
     // linger in caches.
-    .upload(path, file, { upsert: true, ...(bucket === 'articles' ? { cacheControl: '31536000' } : {}) });
+    .upload(path, file, { upsert: false, ...(bucket === 'articles' ? { cacheControl: '31536000' } : {}) });
   if (uploadError) throw uploadError;
 
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);

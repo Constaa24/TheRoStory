@@ -116,9 +116,11 @@ const StoryLine: React.FC<{ story: Article; language: Lang; meta?: string; from:
 /** Other stories from the same county. */
 export const NearbyCard: React.FC<{ county: string; stories: Article[]; language: Lang; from: string }> = ({ county, stories, language, from }) => {
   if (!stories.length) return null;
+  // The one county whose English name is not its Romanian one.
+  const shown = language === "en" && county === "București" ? "Bucharest" : county;
   return (
     <div className="sb-place-card" style={{ gap: 12 }}>
-      <p className="sb-kicker-sm">{language === "en" ? `Also in ${county}` : `Tot în ${county}`}</p>
+      <p className="sb-kicker-sm">{language === "en" ? `Also in ${shown}` : `Tot în ${shown}`}</p>
       {stories.map((s) => <StoryLine key={s.id} story={s} language={language} from={from} />)}
     </div>
   );
@@ -141,7 +143,9 @@ export const JourneyCard: React.FC<{ stop: JourneyStop; language: Lang; from: st
       {prev && <StoryLine story={prev} language={language} from={from} meta={`${en ? "Before" : "Înainte"} · ${where(prev)}`} />}
       {next && <StoryLine story={next} language={language} from={from} meta={`${en ? "Next" : "Urmează"} · ${where(next)}`} />}
       <Link to={`/map?journey=${journey.id}&stop=${index + 1}`} className="sb-btn justify-self-start mt-1">
-        {en ? "Continue the journey →" : "Continuă călătoria →"}
+        {next
+          ? (en ? "Continue the journey →" : "Continuă călătoria →")
+          : (en ? "See the journey on the map →" : "Vezi călătoria pe hartă →")}
       </Link>
     </div>
   );

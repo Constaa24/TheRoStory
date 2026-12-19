@@ -90,3 +90,18 @@ describe('the preview’s addresses', () => {
     expect(editorPathForKey('')).toBe('/admin/text-story/create');
   });
 });
+
+describe('after signing out', () => {
+  it('nothing more is written until someone signs in again, and the unsent newsletter goes too', async () => {
+    const { blockDraftWrites, allowDraftWrites, DISPATCH_DRAFT_KEY } = await import('./story-draft');
+    localStorage.setItem(DISPATCH_DRAFT_KEY, '{"subject":"x"}');
+    blockDraftWrites();
+    clearStoryDrafts('u1');
+    expect(localStorage.getItem(DISPATCH_DRAFT_KEY)).toBeNull();
+    const key = draftKey('u1', 'text', null);
+    expect(writeDraft(key, copy(new Date().toISOString()))).toBe(false);
+    expect(readDraft(key)).toBeNull();
+    allowDraftWrites();
+    expect(writeDraft(key, copy(new Date().toISOString()))).toBe(true);
+  });
+});

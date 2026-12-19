@@ -25,6 +25,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={(resolvedTheme === "light" ? "light" : "dark") as ToasterProps["theme"]}
       className="toaster group"
       position="bottom-center"
+      // On a phone the editors' Save bar sits at the foot; a toast must not cover it.
+      mobileOffset={{ bottom: 88, left: 16, right: 16 }}
       icons={{ success: <span aria-hidden="true" className="sb-knot sb-knot-sm" style={{ width: 8, height: 8 }} /> }}
       toastOptions={{
         classNames: {

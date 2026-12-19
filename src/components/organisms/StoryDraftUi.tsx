@@ -45,6 +45,31 @@ export const DraftOfferBanner: React.FC<{
 };
 
 /**
+ * What an editor shows when the story (or the shelves) could not be loaded.
+ * It used to open an empty form instead, and saving that overwrote the real
+ * story with blanks.
+ */
+export const EditorLoadError: React.FC<{ language: Lang; onRetry: () => void; onBack: () => void }> = ({ language, onRetry, onBack }) => {
+  const en = language === "en";
+  return (
+    <div className="ed-container" style={{ paddingTop: 96, paddingBottom: 96 }} role="alert">
+      <h1 className="rs-display" style={{ fontSize: "clamp(32px, 4vw, 48px)", lineHeight: 1.1 }}>
+        {en ? "The story could not be loaded." : "Povestea nu a putut fi încărcată."}
+      </h1>
+      <p className="m-0 mt-4 max-w-[560px]" style={{ fontSize: 18, lineHeight: 1.6, color: "var(--text-dim)" }}>
+        {en
+          ? "Nothing has been changed. Check your connection and try again; the editor stays closed so that saving cannot replace the story with an empty one."
+          : "Nu s-a schimbat nimic. Verifică conexiunea și încearcă din nou; editorul rămâne închis ca salvarea să nu înlocuiască povestea cu una goală."}
+      </p>
+      <div className="flex flex-wrap gap-3 mt-8">
+        <button type="button" className="rs-btn" onClick={onRetry}>{en ? "Try again" : "Încearcă din nou"}</button>
+        <button type="button" className="rs-btn rs-btn-ghost" onClick={onBack}>{en ? "Back to the desk" : "Înapoi la birou"}</button>
+      </div>
+    </div>
+  );
+};
+
+/**
  * Opens the story as readers will see it, unsaved changes included, in a
  * tab of its own that follows the editor as it changes (pages/StoryPreview).
  * The same tab is reused for the same story.

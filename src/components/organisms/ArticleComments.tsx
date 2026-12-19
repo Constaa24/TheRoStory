@@ -38,6 +38,9 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
   const [commentsPage, setCommentsPage] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // "No notes yet" is only true once the list has actually arrived.
+  const [loaded, setLoaded] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [newComment, setNewComment] = useState("");
   const [isPosting, setIsPosting] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
@@ -69,6 +72,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
     currentArticleIdRef.current = articleId;
     let cancelled = false;
     setLoadError(null);
+    setLoaded(false);
     setEditingCommentId(null);
     setEditContent("");
 
@@ -78,21 +82,22 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
         setComments(data.comments);
         setCommentsTotal(data.total);
         setCommentsPage(0);
+        setLoaded(true);
       })
       .catch((error) => {
         if (cancelled || isAbortError(error)) return;
         console.error("Error loading comments:", error);
         setLoadError(
           languageRef.current === "en"
-            ? "Failed to load comments. Please try again."
-            : "Comentariile nu au putut fi încărcate. Încearcă din nou."
+            ? "The notes could not be loaded."
+            : "Notele nu au putut fi încărcate."
         );
       });
 
     return () => {
       cancelled = true;
     };
-  }, [articleId]);
+  }, [articleId, reloadKey]);
 
   /**
    * Refreshes the comment list after a post / edit / delete.
@@ -131,8 +136,8 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
         console.error("Error loading more comments:", error);
         toast.error(
           language === "en"
-            ? "Failed to load more comments"
-            : "Nu s-au putut încărca mai multe comentarii"
+            ? "Could not load more notes"
+            : "Nu s-au putut încărca mai multe note"
         );
       }
     } finally {
@@ -339,9 +344,11 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
             {en ? "Notes from readers" : "Note de la cititori"}
           </h2>
           <p className="m-0" style={{ marginBottom: 24, fontFamily: "var(--ui)", fontSize: 13, color: "var(--text-mute)" }}>
-            {commentsTotal === 0
-              ? (en ? "No notes yet — leave the first." : "Nicio notă încă — lasă prima.")
-              : countLabel(commentsTotal, "note", language)}
+            {!loaded
+              ? (loadError ? "" : "\u00a0")
+              : commentsTotal === 0
+                ? (en ? "No notes yet — leave the first." : "Nicio notă încă — lasă prima.")
+                : countLabel(commentsTotal, "note", language)}
           </p>
 
           {/* Compose */}
@@ -385,8 +392,16 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
           {/* The notes */}
           <div className="flex flex-col">
             {loadError && (
-              <p className="font-display italic text-center py-4 m-0" style={{ color: "var(--danger)" }}>
-                {loadError}
+              <p role="alert" className="font-display italic text-center py-4 m-0" style={{ color: "var(--danger)" }}>
+                {loadError}{" "}
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((k) => k + 1)}
+                  className="underline"
+                  style={{ color: "var(--gold)", fontStyle: "normal", fontFamily: "var(--ui)", fontSize: 14, minHeight: 36 }}
+                >
+                  {en ? "Try again" : "Încearcă din nou"}
+                </button>
               </p>
             )}
             {comments.map((comment) => {
@@ -420,7 +435,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
                             // focus-within keeps the actions visible while a
                             // keyboard user tabs onto them — group-hover alone
                             // left focused-but-invisible buttons.
-                            <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+                            <div className="flex items-center gap-1 [@media(hover:hover)]:md:opacity-0 [@media(hover:hover)]:md:group-hover:opacity-100 [@media(hover:hover)]:md:focus-within:opacity-100 transition-opacity">
                               <button
                                 type="button"
                                 onClick={() => handleStartEdit(comment)}
@@ -448,7 +463,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
                                 {en ? "Flagged" : "Semnalată"}
                               </span>
                             ) : (
-                              <div className="flex items-center md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-opacity">
+                              <div className="flex items-center [@media(hover:hover)]:md:opacity-0 [@media(hover:hover)]:md:group-hover:opacity-100 [@media(hover:hover)]:md:focus-within:opacity-100 transition-opacity">
                                 <button
                                   type="button"
                                   onClick={() => handleFlag(comment.id)}
@@ -504,7 +519,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
                       ) : (
                         <p
                           className="m-0 mt-1"
-                          style={{ fontSize: 17, lineHeight: 1.6, color: "var(--text)", whiteSpace: "pre-wrap" }}
+                          style={{ fontSize: 17, lineHeight: 1.6, color: "var(--text)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
                         >
                           {comment.content}
                         </p>
@@ -535,12 +550,12 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>
-                  {language === "en" ? "Delete this comment?" : "Ștergi acest comentariu?"}
+                  {language === "en" ? "Delete this note?" : "Ștergi această notă?"}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {language === "en"
-                    ? "This will permanently remove your comment. This action cannot be undone."
-                    : "Aceasta va elimina permanent comentariul tău. Acțiunea nu poate fi anulată."}
+                    ? "This will permanently remove your note. This action cannot be undone."
+                    : "Aceasta va elimina permanent nota ta. Acțiunea nu poate fi anulată."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

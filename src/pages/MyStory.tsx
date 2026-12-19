@@ -44,7 +44,7 @@ const MyStory: React.FC = () => {
       problem: "Călătorind în străinătate și întâlnind oameni din alte țări, am observat ceva îngrijorător. Mulți aveau o percepție foarte limitată sau chiar negativă despre România. O asociau cu stereotipuri sau pur și simplu nu știau ce oferă cu adevărat țara.",
       truthTitle: "Adevărul despre România",
       truths: [
-        { icon: Castle, title: "Istorie bogată", description: "De la civilizația dacică la fortărețe medievale, o istorie de mii de ani care rivalizează cu oricare națiune." },
+        { icon: Castle, title: "Istorie bogată", description: "De la civilizația dacică la fortărețe medievale, o istorie de mii de ani, pe măsura oricărei națiuni." },
         { icon: Mountain, title: "Natură uimitoare", description: "Munții Carpați, Delta Dunării, păduri neatinse — unele dintre cele mai nealterate peisaje din Europa." },
         { icon: Heart, title: "Cultură caldă", description: "Muzică tradițională, artă populară, bucătărie unică și unii dintre cei mai ospitalieri oameni." },
         { icon: Lightbulb, title: "Inovație neașteptată", description: "De la inventatorul stiloului la pionieri în aviație, contribuții cu mult dincolo de ce se știe obișnuit." },

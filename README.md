@@ -208,7 +208,7 @@ roughly 0.68 starts clipping corners on a circular mask.
 The seven Supabase edge functions read their configuration from Supabase's own
 secret store, not from `.env`. Three are injected automatically on every
 project (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`);
-the five below must be set by hand, and nothing in the build or the deploy
+the six below (one optional) must be set by hand, and nothing in the build or the deploy
 fails if they are missing. The site keeps serving, the forms keep accepting
 input, and the mail silently never arrives — so they are listed here rather
 than left to be rediscovered.
@@ -262,7 +262,7 @@ The `e2e` job in `.github/workflows/ci.yml` runs the Playwright suite
 editors' unsaved copy) on a desktop and a phone. It reads the live archive,
 so it needs two repository secrets (Settings → Secrets and variables →
 Actions): `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, the same public
-values as `.env`. Until they exist the job says so and passes. The suite
+values as `.env`. They are set on this repository; if they are ever removed the job says so and passes. The suite
 writes nothing: every write is intercepted in the browser, and a view
 counted from CI's origin is refused by `increment-view`.
 

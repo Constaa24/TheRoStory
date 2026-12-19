@@ -92,3 +92,16 @@ describe('groupNotes', () => {
     expect(groupNotes([])).toEqual({ flagged: [], visible: [], hidden: [] });
   });
 });
+
+describe('a change that touched no row is a failure, not a success', () => {
+  // PostgREST answers an update or delete that matched nothing with 204; the
+  // editors used to read that as "saved".
+  it('requireRows throws on no rows and passes on enough', async () => {
+    const { requireRows, NoRowChangedError } = await import('./supabase');
+    expect(() => requireRows([], 'story')).toThrow(NoRowChangedError);
+    expect(() => requireRows(null, 'note')).toThrow(/no longer exists|nu mai există/);
+    expect(() => requireRows([{ id: 'a' }], 'story')).not.toThrow();
+    expect(() => requireRows([{ id: 'a' }], 'stories', 2)).toThrow(NoRowChangedError);
+    expect(() => requireRows([{ id: 'a' }, { id: 'b' }], 'stories', 2)).not.toThrow();
+  });
+});

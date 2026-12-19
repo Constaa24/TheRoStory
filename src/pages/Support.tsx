@@ -130,7 +130,7 @@ const Support: React.FC = () => {
 
       cta: en ? 'Give with PayPal' : 'Contribuie prin PayPal',
 
-      href: "https://paypal.me/Constaa24?locale.x=ro_RO&country.x=RO",
+      href: en ? "https://paypal.me/Constaa24?locale.x=en_US&country.x=RO" : "https://paypal.me/Constaa24?locale.x=ro_RO&country.x=RO",
 
     },
 
@@ -247,7 +247,7 @@ const Support: React.FC = () => {
           <ul className="list-none m-0 p-0 grid gap-[22px]">
             {t.whereRows.map((row) => (
               <li key={row.label}>
-                <div className="flex justify-between gap-3 mb-2">
+                <div className="flex justify-between items-baseline gap-3 mb-2">
                   <span style={{ fontSize: 18, color: 'var(--parchment)' }}>{row.label}</span>
                   <span className="font-display" style={{ fontSize: 24, color: 'var(--gold-2)' }}>{row.pct}%</span>
                 </div>
