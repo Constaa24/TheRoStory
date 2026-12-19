@@ -44,7 +44,7 @@
     "postcss": "^8.5.18",
     "stylelint": "^16.26.1",
     "stylelint-config-standard": "^39.0.1",
-    "tailwindcss": "3.4.18",
+    "tailwindcss": "4.3.5",
     "tailwindcss-animate": "^1.0.7",
     "topojson-client": "^3.1.0",
     "typescript": "~5.9.3",
