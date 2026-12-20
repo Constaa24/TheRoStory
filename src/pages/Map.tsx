@@ -247,6 +247,13 @@ const MapPage: React.FC = () => {
     setSelectedCounty(null);
   }, []);
 
+  // Closing a card with its own button: the button is gone afterwards, so
+  // focus goes back to the map instead of to the top of the page.
+  const closeCard = useCallback(() => {
+    clearSelection();
+    if (view === "map") mapRef.current?.focus();
+  }, [clearSelection, view]);
+
   const goToStop = useCallback((j: Journey, i: number, fitAll = false) => {
     const at = Math.max(0, Math.min(i, j.stops.length - 1));
     const s = byId.get(j.stops[at]);
@@ -432,7 +439,7 @@ const MapPage: React.FC = () => {
       partOf={partOf(s.id)}
       onJourney={startJourney}
       onNearest={s.x != null ? () => selectNearest(s) : undefined}
-      onClose={inPanel ? undefined : clearSelection}
+      onClose={inPanel ? undefined : closeCard}
       from={from}
       copy={copy}
       lang={lang}
@@ -473,7 +480,7 @@ const MapPage: React.FC = () => {
   const sheetCard = !wide && (selected || selectedCounty)
     ? (selected && byId.has(selected)
         ? renderStoryCard(byId.get(selected)!, false)
-        : selectedCounty ? <CountyCard name={selectedCounty} onClose={clearSelection} copy={copy} /> : null)
+        : selectedCounty ? <CountyCard name={selectedCounty} onClose={closeCard} copy={copy} /> : null)
     : null;
 
   return (
@@ -578,6 +585,7 @@ const MapPage: React.FC = () => {
               </div>
 
               <AtlasPanel
+                listView={view === "list"}
                 tab={tab}
                 onTab={setTab}
                 wide={wide}
@@ -593,7 +601,7 @@ const MapPage: React.FC = () => {
                 onHover={setHover}
                 onSelect={(id) => selectStory(id)}
                 onSelectCounty={selectCounty}
-                onBack={clearSelection}
+                onBack={closeCard}
                 unwritten={unwritten}
                 journeys={journeys}
                 journey={journey}

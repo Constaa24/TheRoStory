@@ -109,12 +109,14 @@ type Props = {
   renderStoryCard: (s: AtlasStory, inPanel: boolean) => React.ReactNode;
   copy: AtlasCopy;
   lang: Lang;
+  /** The table is showing instead of the map: the prompt must not point at pins. */
+  listView?: boolean;
 };
 
 const AtlasPanel: React.FC<Props> = ({
   tab, onTab, wide, list, byId, scale, matchLine, filtersOn, onClearFilters, selected, selectedCounty, hover, onHover,
   onSelect, onSelectCounty, onBack, unwritten, journeys, journey, stop, onStartJourney, onStop, onLeaveJourney,
-  renderStoryCard, copy, lang,
+  renderStoryCard, copy, lang, listView,
 }) => {
   const tabs: { id: AtlasTab; label: string; n?: number }[] = [
     { id: 'stories', label: copy.tabStories },
@@ -155,8 +157,8 @@ const AtlasPanel: React.FC<Props> = ({
         {/* Nothing chosen yet: say what the map is for. */}
         {!selected && list.length > 0 && (
           <div className="at-prompt">
-            <p className="at-prompt-t">{copy.pickTitle}</p>
-            <p className="at-prompt-s">{copy.pickSub}</p>
+            <p className="at-prompt-t">{listView ? copy.pickTitleList : copy.pickTitle}</p>
+            <p className="at-prompt-s">{listView ? copy.pickSubList : copy.pickSub}</p>
           </div>
         )}
         <div className="at-pane-head">

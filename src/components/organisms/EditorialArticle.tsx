@@ -336,9 +336,9 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, preview = fa
           <div className="rs-journey-strip">
             <span style={{ color: "var(--gold)" }}>{getLocalized(journey.journey, "title", language)}</span>
             <span>{en ? `Stop ${journey.index + 1} of ${journey.journey.stops.length}` : `Oprirea ${journey.index + 1} din ${journey.journey.stops.length}`}</span>
-            {journey.next ? (
-              <Link to={`/article/${journey.next.id}`} state={linkState} className="rs-journey-next">
-                {en ? "Next stop" : "Următoarea oprire"}: {splitTitle(getLocalized(journey.next, "title", language)).main} →
+            {journey.next || journey.journey.stops[journey.index + 1] ? (
+              <Link to={`/article/${journey.next?.id ?? journey.journey.stops[journey.index + 1]}`} state={linkState} className="rs-journey-next">
+                {en ? "Next stop" : "Următoarea oprire"}{journey.next ? `: ${splitTitle(getLocalized(journey.next, "title", language)).main}` : ""} →
               </Link>
             ) : (
               <Link to={`/map?journey=${journey.journey.id}&stop=${journey.index + 1}`} className="rs-journey-next">

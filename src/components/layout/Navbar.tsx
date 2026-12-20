@@ -346,6 +346,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
   const inputRef = React.useRef<HTMLInputElement>(null);
   const debounceRef = React.useRef<number | undefined>(undefined);
   const reqIdRef = React.useRef(0);
+  const openWhenReadyRef = React.useRef(false);
   const en = language === "en";
 
   // The trap first, so it remembers what had focus before (the search
@@ -387,6 +388,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
       return;
     }
     setIsSearching(true);
+    openWhenReadyRef.current = false;
     window.clearTimeout(debounceRef.current);
     const reqId = ++reqIdRef.current;
     debounceRef.current = window.setTimeout(async () => {
@@ -396,6 +398,12 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
         setResults(articles);
         setSelected(0);
         setFetchError(false);
+        // Enter was pressed while this search was still running: open the
+        // best match now it has arrived.
+        if (openWhenReadyRef.current && articles[0]) {
+          openWhenReadyRef.current = false;
+          openRef.current(articles[0]);
+        }
       } catch {
         if (reqIdRef.current !== reqId) return;
         setFetchError(true);
@@ -416,6 +424,8 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
     onClose();
     navigate(`/article/${article.id}`, { state: { from } });
   };
+  const openRef = React.useRef(open);
+  openRef.current = open;
 
   const goTo = (path: string) => {
     onClose();
@@ -432,6 +442,9 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
   };
 
   const onInputKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // Enter before the results arrive used to do nothing; it now waits for
+    // them and opens the first one, as pressing it a moment later would.
+    if (e.key === "Enter" && isSearching) { e.preventDefault(); openWhenReadyRef.current = true; return; }
     if (!results.length) return;
     if (e.key === "ArrowDown") { e.preventDefault(); setSelected((s) => Math.min(s + 1, results.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setSelected((s) => Math.max(s - 1, 0)); }

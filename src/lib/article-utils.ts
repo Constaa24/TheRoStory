@@ -47,6 +47,8 @@ const COUNT_NOUNS = {
   scene: { en: ['scene', 'scenes'], ro: ['scenă', 'scene'] },
   stanza: { en: ['stanza', 'stanzas'], ro: ['strofă', 'strofe'] },
   note: { en: ['note', 'notes'], ro: ['notă', 'note'] },
+  read: { en: ['read', 'reads'], ro: ['citire', 'citiri'] },
+  reader: { en: ['reader', 'readers'], ro: ['cititor', 'cititori'] },
 } as const;
 
 export type CountNoun = keyof typeof COUNT_NOUNS;

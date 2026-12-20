@@ -7,6 +7,15 @@ import { localizedPath, stripLanguage, type Language } from "@/lib/locale";
  */
 export type TranslationKey = keyof typeof translations["en"];
 
+/**
+ * Romanian writes "Continuă-ți", "s-a", "și-a" with a hyphen, and a browser
+ * may break the line right after it, leaving "Continuă-" at the end of one
+ * line and "ți" alone on the next. A word joiner (U+2060, invisible, zero
+ * width) after the hyphen forbids that break. It draws no glyph, so no
+ * font can show a missing-character box for it.
+ */
+export const glueHyphens = (text: string): string => text.replace(/(\p{L})-(?=\p{L})/gu, "$1-\u2060");
+
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
@@ -67,12 +76,12 @@ const translations = {
     "admin.permissions.enforcement.frontend": "Frontend Guardrails",
     "admin.permissions.enforcement.backend": "Backend Enforcement",
     "admin.permissions.enforcement.frontend1": "Buttons for Admin actions are hidden from Writers/Readers.",
-    "admin.permissions.enforcement.frontend2": "Draft status is automatically enforced for Writer submissions.",
+    "admin.permissions.enforcement.frontend2": "A writer's stories always start as drafts; the database lets only an admin publish them.",
     "admin.permissions.enforcement.frontend3": "Admin Dashboard is restricted to users with Admin or Writer roles.",
-    "admin.permissions.enforcement.frontend4": "RLS (Row Level Security) filters favorites and profiles by owner ID.",
+    "admin.permissions.enforcement.frontend4": "RLS (Row Level Security) keeps favorites to their owner, and lets only the owner change a profile.",
     "admin.permissions.enforcement.backend1": "Postgres RLS gates every read and write at the database level.",
     "admin.permissions.enforcement.backend2": "Edge Functions verify the JWT and admin role server-side.",
-    "admin.permissions.enforcement.backend3": "Storage uploads are limited to writers/admins, scoped to their own folder, and restricted to an image/video allowlist.",
+    "admin.permissions.enforcement.backend3": "Story uploads are limited to writers/admins, scoped to their own folder, and restricted to an image/video allowlist; profile pictures belong to their owner.",
     "admin.permissions.enforcement.backend4": "Self-publish is blocked: only writers/admins can author articles.",
     "admin.storage.heading": "Storage Maintenance",
     "admin.storage.subheading": "Files no longer referenced by anything — article media that was replaced or deleted or left behind by an interrupted upload, and profile pictures replaced by a newer one. Both the articles and avatars buckets are scanned. Only files older than 24 hours are listed, so work in progress is never included.",
@@ -254,12 +263,12 @@ const translations = {
     "admin.permissions.enforcement.frontend": "Restricții în interfață",
     "admin.permissions.enforcement.backend": "Aplicare în backend",
     "admin.permissions.enforcement.frontend1": "Butoanele pentru acțiunile de admin sunt ascunse pentru Scriitori/Cititori.",
-    "admin.permissions.enforcement.frontend2": "Statutul de ciornă este aplicat automat pentru Scriitori.",
+    "admin.permissions.enforcement.frontend2": "Poveștile unui scriitor încep mereu ca ciorne; baza de date permite doar administratorului să le publice.",
     "admin.permissions.enforcement.frontend3": "Panoul de admin este restricționat la utilizatorii cu rol de Admin sau Scriitor.",
-    "admin.permissions.enforcement.frontend4": "RLS (Row Level Security) filtrează favoritele și profilurile după ID-ul proprietarului.",
+    "admin.permissions.enforcement.frontend4": "RLS (Row Level Security) păstrează favoritele doar pentru proprietar și lasă doar proprietarul să-și schimbe profilul.",
     "admin.permissions.enforcement.backend1": "Postgres RLS controlează fiecare citire și scriere la nivel de bază de date.",
     "admin.permissions.enforcement.backend2": "Funcțiile Edge verifică JWT-ul și rolul de admin pe server.",
-    "admin.permissions.enforcement.backend3": "Încărcările în stocare sunt permise doar scriitorilor/admin-ilor, limitate la folderul propriu și la o listă de tipuri imagine/video.",
+    "admin.permissions.enforcement.backend3": "Încărcările poveștilor sunt permise doar scriitorilor/administratorilor, limitate la folderul propriu și la o listă de tipuri imagine/video; pozele de profil aparțin proprietarului lor.",
     "admin.permissions.enforcement.backend4": "Auto-publicarea este blocată: doar scriitorii/admin-ii pot crea articole.",
     "admin.storage.heading": "Întreținerea stocării",
     "admin.storage.subheading": "Fișiere care nu mai sunt folosite — media din articole înlocuită, ștearsă sau rămasă în urma unei încărcări întrerupte, și poze de profil înlocuite cu altele mai noi. Sunt scanate ambele bucket-uri, articles și avatars. Sunt listate doar fișierele mai vechi de 24 de ore, așa că materialele în lucru nu apar niciodată.",
@@ -442,7 +451,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode; language: L
       }
       return '';
     }
-    return value;
+    return language === "ro" ? glueHyphens(value) : value;
   }, [language]);
 
   // Stable identity so consumers don't re-render on unrelated provider

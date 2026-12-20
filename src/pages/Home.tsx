@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Category, Article, ArchiveEntry, getLocalized, fetchCategories, fetchArticlesPage, fetchRandomArticle, fetchArchiveIndex, supabase } from "@/lib/supabase";
-import { useLanguage } from "@/hooks/use-language";
+import { useLanguage, glueHyphens } from "@/hooks/use-language";
 import { useFavorites } from "@/hooks/use-favorites";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Pause, Play } from "lucide-react";
 import { isAbortError, toJsonLd } from "@/lib/utils";
 import { toast } from "sonner";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -278,6 +278,9 @@ const Home: React.FC = () => {
     return () => { cancelled = true; };
   }, []);
 
+  // Moving text that never stops needs a way to stop it (WCAG 2.2.2).
+  const [tickerPaused, setTickerPaused] = useState(false);
+
   // The index is newest first, so the ticker is its head. A short list would
   // leave the strip half-empty mid-loop, so it repeats until one copy is
   // comfortably wider than a desktop screen.
@@ -470,7 +473,7 @@ const Home: React.FC = () => {
               <p className="rs-eyebrow shrink-0 pl-[var(--gutter)] pr-6 hidden sm:block" style={{ color: 'var(--text-mute)' }}>
                 {en ? 'Recently told' : 'Povestite de curând'}
               </p>
-              <div className="ticker overflow-hidden flex-1 min-w-0" style={{ padding: '20px 0' }}>
+              <div className={`ticker overflow-hidden flex-1 min-w-0${tickerPaused ? ' is-paused' : ''}`} style={{ padding: '20px 0' }}>
                 {tickerStories && (
                   <div className="ticker-track" style={{ gap: 0 }}>
                     {[0, 1].map((copy) => (
@@ -503,6 +506,18 @@ const Home: React.FC = () => {
                   </div>
                 )}
               </div>
+              {tickerStories && tickerStories.length > 0 && (
+                <button
+                  type="button"
+                  className="grid place-items-center shrink-0 rounded-full mx-3 sm:mx-[var(--gutter)]"
+                  style={{ width: 36, height: 36, border: '1px solid var(--line)', background: 'transparent', color: 'var(--text-dim)' }}
+                  aria-pressed={tickerPaused}
+                  aria-label={tickerPaused ? (en ? 'Resume the moving list of recent stories' : 'Reia lista în mișcare a poveștilor recente') : (en ? 'Pause the moving list of recent stories' : 'Oprește lista în mișcare a poveștilor recente')}
+                  onClick={() => setTickerPaused((p) => !p)}
+                >
+                  {tickerPaused ? <Play className="w-3.5 h-3.5" aria-hidden="true" /> : <Pause className="w-3.5 h-3.5" aria-hidden="true" />}
+                </button>
+              )}
             </div>
             <Thread style={{ opacity: 0.3 }} />
           </section>
@@ -516,7 +531,7 @@ const Home: React.FC = () => {
               <p className="rs-display" style={{ fontSize: 'clamp(28px, 3.4vw, 46px)', lineHeight: 1.22, letterSpacing: '-0.01em' }}>
                 {en
                   ? '“We don’t keep an archive because the past is finished. We keep one because it isn’t.”'
-                  : '„Nu ținem o arhivă pentru că trecutul s-a încheiat. O ținem pentru că nu s-a încheiat.”'}
+                  : glueHyphens('„Nu ținem o arhivă pentru că trecutul s-a încheiat. O ținem pentru că nu s-a încheiat.”')}
               </p>
             </blockquote>
             <Motif className="mx-auto mt-11" style={{ maxWidth: 320 }} />

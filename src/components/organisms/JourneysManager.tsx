@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Edit, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -41,6 +41,8 @@ export const JourneysManager: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Journey | null>(null);
   const [addStop, setAddStop] = useState("");
+  // The journey as it was when the form opened, to tell whether Cancel would lose anything.
+  const openedAs = useRef("");
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -64,13 +66,17 @@ export const JourneysManager: React.FC = () => {
   };
 
   const startNew = () => {
-    setDraft({ ...EMPTY, sortOrder: (journeys?.length ?? 0) + 1 });
+    const fresh = { ...EMPTY, sortOrder: (journeys?.length ?? 0) + 1 };
+    openedAs.current = JSON.stringify(fresh);
+    setDraft(fresh);
     setOriginalId(undefined);
     setIdTouched(false);
     setAddStop("");
   };
   const startEdit = (j: Journey) => {
-    setDraft({ ...j, stops: j.stops.slice() });
+    const copy = { ...j, stops: j.stops.slice() };
+    openedAs.current = JSON.stringify(copy);
+    setDraft(copy);
     setOriginalId(j.id);
     setIdTouched(true);
     setAddStop("");
@@ -162,7 +168,7 @@ export const JourneysManager: React.FC = () => {
               </div>
               <div className="flex gap-1 shrink-0">
                 <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => startEdit(j)} aria-label={en ? `Edit ${j.titleEn}` : `Editează ${j.titleRo}`}><Edit className="h-4 w-4" /></Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setPendingDelete(j)} aria-label={en ? `Delete ${j.titleEn}` : `Șterge ${j.titleRo}`}><Trash2 className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8" style={{ color: "var(--danger)" }} onClick={() => setPendingDelete(j)} aria-label={en ? `Delete ${j.titleEn}` : `Șterge ${j.titleRo}`}><Trash2 className="h-4 w-4" /></Button>
               </div>
             </div>
           </Card>
@@ -190,6 +196,11 @@ export const JourneysManager: React.FC = () => {
             <label htmlFor="jr-id" className={label}>{en ? "Link id" : "Id pentru link"}</label>
             <Input id="jr-id" value={draft.id} maxLength={JOURNEY_LIMITS.ID_MAX} className="font-mono"
               onChange={(e) => { setIdTouched(true); set({ id: e.target.value.toLowerCase() }); }} aria-invalid={!!draft.id && !idValid} />
+            {originalId && draft.id !== originalId && (
+              <p role="alert" className="text-xs" style={{ color: "var(--danger)" }}>
+                {en ? "Changing the id breaks links already shared (/map?journey=" : "Schimbarea id-ului strică linkurile deja distribuite (/map?journey="}{originalId})
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               {draft.id && !idValid
                 ? (en ? "Lowercase letters, digits and single hyphens only." : "Doar litere mici, cifre și cratime simple.")
@@ -217,7 +228,7 @@ export const JourneysManager: React.FC = () => {
                   <span className="flex-1 min-w-0 truncate font-display text-[17px]">{title(id)}</span>
                   <Button variant="ghost" size="icon" className="h-7 w-7" disabled={i === 0} onClick={() => move(i, -1)} aria-label={en ? "Move up" : "Mută mai sus"}><ArrowUp className="h-3.5 w-3.5" /></Button>
                   <Button variant="ghost" size="icon" className="h-7 w-7" disabled={i === draft.stops.length - 1} onClick={() => move(i, 1)} aria-label={en ? "Move down" : "Mută mai jos"}><ArrowDown className="h-3.5 w-3.5" /></Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => set({ stops: draft.stops.filter((s) => s !== id) })} aria-label={en ? "Remove stop" : "Elimină oprirea"}><X className="h-3.5 w-3.5" /></Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" style={{ color: "var(--danger)" }} onClick={() => set({ stops: draft.stops.filter((s) => s !== id) })} aria-label={en ? "Remove stop" : "Elimină oprirea"}><X className="h-3.5 w-3.5" /></Button>
                 </li>
               ))}
             </ol>
@@ -252,7 +263,10 @@ export const JourneysManager: React.FC = () => {
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setDraft(null)} disabled={saving}>{en ? "Cancel" : "Anulează"}</Button>
+            <Button variant="ghost" onClick={() => {
+              if (JSON.stringify(draft) !== openedAs.current && !window.confirm(en ? "Discard your changes to this journey?" : "Renunți la modificările făcute acestui traseu?")) return;
+              setDraft(null);
+            }} disabled={saving}>{en ? "Cancel" : "Anulează"}</Button>
             <Button onClick={save} className="rounded-full" disabled={saving || !idValid || !draft.titleEn.trim() || !draft.titleRo.trim() || draft.stops.length < 2}>
               {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
               {en ? "Save journey" : "Salvează traseul"}

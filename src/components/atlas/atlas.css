@@ -227,6 +227,8 @@
   border: 1px solid var(--line); background: var(--ink-2); color: var(--parchment);
 }
 .at-zoom-btn:hover { color: var(--gold); border-color: var(--gold-deep); }
+.at-zoom-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.at-zoom-btn:disabled:hover { color: inherit; border-color: inherit; }
 .at-zoom-ico { width: 15px; height: 15px; }
 .at-tools { position: absolute; left: 14px; top: 14px; display: flex; gap: 8px; pointer-events: auto; }
 .at-tool { position: relative; }
@@ -275,7 +277,7 @@
 
 /* ---------- list view ---------- */
 .at-list-wrap { overflow-x: auto; }
-.at-lv { width: 100%; min-width: 640px; border-collapse: collapse; }
+.at-lv { width: 100%; min-width: 520px; border-collapse: collapse; }
 .at-lv caption { padding: 18px 20px 8px; text-align: left; font-family: var(--ui); font-size: 13px; font-weight: 600; color: var(--text-dim); }
 .at-lv th {
   padding: 10px 20px; border-bottom: 1px dashed var(--line); text-align: left;

@@ -299,8 +299,8 @@ const CategoryDetail: React.FC = () => {
       {/* The shelf's picture, faint behind its name. */}
       <section className="relative overflow-hidden" style={{ borderBottom: '1px solid var(--line-soft)' }}>
         <picture aria-hidden="true">
-          <source type="image/avif" srcSet={categoryImageSources(art).avif} sizes="100vw" />
-          <source type="image/webp" srcSet={categoryImageSources(art).webp} sizes="100vw" />
+          <source type="image/avif" srcSet={categoryImageSources(art).avif} sizes="50vw" />
+          <source type="image/webp" srcSet={categoryImageSources(art).webp} sizes="50vw" />
           <img src={`${art}.jpg`} alt="" decoding="async" className="absolute inset-0 w-full h-full object-cover" style={{ opacity: 0.22, filter: 'blur(2px) saturate(.8)' }} />
         </picture>
         <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent 0%, var(--ink) 92%)' }} />
@@ -328,7 +328,8 @@ const CategoryDetail: React.FC = () => {
       </section>
 
       <section className="ed-container" style={{ paddingTop: 28 }}>
-        {articles.length > 0 && (
+        {/* One story needs no filter and no sort. */}
+        {articles.length > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-9" style={{ borderBottom: '1px dashed var(--line)' }}>
             <div role="group" aria-label={en ? 'Kind of story' : 'Fel de poveste'} className="flex flex-wrap gap-2">
               <button type="button" className="rs-chip" style={{ minHeight: 38 }} aria-pressed={kind === null} onClick={() => setKind(null)}>
@@ -340,7 +341,7 @@ const CategoryDetail: React.FC = () => {
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <label htmlFor="shelf-sort" style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 700, color: 'var(--text-mute)' }}>{en ? 'Sort' : 'Ordonează'}</label>
               <select id="shelf-sort" className="rs-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
                 <option value="new">{en ? 'Newest first' : 'Cele mai noi'}</option>

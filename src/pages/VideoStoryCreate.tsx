@@ -583,7 +583,7 @@ const VideoStoryCreate: React.FC = () => {
         <div className="ed-container">
           <button
             onClick={leaveToDashboard}
-            className="flex items-center gap-2 mb-6 transition-colors hover:text-gold cursor-pointer"
+            className="flex items-center gap-2 mb-6 min-h-[32px] transition-colors hover:text-gold cursor-pointer"
             style={{ color: 'var(--text-dim)', background: 'transparent', border: 0, fontFamily: 'var(--ui)', fontSize: 14 }}
           >
             <ArrowLeft className="w-3.5 h-3.5" />

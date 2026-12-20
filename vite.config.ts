@@ -21,7 +21,8 @@ export default defineConfig({
       workbox: {
         // Pre-cache hashed app shell assets only. Images/videos are pulled
         // at runtime — see runtimeCaching below.
-        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+        // The 8 KB logo is in too, so the header isn't a hole when offline.
+        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}', 'logo-128.webp'],
         // The self-hosted fonts (public/fonts) are cached on first use by the
         // rule below instead: precaching would download all ten files —
         // every style and subset, ~650 KB — for a reader who needs three.

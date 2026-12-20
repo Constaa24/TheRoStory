@@ -27,8 +27,19 @@ const PREVIEW_BOT_RE =
 // Capture 1 is the optional "ro" marker, capture 2 the article id.
 const ARTICLE_PATH_RE = /^(?:\/(ro))?\/article\/([^/]+)\/?$/;
 
+// The Atlas, the shelves page and a single shelf are shared too. Their card
+// is just a title and a line, so it is built here without a database call
+// (a shelf's name apart).
+const MAP_PATH_RE = /^(?:\/(ro))?\/map\/?$/;
+const SHELVES_PATH_RE = /^(?:\/(ro))?\/categories\/?$/;
+const SHELF_PATH_RE = /^(?:\/(ro))?\/category\/([^/]+)\/?$/;
+
 export const config = {
-  matcher: ["/article/:id*", "/ro/article/:id*"],
+  matcher: [
+    "/article/:id*", "/ro/article/:id*",
+    "/map", "/ro/map", "/categories", "/ro/categories",
+    "/category/:id*", "/ro/category/:id*",
+  ],
 };
 
 type ArticleRow = {
@@ -192,6 +203,92 @@ ${modified ? `<meta property="article:modified_time" content="${escapeHtml(modif
 </html>`;
 };
 
+// Mirrors the PageHead of those pages (src/components/atlas/copy.ts,
+// src/pages/Categories.tsx): what a person sees in the tab is what the card says.
+const PAGE_CARDS = {
+  map: {
+    en: { title: "Story Atlas", description: "Every story in the archive on one map of Romania and one timeline. Filter by theme, format and century, or follow a curated journey." },
+    ro: { title: "Atlasul poveștilor", description: "Toate poveștile arhivei pe o singură hartă a României și o singură cronologie. Filtrează după temă, format și secol sau urmează un traseu." },
+    path: "/map",
+  },
+  shelves: {
+    en: { title: "Shelves", description: "Browse stories of Romania organized by theme — history, traditions, nature, food, regions, and more." },
+    ro: { title: "Rafturi", description: "Răsfoiește poveștile României organizate pe teme — istorie, tradiții, natură, mâncare, regiuni și multe altele." },
+    path: "/categories",
+  },
+} as const;
+
+const buildPageHtml = (title: string, description: string, path: string, language: "en" | "ro"): string => {
+  const t = escapeHtml(title);
+  const d = escapeHtml(description);
+  const enUrl = `${SITE_URL}${path}`;
+  const roUrl = `${SITE_URL}/ro${path}`;
+  const url = escapeHtml(language === "ro" ? roUrl : enUrl);
+  const image = `${SITE_URL}/og-image.jpg`;
+  return `<!doctype html>
+<html lang="${language}">
+<head>
+<meta charset="utf-8" />
+<title>${t} — ${SITE_NAME}</title>
+<meta name="description" content="${d}" />
+<link rel="canonical" href="${url}" />
+<link rel="alternate" hreflang="en" href="${escapeHtml(enUrl)}" />
+<link rel="alternate" hreflang="ro" href="${escapeHtml(roUrl)}" />
+<link rel="alternate" hreflang="x-default" href="${escapeHtml(enUrl)}" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="${t}" />
+<meta property="og:description" content="${d}" />
+<meta property="og:image" content="${image}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="${url}" />
+<meta property="og:site_name" content="${SITE_NAME}" />
+<meta property="og:locale" content="${language === "ro" ? "ro_RO" : "en_US"}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${t}" />
+<meta name="twitter:description" content="${d}" />
+<meta name="twitter:image" content="${image}" />
+</head>
+<body>
+<h1>${t}</h1>
+<p>${d}</p>
+<p><a href="${url}">Open on ${SITE_NAME}</a></p>
+</body>
+</html>`;
+};
+
+const cardResponse = (html: string): Response =>
+  new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=0, s-maxage=3600",
+      "X-Robots-Tag": "noindex",
+      Vary: "User-Agent",
+    },
+  });
+
+const fetchShelfName = async (id: string): Promise<{ name_en: string | null; name_ro: string | null } | null> => {
+  const supabaseUrl = process.env.VITE_SUPABASE_URL;
+  const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !anonKey) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    const res = await fetch(
+      `${supabaseUrl}/rest/v1/categories?id=eq.${encodeURIComponent(id)}&select=name_en,name_ro&limit=1`,
+      { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` }, signal: controller.signal },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { name_en: string | null; name_ro: string | null }[];
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
 export default async function middleware(request: Request): Promise<Response | undefined> {
   const userAgent = request.headers.get("user-agent") || "";
   if (!PREVIEW_BOT_RE.test(userAgent)) {
@@ -200,6 +297,34 @@ export default async function middleware(request: Request): Promise<Response | u
   }
 
   const { pathname } = new URL(request.url);
+
+  const mapMatch = MAP_PATH_RE.exec(pathname);
+  if (mapMatch) {
+    const lang = mapMatch[1] === "ro" ? "ro" : "en";
+    const c = PAGE_CARDS.map;
+    return cardResponse(buildPageHtml(c[lang].title, c[lang].description, c.path, lang));
+  }
+  const shelvesMatch = SHELVES_PATH_RE.exec(pathname);
+  if (shelvesMatch) {
+    const lang = shelvesMatch[1] === "ro" ? "ro" : "en";
+    const c = PAGE_CARDS.shelves;
+    return cardResponse(buildPageHtml(c[lang].title, c[lang].description, c.path, lang));
+  }
+  const shelfMatch = SHELF_PATH_RE.exec(pathname);
+  if (shelfMatch) {
+    const lang = shelfMatch[1] === "ro" ? "ro" : "en";
+    let shelfId: string;
+    try { shelfId = decodeURIComponent(shelfMatch[2]); } catch { return undefined; }
+    if (!shelfId || shelfId.length > 100) return undefined;
+    const shelf = await fetchShelfName(shelfId);
+    if (!shelf) return undefined;
+    const name = (lang === "ro" ? shelf.name_ro : shelf.name_en) || shelf.name_en || shelf.name_ro || SITE_NAME;
+    const description = lang === "ro"
+      ? `Povești despre ${name} — descoperă România pe The RoStory.`
+      : `Stories about ${name} — explore Romania with The RoStory.`;
+    return cardResponse(buildPageHtml(name, description, `/category/${encodeURIComponent(shelfId)}`, lang));
+  }
+
   const match = ARTICLE_PATH_RE.exec(pathname);
   if (!match) return undefined;
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getLocalized, type Article } from "@/lib/supabase";
-import { articleCoverUrl, formatArticleDate } from "@/lib/article-utils";
+import { articleCoverUrl, countLabel, formatArticleDate } from "@/lib/article-utils";
 import { storageImage } from "@/lib/image-url";
 import { fetchDeskArticles, fetchDeskStats, fetchDispatches, sendDispatch, DISPATCH_LIMITS, type Dispatch } from "@/lib/desk";
 import { DISPATCH_DRAFT_KEY } from "@/lib/story-draft";
@@ -34,13 +34,15 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
   const [stories, setStories] = useState<Article[]>([]);
   const [subscribers, setSubscribers] = useState<number | null>(null);
   const [history, setHistory] = useState<Dispatch[]>([]);
+  // "Nothing sent yet" is only true when the list was actually read.
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [busy, setBusy] = useState<"test" | "send" | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetchDeskArticles().then((rows) => { if (!cancelled) setStories(rows.filter((r) => r.isPublished).slice(0, 16)); }).catch(() => {});
+    fetchDeskArticles().then((rows) => { if (!cancelled) setStories(rows.filter((r) => r.isPublished).slice(0, 40)); }).catch(() => {});
     fetchDeskStats().then((s) => { if (!cancelled) setSubscribers(s?.subscribers ?? null); }).catch(() => {});
-    fetchDispatches().then((d) => { if (!cancelled) setHistory(d); }).catch(() => {});
+    fetchDispatches().then((d) => { if (!cancelled) setHistory(d); }).catch(() => { if (!cancelled) setHistoryFailed(true); });
     return () => { cancelled = true; };
   }, []);
 
@@ -77,7 +79,7 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
       const r = await sendDispatch("send", letter);
       setBusy(null);
       if (!r.ok) { toast.error(r.error || fallback); return; }
-      toast.success(en ? `Dispatch sent to ${r.recipients} ${r.recipients === 1 ? "reader" : "readers"}.` : `Buletin trimis la ${r.recipients} ${r.recipients === 1 ? "cititor" : "cititori"}.`);
+      toast.success(en ? `Dispatch sent to ${countLabel(r.recipients ?? 0, "reader", "en")}.` : `Buletin trimis la ${countLabel(r.recipients ?? 0, "reader", "ro")}.`);
       // Confirmed here, but with no contact on Resend's side: they didn't get it.
       if (r.missing) {
         toast.warning(en
@@ -126,7 +128,7 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
             {busy === "send"
               ? (en ? "Sending…" : "Se trimite…")
               : subscribers == null ? (en ? "Send to subscribers" : "Trimite abonaților")
-                : (en ? `Send to ${subscribers} ${subscribers === 1 ? "reader" : "readers"}` : `Trimite la ${subscribers} ${subscribers === 1 ? "cititor" : "cititori"}`)}
+                : (en ? `Send to ${countLabel(subscribers, "reader", "en")}` : `Trimite la ${countLabel(subscribers, "reader", "ro")}`)}
           </button>
         </div>
       </section>
@@ -148,13 +150,15 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
         </section>
         <section className="rs-desk-card">
           <h2 className="rs-display" style={{ fontSize: 26, letterSpacing: 0, marginBottom: 10 }}>{en ? "Sent" : "Trimise"}</h2>
-          {history.length === 0 ? (
+          {historyFailed ? (
+            <p role="alert" className="m-0" style={{ color: "var(--danger)" }}>{en ? "The list of sent letters could not be loaded." : "Lista buletinelor trimise nu a putut fi încărcată."}</p>
+          ) : history.length === 0 ? (
             <p className="m-0" style={{ color: "var(--text-dim)" }}>{en ? "Nothing sent from the desk yet." : "Încă nimic trimis de la birou."}</p>
           ) : history.map((h) => (
             <div key={h.id} className="flex justify-between gap-3" style={{ padding: "10px 0", borderBottom: "1px solid var(--line-soft)", fontFamily: "var(--ui)", fontSize: 13 }}>
               <span style={{ color: "var(--text)" }}>{h.subject}</span>
               <span className="shrink-0" style={{ color: "var(--text-mute)" }}>
-                {formatArticleDate(h.sentAt, language, "short")} · {en ? `${h.recipients} ${h.recipients === 1 ? "reader" : "readers"}` : `${h.recipients} ${h.recipients === 1 ? "cititor" : "cititori"}`}
+                {formatArticleDate(h.sentAt, language, "short")} · {countLabel(h.recipients, "reader", language)}
               </span>
             </div>
           ))}

@@ -41,6 +41,11 @@ export const useStoryNeighbours = (article: Pick<Article, "id" | "location">) =>
       const found = journeys.find((j) => j.stops.includes(article.id));
       if (!found) return;
       const index = found.stops.indexOf(article.id);
+      // Show where the reader is straight away; the neighbours' titles follow.
+      // Waiting for them made the strip pop in a second time and push the
+      // story down again.
+      if (cancelled) return;
+      setJourney({ journey: found, index, prev: null, next: null });
       const ids = [found.stops[index - 1], found.stops[index + 1]].filter((x): x is string => !!x);
       const cards = await fetchArticleCardsByIds(ids);
       const byId = new Map(cards.map((c) => [c.id, c]));
@@ -143,7 +148,7 @@ export const JourneyCard: React.FC<{ stop: JourneyStop; language: Lang; from: st
       {prev && <StoryLine story={prev} language={language} from={from} meta={`${en ? "Before" : "Înainte"} · ${where(prev)}`} />}
       {next && <StoryLine story={next} language={language} from={from} meta={`${en ? "Next" : "Urmează"} · ${where(next)}`} />}
       <Link to={`/map?journey=${journey.id}&stop=${index + 1}`} className="sb-btn justify-self-start mt-1">
-        {next
+        {journey.stops[index + 1]
           ? (en ? "Continue the journey →" : "Continuă călătoria →")
           : (en ? "See the journey on the map →" : "Vezi călătoria pe hartă →")}
       </Link>

@@ -595,10 +595,10 @@ const AtlasMap: React.FC<Props> = ({
       <div className="at-ui">
         <p id="at-map-help" className="sr-only">{copy.mapHelp}</p>
         <div className="at-zoom">
-          <button type="button" className="at-zoom-btn" aria-label={copy.zoomIn} title={copy.zoomIn} onClick={() => zoomAt(W / 2, H / 2, 1.8)}>
+          <button type="button" className="at-zoom-btn" aria-label={copy.zoomIn} title={copy.zoomIn} disabled={view.k >= MAX_K - 0.001} onClick={() => zoomAt(W / 2, H / 2, 1.8)}>
             <svg className="at-zoom-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
           </button>
-          <button type="button" className="at-zoom-btn" aria-label={copy.zoomOut} title={copy.zoomOut} onClick={() => zoomAt(W / 2, H / 2, 1 / 1.8)}>
+          <button type="button" className="at-zoom-btn" aria-label={copy.zoomOut} title={copy.zoomOut} disabled={view.k <= 1.001} onClick={() => zoomAt(W / 2, H / 2, 1 / 1.8)}>
             <svg className="at-zoom-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 8h10" /></svg>
           </button>
           <button type="button" className="at-zoom-btn" aria-label={copy.zoomReset} title={copy.zoomReset} onClick={() => { setSpider(null); flyTo(W / 2, H / 2, 1); }}>

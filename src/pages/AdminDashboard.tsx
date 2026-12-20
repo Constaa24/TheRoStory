@@ -54,15 +54,20 @@ import { cn, isAbortError } from "@/lib/utils";
 // locale and so ignored the app's EN/RO toggle — the only surface in the app
 // that did. formatArticleDate is what every reader-facing view already uses.
 import { formatArticleDate, joinMeta } from "@/lib/article-utils";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { RedirectToSignIn } from "@/components/ui/redirect-to-sign-in";
 
 const USERS_PER_PAGE = 25;
 
 const AdminDashboard: React.FC = () => {
-  const { user, isAdmin, isWriter } = useAuth();
+  const { user, isAdmin, isWriter, isLoading: authLoading } = useAuth();
   const { language, t } = useLanguage();
   const navigate = useNavigate();
-  const [deskTab, setDeskTab] = useState("overview");
+  // The desk's section is in the address (?section=newsletter), so a reload,
+  // the Back button and a shared link all land where the editor was.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const deskTab = searchParams.get("section") || "overview";
+  const setDeskTab = (next: string) => setSearchParams(next === "overview" ? {} : { section: next }, { replace: true });
   const [categories, setCategories] = useState<Category[]>([]);
   // Bumped when a shelf is added or deleted, so the shelves list reloads.
   const [shelvesKey, setShelvesKey] = useState(0);
@@ -147,8 +152,9 @@ const AdminDashboard: React.FC = () => {
         setAllUsers([]);
         setUsersTotal(null);
         setUsersHasMore(false);
-        const message = error instanceof Error ? error.message : "Failed to load users";
-        setUsersLoadError(message);
+        // The server's own words are for the log, not for the reader of the desk.
+        console.error("Error loading users:", error);
+        setUsersLoadError(language === "en" ? "The readers could not be loaded. Try again in a moment." : "Cititorii nu au putut fi încărcați. Încearcă din nou peste puțin timp.");
         toast.error(t("admin.users.errLoad"));
       });
     return () => { cancelled = true; };
@@ -431,6 +437,8 @@ const AdminDashboard: React.FC = () => {
       <meta name="robots" content="noindex, nofollow" />
     </PageHead>
   );
+
+  if (!user && !authLoading) return <RedirectToSignIn />;
 
   if (!isAdmin && !isWriter) {
     return (

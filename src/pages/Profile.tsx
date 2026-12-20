@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
-import { useSearchParams, Navigate, useNavigate, Link } from "react-router-dom";
+import { useSearchParams, useNavigate, Link } from "react-router-dom";
+import { RedirectToSignIn } from "@/components/ui/redirect-to-sign-in";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -199,7 +200,7 @@ const Profile: React.FC = () => {
     }
   };
 
-  if (!user) return <Navigate to="/auth" replace />;
+  if (!user) return <RedirectToSignIn />;
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -485,7 +486,7 @@ const Profile: React.FC = () => {
                     : (en ? 'Download my data' : 'Descarcă datele mele')}
                 </button>
                 {!isAdminAccount && (
-                <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+                <AlertDialog open={showDeleteDialog} onOpenChange={(open) => { if (!isDeleting) setShowDeleteDialog(open); }}>
                   <AlertDialogTrigger asChild>
                     <button type="button" className="sb-btn sb-btn-ghost sb-btn-danger">
                       <Trash2 className="sb-ico" aria-hidden="true" />
@@ -513,7 +514,12 @@ const Profile: React.FC = () => {
                         {en ? 'Cancel' : 'Anulează'}
                       </AlertDialogCancel>
                       <AlertDialogAction
-                        onClick={handleDeleteAccount}
+                        onClick={(e) => {
+                          // Radix closes the dialog on any action click. Keep it
+                          // open so "Deleting..." shows until the account is gone.
+                          e.preventDefault();
+                          void handleDeleteAccount();
+                        }}
                         disabled={isDeleting}
                         className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
                       >

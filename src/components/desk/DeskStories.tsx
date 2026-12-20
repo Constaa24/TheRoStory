@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Check, Eye, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { fetchCategories, getLocalized, type Article, type Category } from "@/lib/supabase";
-import { articleCoverUrl, formatArticleDate, joinMeta } from "@/lib/article-utils";
+import { articleCoverUrl, countLabel, formatArticleDate, joinMeta } from "@/lib/article-utils";
 import { storageImage } from "@/lib/image-url";
 import { FORMATS, kindName, kindOf, type AtlasKind } from "@/lib/atlas/model";
 import { isAbortError } from "@/lib/utils";
@@ -101,8 +101,8 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
     try {
       await setArticlesPublished(ids, published);
       toast.success(published
-        ? (en ? (ids.length === 1 ? "Published." : `${ids.length} stories published.`) : (ids.length === 1 ? "Publicată." : `${ids.length} povești publicate.`))
-        : (en ? (ids.length === 1 ? "Moved to drafts." : `${ids.length} stories moved to drafts.`) : (ids.length === 1 ? "Mutată la ciorne." : `${ids.length} povești mutate la ciorne.`)));
+        ? (en ? (ids.length === 1 ? "Published." : `${ids.length} stories published.`) : (ids.length === 1 ? "Publicată." : `${countLabel(ids.length, "story", "ro")} publicate.`))
+        : (en ? (ids.length === 1 ? "Moved to drafts." : `${ids.length} stories moved to drafts.`) : (ids.length === 1 ? "Mutată la ciorne." : `${countLabel(ids.length, "story", "ro")} mutate la ciorne.`)));
       setSelected(new Set());
       await load();
     } catch {
@@ -254,7 +254,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
                 <span className="rs-desk-dim">
                   {joinMeta([
                     kindName(kindOf(r), language),
-                    f.st === "published" ? (en ? `${n.format(f.reads)} ${f.reads === 1 ? "read" : "reads"}` : `${n.format(f.reads)} ${f.reads === 1 ? "citire" : "citiri"}`) : null,
+                    f.st === "published" ? countLabel(f.reads, "read", language) : null,
                   ])}
                 </span>
                 <div className="ml-auto">{actions(r, f.title, f.st)}</div>

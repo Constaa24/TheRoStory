@@ -83,7 +83,7 @@ const PinPicker: React.FC<{
         <button
           type="button"
           onClick={() => setWholeCountry((w) => !w)}
-          className="self-start font-ui text-[12px] cursor-pointer hover:text-gold"
+          className="self-start inline-flex items-center min-h-[28px] font-ui text-[12px] cursor-pointer hover:text-gold"
           style={{ ...hint, background: "transparent", border: 0, padding: 0 }}
         >
           {wholeCountry
