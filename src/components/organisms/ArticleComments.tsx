@@ -42,6 +42,24 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
   const [loaded, setLoaded] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [newComment, setNewComment] = useState("");
+  // A half-written note survives the page reloading, which switching language
+  // does. Kept per reader and per story, in this tab only (sessionStorage),
+  // and dropped once the note is posted.
+  const draftKey = user?.id ? `rostory_note_draft:${user.id}:${articleId}` : null;
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      const saved = sessionStorage.getItem(draftKey);
+      if (saved) setNewComment((current) => current || saved);
+    } catch { /* storage blocked: no draft kept */ }
+  }, [draftKey]);
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      if (newComment) sessionStorage.setItem(draftKey, newComment);
+      else sessionStorage.removeItem(draftKey);
+    } catch { /* storage blocked */ }
+  }, [draftKey, newComment]);
   const [isPosting, setIsPosting] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editContent, setEditContent] = useState("");

@@ -97,12 +97,12 @@ const StoryPreview: React.FC = () => {
       {a ? (
         <EditorialArticle article={a} preview />
       ) : (
-        <div className="ed-container text-center" style={{ padding: "96px 0" }}>
-          <p className="m-0 font-display italic" style={{ fontSize: 26, color: phase === "none" ? "var(--text)" : "var(--gold)" }}>
+        <div className="ed-container text-center" style={{ padding: "clamp(56px, 12vw, 96px) 0" }}>
+          <h1 className="m-0 font-display italic font-normal" style={{ fontSize: 26, color: phase === "none" ? "var(--text)" : "var(--gold)" }}>
             {phase === "none"
               ? (en ? "Nothing to preview." : "Nimic de previzualizat.")
               : (en ? "Opening the preview…" : "Se deschide previzualizarea…")}
-          </p>
+          </h1>
           {phase === "none" && (
             <p className="mx-auto mt-3 max-w-[520px]" style={{ color: "var(--text-dim)" }}>
               {en

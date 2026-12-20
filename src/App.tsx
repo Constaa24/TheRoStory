@@ -141,8 +141,11 @@ function StorybookFooter({ language }: { language: 'en' | 'ro' }) {
       {/* A band of cross-stitch opens the footer. */}
       <Motif style={{ opacity: 0.32 }} />
       <div className="ed-container" style={{ paddingTop: 'clamp(48px, 6vw, 80px)' }}>
-        <div className="grid items-start gap-x-10 gap-y-12 grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))]">
-          <div className="flex flex-col gap-5 max-w-[420px] min-[1000px]:col-span-2">
+        <div className="grid items-start gap-x-10 gap-y-12 grid-cols-1 min-[700px]:grid-cols-3 min-[1000px]:grid-cols-[repeat(5,minmax(0,1fr))]">
+          {/* Brand on its own row on a tablet, with the three link columns
+              side by side under it; beside them on a laptop. auto-fit used to
+              leave "The fine print" alone on a third row at tablet widths. */}
+          <div className="flex flex-col gap-5 max-w-[420px] min-[700px]:col-span-full min-[1000px]:col-span-2">
             <Link to="/" className="flex items-center gap-3 self-start" aria-label={en ? 'The RoStory, home' : 'The RoStory, acasă'}>
               <picture>
                 <source type="image/webp" srcSet="/logo-128.webp" />

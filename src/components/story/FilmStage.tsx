@@ -45,6 +45,11 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
   // Touch devices don't fire hover events, so the slider needs a tap to open
   // and an outside-tap (or second tap) to close. Detect once and adapt.
   const [isTouch, setIsTouch] = useState(false);
+  // iPhones and iPads ignore a page's volume setting (the side buttons are the
+  // only control), so a slider there would move and do nothing. They get the
+  // mute button alone.
+  const [volumeIsFixed] = useState(() => typeof navigator !== 'undefined'
+    && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)));
 
   const formatTime = (s: number) => {
     if (!isFinite(s)) return '0:00';
@@ -173,7 +178,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
     // Desktop keeps the quick mute-toggle on click (hover already exposes
     // the slider). Touch has no hover, so tapping the button opens/closes
     // the slider — that's how the user scales volume on mobile.
-    if (isTouch) {
+    if (isTouch && !volumeIsFixed) {
       setShowVolume(prev => !prev);
     } else {
       toggleMute();
@@ -397,7 +402,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                 )}
                 <div
                   ref={progressBarRef}
-                  className="flex-1 h-1.5 rounded-full relative cursor-pointer group after:content-[''] after:absolute after:inset-x-0 after:-inset-y-3"
+                  className="flex-1 min-w-[64px] h-1.5 rounded-full relative cursor-pointer group after:content-[''] after:absolute after:inset-x-0 after:-inset-y-3"
                   style={{ background: 'rgba(244, 234, 215, 0.25)', touchAction: 'none' }}
                   onPointerDown={handleScrubStart}
                   onPointerMove={handleScrubMove}
@@ -448,20 +453,20 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                 <div
                   ref={volumeContainerRef}
                   className="relative"
-                  onMouseEnter={isTouch ? undefined : handleVolumeMouseEnter}
-                  onMouseLeave={isTouch ? undefined : handleVolumeMouseLeave}
+                  onMouseEnter={isTouch || volumeIsFixed ? undefined : handleVolumeMouseEnter}
+                  onMouseLeave={isTouch || volumeIsFixed ? undefined : handleVolumeMouseLeave}
                 >
                   <button
                     type="button"
                     onClick={handleVolumeButtonClick}
                     className="w-9 h-9 grid place-items-center cursor-pointer"
                     style={{ background: 'transparent', border: 0, color: 'inherit' }}
-                    aria-label={isTouch ? (en ? 'Volume' : 'Volum') : (muted ? (en ? 'Unmute' : 'Pornește sunetul') : (en ? 'Mute' : 'Oprește sunetul'))}
-                    aria-expanded={isTouch ? showVolume : undefined}
+                    aria-label={isTouch && !volumeIsFixed ? (en ? 'Volume' : 'Volum') : (muted ? (en ? 'Unmute' : 'Pornește sunetul') : (en ? 'Mute' : 'Oprește sunetul'))}
+                    aria-expanded={isTouch && !volumeIsFixed ? showVolume : undefined}
                   >
                     {muted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                   </button>
-                  {showVolume && (
+                  {showVolume && !volumeIsFixed && (
                     <div
                       className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-3 rounded-xl flex flex-col items-center gap-2"
                       style={{ background: 'rgba(13,11,8,0.88)', backdropFilter: 'blur(10px)', border: '1px solid rgba(201,169,110,0.3)' }}

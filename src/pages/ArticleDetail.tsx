@@ -139,12 +139,28 @@ const ArticleDetailPage: React.FC = () => {
     dateModified: article.updatedAt || article.createdAt,
     inLanguage: language === "en" ? "en" : "ro",
     mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
+    // Stories are published by the archive itself; naming an author keeps
+    // search engines from showing the Article as author-less.
+    author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
     publisher: {
       "@type": "Organization",
       name: SITE_NAME,
       logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.png` },
     },
   };
+
+  // A film is also described as a video, so a search result can say so.
+  const videoUrl = article.type === "video" ? article.mediaUrl : null;
+  const videoLd = videoUrl ? {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: title,
+    description: description || title,
+    thumbnailUrl: article.posterUrl || imageUrl,
+    uploadDate: article.createdAt,
+    contentUrl: videoUrl,
+    inLanguage: language === "en" ? "en" : "ro",
+  } : null;
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -178,6 +194,7 @@ const ArticleDetailPage: React.FC = () => {
           content={article.updatedAt || article.createdAt}
         />
         <script type="application/ld+json">{toJsonLd(jsonLd)}</script>
+        {videoLd && <script type="application/ld+json">{toJsonLd(videoLd)}</script>}
         <script type="application/ld+json">{toJsonLd(breadcrumbLd)}</script>
       </PageHead>
       <EditorialArticle article={article} views={views} />
