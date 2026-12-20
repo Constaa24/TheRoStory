@@ -13,18 +13,12 @@
 // with no exceptions at all.
 import { execSync } from "node:child_process";
 
-/** GHSA id -> why it is accepted, and when to check again. */
-const ACCEPTED = {
-  "GHSA-fc5q-39xc-vjpf": {
-    package: "picomatch",
-    why:
-      "ReDoS in glob patterns with repeated extglobs. picomatch has no patched release " +
-      "(4.0.7 is the latest and affected). It is reached only by build tools — Tailwind's " +
-      "content scanner, Vite, Vitest, Workbox, Stylelint — matching the project's own fixed " +
-      "globs, never input from a visitor, and none of it ships in the bundle.",
-    review: "2027-01-31",
-  },
-};
+/**
+ * GHSA id -> why it is accepted, and when to check again. Empty since
+ * 2026-12-20, when picomatch was patched. An entry looks like:
+ *   "GHSA-xxxx-xxxx-xxxx": { package: "name", why: "...", review: "2027-01-31" },
+ */
+const ACCEPTED = {};
 
 let raw;
 try {
@@ -80,4 +74,4 @@ if (unaccepted.length) {
   console.error("\nFix them (npm audit fix, an upgrade, or an override in package.json). Only an advisory that cannot reach the site belongs in ACCEPTED.");
   process.exit(1);
 }
-console.log(`audit: ${found.size} advisor${found.size === 1 ? "y" : "ies"} in the tree, all accepted.`);
+console.log(found.size ? `audit: ${found.size} advisor${found.size === 1 ? "y" : "ies"} in the tree, all accepted.` : "audit: no advisories in the tree.");

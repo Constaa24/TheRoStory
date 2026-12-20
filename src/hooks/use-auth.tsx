@@ -3,8 +3,8 @@ import { supabase } from "@/lib/supabase";
 import type { AuthResponse, AuthTokenResponsePassword, OAuthResponse, User, UserResponse } from "@supabase/supabase-js";
 import { isAbortError } from "@/lib/utils";
 import { detectLanguage, localizedPath, stripLanguage } from "@/lib/locale";
-import { allowDraftWrites, blockDraftWrites, clearStoryDrafts } from "@/lib/story-draft";
-import { rememberReturnPath } from "@/lib/return-path";
+import { allowDraftWrites, blockDraftWrites, clearNoteDrafts, clearStoryDrafts } from "@/lib/story-draft";
+import { noteSignOut, rememberReturnPath } from "@/lib/return-path";
 
 /**
  * Keeps the page the reader is on as the place to return to after signing
@@ -256,10 +256,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       timeoutId = setTimeout(() => controller.abort(), 10000);
 
-      const [profileRes, roleRes] = await Promise.all([
+      const [profileRes, firstRoleRes] = await Promise.all([
         supabase.from('profiles').select('id, display_name, avatar_url').eq('id', supabaseUser.id).abortSignal(controller.signal).maybeSingle(),
         supabase.from('user_roles').select('role').eq('user_id', supabaseUser.id).abortSignal(controller.signal).maybeSingle()
       ]);
+
+      // One failed lookup must not make an editor a reader: the desk's routes
+      // send a reader to the home page the moment loading ends. So on the
+      // first load, ask once more before deciding.
+      let roleRes = firstRoleRes;
+      if (roleRes.error && !loadingResolvedRef.current && !controller.signal.aborted) {
+        await new Promise((resolve) => window.setTimeout(resolve, 600));
+        if (controller.signal.aborted || !mountedRef.current) return;
+        roleRes = await supabase.from('user_roles').select('role').eq('user_id', supabaseUser.id).abortSignal(controller.signal).maybeSingle();
+      }
 
       // If this fetch was aborted (a newer event superseded it), don't apply stale results
       if (controller.signal.aborted || !mountedRef.current) return;
@@ -294,15 +304,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // On subsequent loads, keep current role to avoid intermittent downgrades.
         if (!loadingResolvedRef.current) {
           setRole('reader');
-          // ...but one failed lookup must not leave an editor looking like a
-          // reader until the next token refresh: ask once more in a moment.
-          window.setTimeout(async () => {
-            if (!mountedRef.current) return;
-            const { data, error } = await supabase.from('user_roles').select('role').eq('user_id', supabaseUser.id).maybeSingle();
-            if (error || !data?.role || !mountedRef.current) return;
-            const again = data.role as string;
-            if (VALID_ROLES.includes(again as UserRole)) setRole(again as UserRole);
-          }, 2500);
         }
       } else {
         // No role entry and no error — user simply has no role row → 'reader'
@@ -349,6 +350,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // computer shouldn't keep them for the next one (lib/story-draft).
     blockDraftWrites();
     clearStoryDrafts(user?.id);
+    clearNoteDrafts();
+    // Nor should it keep the page they were on, to return the next one to.
+    noteSignOut();
     void supabase.auth.signOut();
   };
 

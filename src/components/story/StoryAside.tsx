@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Article, Journey, fetchArticleCardsByIds, fetchJourneys, fetchNearbyArticles, getLocalized } from "@/lib/supabase";
+import { Article, JourneyStop, fetchJourneyStop, fetchNearbyArticles, getLocalized } from "@/lib/supabase";
 import { articleCoverUrl, joinMeta, toneFor } from "@/lib/article-utils";
 import { kindPhrase, pinOf, placeOf, whenOf } from "@/lib/story-facts";
 import { storageImage } from "@/lib/image-url";
@@ -10,57 +10,38 @@ import { MiniMap } from "@/components/story/MiniMap";
 
 type Lang = "en" | "ro";
 
-export type JourneyStop = {
-  journey: Journey;
-  /** This story's position, 0-based. */
-  index: number;
-  prev: Article | null;
-  next: Article | null;
-};
-
 /**
  * What surrounds a story: up to two others from the same county, and the
  * journey it is a stop on (with its neighbours). Both are optional garnish —
  * a failure leaves the card off rather than troubling the reader.
+ *
+ * `known` is the journey when the page already looked it up (null: on none);
+ * undefined means it is still to be found, and it is asked for here.
  */
-export const useStoryNeighbours = (article: Pick<Article, "id" | "location">) => {
+export const useStoryNeighbours = (article: Pick<Article, "id" | "location">, known?: JourneyStop | null) => {
   const [nearby, setNearby] = useState<Article[]>([]);
-  const [journey, setJourney] = useState<JourneyStop | null>(null);
+  const [found, setFound] = useState<JourneyStop | null>(null);
+  const isKnown = known !== undefined;
 
   useEffect(() => {
     let cancelled = false;
     setNearby([]);
-    setJourney(null);
     if (article.location) {
       fetchNearbyArticles(article.location, article.id, 2)
         .then((rows) => { if (!cancelled) setNearby(rows); })
         .catch(() => {});
     }
-    (async () => {
-      const journeys = await fetchJourneys();
-      const found = journeys.find((j) => j.stops.includes(article.id));
-      if (!found) return;
-      const index = found.stops.indexOf(article.id);
-      // Show where the reader is straight away; the neighbours' titles follow.
-      // Waiting for them made the strip pop in a second time and push the
-      // story down again.
-      if (cancelled) return;
-      setJourney({ journey: found, index, prev: null, next: null });
-      const ids = [found.stops[index - 1], found.stops[index + 1]].filter((x): x is string => !!x);
-      const cards = await fetchArticleCardsByIds(ids);
-      const byId = new Map(cards.map((c) => [c.id, c]));
-      if (cancelled) return;
-      setJourney({
-        journey: found,
-        index,
-        prev: byId.get(found.stops[index - 1]) ?? null,
-        next: byId.get(found.stops[index + 1]) ?? null,
-      });
-    })().catch(() => {});
     return () => { cancelled = true; };
   }, [article.id, article.location]);
 
-  return { nearby, journey };
+  useEffect(() => {
+    let cancelled = false;
+    setFound(null);
+    if (!isKnown) fetchJourneyStop(article.id).then((stop) => { if (!cancelled) setFound(stop); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [article.id, isKnown]);
+
+  return { nearby, journey: known ?? found };
 };
 
 /** "Where & when": the outline with the story's pin, its place and its dates. */
@@ -148,7 +129,7 @@ export const JourneyCard: React.FC<{ stop: JourneyStop; language: Lang; from: st
       {prev && <StoryLine story={prev} language={language} from={from} meta={`${en ? "Before" : "Înainte"} · ${where(prev)}`} />}
       {next && <StoryLine story={next} language={language} from={from} meta={`${en ? "Next" : "Urmează"} · ${where(next)}`} />}
       <Link to={`/map?journey=${journey.id}&stop=${index + 1}`} className="sb-btn justify-self-start mt-1">
-        {journey.stops[index + 1]
+        {next
           ? (en ? "Continue the journey →" : "Continuă călătoria →")
           : (en ? "See the journey on the map →" : "Vezi călătoria pe hartă →")}
       </Link>

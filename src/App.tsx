@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
 import { AlertCircle } from "lucide-react";
 import { PaperOverlay } from "@/components/ui/PaperOverlay";
+import { RedirectToSignIn } from "@/components/ui/redirect-to-sign-in";
 import { SocialLinks } from "@/components/ui/social-links";
 import { Divider, Motif, Rosette, StoryLoading } from "@/components/story/Ornaments";
 import { toast } from "sonner";
@@ -194,11 +195,14 @@ function StorybookFooter({ language }: { language: 'en' | 'ro' }) {
               <Link to="/terms#pictures" className="rs-underline">{en ? 'illustrations, not photographs' : 'ilustrații, nu fotografii'}</Link>.
             </p>
           </div>
-          <p className="font-display italic m-0 max-w-[560px] text-[19px] leading-[1.45]" style={{ color: 'var(--text-dim)' }}>
-            {en
-              ? '“Storytelling is the essential human activity. The harder the situation, the more essential it is.”'
-              : '„Povestirea este activitatea umană esențială. Cu cât situația este mai grea, cu atât devine mai esențială.”'}
-          </p>
+          <figure className="m-0 max-w-[560px]" style={{ color: 'var(--text-dim)' }}>
+            <blockquote className="font-display italic m-0 text-[19px] leading-[1.45]">
+              {en
+                ? '“Storytelling is the essential human activity. The harder the situation, the more essential it is.”'
+                : '„Povestirea este activitatea umană esențială. Cu cât situația este mai grea, cu atât devine mai esențială.”'}
+            </blockquote>
+            <figcaption className="mt-1.5" style={{ fontFamily: 'var(--ui)', fontSize: 13, fontWeight: 600 }}>Tim O’Brien</figcaption>
+          </figure>
         </div>
       </div>
     </footer>
@@ -212,6 +216,10 @@ const App: React.FC = () => {
   const [isVerifying, setIsVerifying] = React.useState(false);
 
   const canAccessAdmin = isAdmin || isWriter;
+  // The desk's pages: a signed-out visitor signs in and is brought back; a
+  // signed-in reader has no business there and goes to the front page.
+  const deskPage = (page: React.ReactElement) =>
+    canAccessAdmin ? page : user ? <Navigate to="/" replace /> : <RedirectToSignIn />;
   const isRecoveryAllowedPath = location.pathname === "/auth/callback" || location.pathname === "/reset-password";
   const recoveryRedirectBypass = Boolean((location.state as { bypassRecoveryRedirect?: boolean } | null)?.bypassRecoveryRedirect);
   const shouldRedirectForRecovery = isRecoveryMode && !isRecoveryAllowedPath && !recoveryRedirectBypass;
@@ -373,36 +381,36 @@ const App: React.FC = () => {
             <Route path="/article/:id" element={<ArticleDetail />} />
             <Route
               path="/admin/video-story/create"
-              element={canAccessAdmin ? <VideoStoryCreate /> : <Navigate to="/" replace />}
+              element={deskPage(<VideoStoryCreate />)}
             />
             <Route
               path="/admin/video-story/edit/:id"
-              element={canAccessAdmin ? <VideoStoryCreate /> : <Navigate to="/" replace />}
+              element={deskPage(<VideoStoryCreate />)}
             />
             <Route
               path="/admin/carousel-story/create"
-              element={canAccessAdmin ? <CarouselStoryCreate /> : <Navigate to="/" replace />}
+              element={deskPage(<CarouselStoryCreate />)}
             />
             <Route
               path="/admin/carousel-story/edit/:id"
-              element={canAccessAdmin ? <CarouselStoryCreate /> : <Navigate to="/" replace />}
+              element={deskPage(<CarouselStoryCreate />)}
             />
             <Route
               path="/admin/text-story/create"
-              element={canAccessAdmin ? <TextStoryCreate /> : <Navigate to="/" replace />}
+              element={deskPage(<TextStoryCreate />)}
             />
             <Route
               path="/admin/text-story/edit/:id"
-              element={canAccessAdmin ? <TextStoryCreate /> : <Navigate to="/" replace />}
+              element={deskPage(<TextStoryCreate />)}
             />
             {/* The editors' Preview: the story as readers will see it. */}
             <Route
               path="/admin/preview"
-              element={canAccessAdmin ? <StoryPreview /> : <Navigate to="/" replace />}
+              element={deskPage(<StoryPreview />)}
             />
             <Route
               path="/admin/*"
-              element={canAccessAdmin ? <AdminDashboard /> : <Navigate to="/" replace />}
+              element={deskPage(<AdminDashboard />)}
             />
             <Route path="*" element={<NotFound />} />
           </Routes>

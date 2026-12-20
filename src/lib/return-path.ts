@@ -34,6 +34,28 @@ export const rememberReturnPath = (path: string): void => {
   }
 };
 
+// When this tab last signed out, and for how long that explains why a page
+// that needs a signed-in reader has lost its reader.
+let signedOutAt = 0;
+const SIGN_OUT_WINDOW_MS = 30_000;
+
+/** Signing out on purpose: forget the page, so the next person isn't taken to it. */
+export const noteSignOut = (now = Date.now()): void => {
+  signedOutAt = now;
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    /* storage blocked: nothing was kept */
+  }
+};
+
+/** Whether the reader has just signed out here (asked once: it answers true a single time). */
+export const takeSignOut = (now = Date.now()): boolean => {
+  const just = signedOutAt > 0 && now - signedOutAt < SIGN_OUT_WINDOW_MS;
+  signedOutAt = 0;
+  return just;
+};
+
 /** The place to come back to, once: reading it forgets it. */
 export const takeReturnPath = (): string | null => {
   try {

@@ -49,7 +49,7 @@ export const LegalPage: React.FC<{
       <PageHead title={title} description={subtitle} language={language} />
 
       <header className="ed-container" style={{ paddingTop: "clamp(40px, 6vw, 80px)" }}>
-        <nav aria-label={en ? "The fine print" : "Detalii"} className="sb-seg" style={{ marginBottom: 28 }}>
+        <nav aria-label={en ? "Legal pages" : "Pagini legale"} className="sb-seg" style={{ marginBottom: 28 }}>
           {docs.map((d) => (
             <Link key={d.key} to={d.to} className="sb-seg-btn" aria-current={d.key === current ? "page" : undefined} style={{ fontWeight: 700 }}>
               {d.label}

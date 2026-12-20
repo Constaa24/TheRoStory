@@ -89,7 +89,9 @@ const Categories: React.FC = () => {
       <section className="ed-container" style={{ paddingTop: 'clamp(40px, 6vw, 80px)' }}>
         <p className="rs-eyebrow" style={{ marginBottom: 14 }}>{en ? 'The shelves' : 'Rafturile'}</p>
         <div className="grid grid-cols-1 min-[1000px]:grid-cols-[1.3fr_1fr] gap-x-16 gap-y-6 items-end" style={{ marginBottom: 'clamp(40px, 6vw, 72px)' }}>
-          <h1 className="rs-display" style={{ fontSize: 'clamp(52px, 7vw, 112px)', lineHeight: 0.94, letterSpacing: '-0.025em' }}>
+          {/* Two lines kept from the start: "Eight shelves, one country." is
+              two, and replacing the one-line stand-in moved the page. */}
+          <h1 className="rs-display" style={{ fontSize: 'clamp(52px, 7vw, 112px)', lineHeight: 0.94, letterSpacing: '-0.025em', minHeight: '1.88em' }}>
             {categories.length ? shelvesHeading(categories.length, language) : (en ? 'The shelves.' : 'Rafturile.')}
           </h1>
           <p className="m-0 mb-2" style={{ fontSize: 19, lineHeight: 1.6, color: 'var(--text-dim)', textWrap: 'pretty' }}>

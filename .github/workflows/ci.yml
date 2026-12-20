@@ -88,11 +88,10 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=low
 
-      # Also blocking. Fails on any advisory except the few named in
-      # scripts/audit.mjs, each a build-tool advisory with no patched release
-      # and a stated reason it can't reach a reader (README, "Dependency
-      # advisories"). A plain `npm audit` here was red for good the day
-      # picomatch published an advisory it had no fix for.
+      # Also blocking. Fails on any advisory except those named in
+      # scripts/audit.mjs (none at present), each a build-tool advisory with
+      # no patched release and a stated reason it can't reach a reader
+      # (README, "Dependency advisories").
       - name: Audit full dependency tree (including dev)
         run: npm run audit:all
 

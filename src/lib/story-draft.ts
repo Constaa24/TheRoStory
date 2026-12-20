@@ -104,6 +104,19 @@ export const clearStoryDrafts = (userId?: string): void => {
   removeDraft(DISPATCH_DRAFT_KEY);
 };
 
+/** A reader's half-written notes, kept in the tab (see ArticleComments). */
+export const NOTE_DRAFT_PREFIX = "rostory_note_draft:";
+
+/** On signing out, the half-written notes in this tab go too. */
+export const clearNoteDrafts = (): void => {
+  try {
+    const keys = Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.key(i));
+    for (const k of keys) if (k?.startsWith(NOTE_DRAFT_PREFIX)) sessionStorage.removeItem(k);
+  } catch {
+    /* storage blocked: nothing was kept */
+  }
+};
+
 /** Whether the story was saved (from anywhere) after the copy's edits began. */
 export const savedSince = (d: Pick<StoredDraft<unknown>, "baseUpdatedAt">, updatedAt: string | null | undefined): boolean =>
   !!d.baseUpdatedAt && !!updatedAt && Date.parse(updatedAt) > Date.parse(d.baseUpdatedAt);

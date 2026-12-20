@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, signInAs, type Page } from './fixtures';
 
 /**
  * The story editors' Preview and the unsaved copy kept in the browser, as an
@@ -7,36 +7,6 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
  * anything that would write is answered here instead: these tests never
  * change the database.
  */
-const EDITOR = '00000000-0000-4000-8000-0000000000e2';
-
-const signInAsEditor = async (context: BrowserContext) => {
-  const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  const user = {
-    id: EDITOR, aud: 'authenticated', role: 'authenticated', email: 'editor@example.com',
-    email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z',
-  };
-  const session = {
-    access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: EDITOR, exp, role: 'authenticated' })}.sig`,
-    refresh_token: 'stand-in', token_type: 'bearer', expires_in: 3600, expires_at: exp, user,
-  };
-  await context.addInitScript((s) => {
-    try { localStorage.setItem('sb-onenyxkwpeayxewbiuvs-auth-token', JSON.stringify(s)); } catch { /* no storage */ }
-  }, session);
-  await context.route('**/auth/v1/**', (route) => route.fulfill({ json: user }));
-  await context.route('**/functions/v1/**', (route) => route.fulfill({ json: {} }));
-  await context.route('**/rest/v1/**', async (route) => {
-    const req = route.request();
-    const url = req.url();
-    if (url.includes('/rest/v1/user_roles')) return route.fulfill({ json: { role: 'admin' } });
-    if (url.includes('/rest/v1/profiles')) return route.fulfill({ json: { id: EDITOR, display_name: 'Editor', avatar_url: null } });
-    if (url.includes('/rest/v1/favorites')) return route.fulfill({ json: [] });
-    if (req.method() !== 'GET' && req.method() !== 'HEAD') return route.fulfill({ status: 204, body: '' });
-    // The stand-in token is no key: read the archive as a visitor.
-    return route.continue({ headers: { ...req.headers(), authorization: `Bearer ${req.headers().apikey}` } });
-  });
-};
-
 const kept = (page: Page) =>
   page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('rostory_story_draft:')).length);
 
@@ -47,7 +17,7 @@ const reloadAnyway = async (page: Page) => {
 };
 
 test.beforeEach(async ({ context }) => {
-  await signInAsEditor(context);
+  await signInAs(context, 'admin');
 });
 
 test('Preview shows the story as readers will, and follows the editor', async ({ context, page }) => {

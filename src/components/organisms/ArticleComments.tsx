@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
+import { NOTE_DRAFT_PREFIX } from "@/lib/story-draft";
 import {
   Comment,
   fetchComments,
@@ -44,8 +45,8 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
   const [newComment, setNewComment] = useState("");
   // A half-written note survives the page reloading, which switching language
   // does. Kept per reader and per story, in this tab only (sessionStorage),
-  // and dropped once the note is posted.
-  const draftKey = user?.id ? `rostory_note_draft:${user.id}:${articleId}` : null;
+  // and dropped once the note is posted or the reader signs out.
+  const draftKey = user?.id ? `${NOTE_DRAFT_PREFIX}${user.id}:${articleId}` : null;
   useEffect(() => {
     if (!draftKey) return;
     try {

@@ -345,7 +345,6 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const debounceRef = React.useRef<number | undefined>(undefined);
-  const reqIdRef = React.useRef(0);
   const openWhenReadyRef = React.useRef(false);
   const en = language === "en";
 
@@ -390,11 +389,14 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
     setIsSearching(true);
     openWhenReadyRef.current = false;
     window.clearTimeout(debounceRef.current);
-    const reqId = ++reqIdRef.current;
+    // Set when the words change or the dialog closes: an answer still on its
+    // way then belongs to nobody. (Without it, Enter followed by Escape
+    // opened a story after the search had been closed.)
+    let stale = false;
     debounceRef.current = window.setTimeout(async () => {
       try {
         const articles = await searchArticles(q);
-        if (reqIdRef.current !== reqId) return;
+        if (stale) return;
         setResults(articles);
         setSelected(0);
         setFetchError(false);
@@ -405,14 +407,14 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
           openRef.current(articles[0]);
         }
       } catch {
-        if (reqIdRef.current !== reqId) return;
+        if (stale) return;
         setFetchError(true);
         setResults([]);
       } finally {
-        if (reqIdRef.current === reqId) setIsSearching(false);
+        if (!stale) setIsSearching(false);
       }
     }, 300);
-    return () => window.clearTimeout(debounceRef.current);
+    return () => { stale = true; window.clearTimeout(debounceRef.current); };
   }, [query]);
 
   // Carry the current location through so the article page's Back button

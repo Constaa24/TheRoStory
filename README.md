@@ -248,12 +248,8 @@ The full tree, build tools included, is checked by `npm run audit:all`
 look at it again. `npm audit` itself has no way to acknowledge an advisory,
 so without the list CI is either red for good or loosened for everything.
 
-| Advisory | Package | Why it is accepted | Review by |
-|---|---|---|---|
-| GHSA-fc5q-39xc-vjpf (ReDoS) | `picomatch` ≤ 4.0.7, no patched release | Reached only by build tools (Tailwind's content scanner, Vite, Vitest, Workbox, Stylelint) matching the project's own globs: never input from a visitor, never in the bundle | 2027-01-31 |
-
-It reached the production tree only because `tailwindcss-animate`, a
-Tailwind plugin, was listed under `dependencies`; it is a devDependency now.
+The list is empty: the last entry (`picomatch`, GHSA-fc5q-39xc-vjpf) was
+patched in December 2026.
 
 ## Browser tests in CI
 

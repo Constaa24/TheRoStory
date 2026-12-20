@@ -55,18 +55,23 @@ import { cn, isAbortError } from "@/lib/utils";
 // that did. formatArticleDate is what every reader-facing view already uses.
 import { formatArticleDate, joinMeta } from "@/lib/article-utils";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { RedirectToSignIn } from "@/components/ui/redirect-to-sign-in";
 
 const USERS_PER_PAGE = 25;
 
+/** The desk's sections, by who sees them in the menu below. */
+const WRITER_SECTIONS = ["overview", "articles"];
+const ADMIN_SECTIONS = [...WRITER_SECTIONS, "categories", "journeys", "comments", "users", "newsletter", "storage", "permissions"];
+
 const AdminDashboard: React.FC = () => {
-  const { user, isAdmin, isWriter, isLoading: authLoading } = useAuth();
+  const { user, isAdmin, isWriter } = useAuth();
   const { language, t } = useLanguage();
   const navigate = useNavigate();
   // The desk's section is in the address (?section=newsletter), so a reload,
   // the Back button and a shared link all land where the editor was.
   const [searchParams, setSearchParams] = useSearchParams();
-  const deskTab = searchParams.get("section") || "overview";
+  // A section that doesn't exist, or isn't this person's, opens the overview.
+  const wantedTab = searchParams.get("section") ?? "";
+  const deskTab = (isAdmin ? ADMIN_SECTIONS : WRITER_SECTIONS).includes(wantedTab) ? wantedTab : "overview";
   const setDeskTab = (next: string) => setSearchParams(next === "overview" ? {} : { section: next }, { replace: true });
   const [categories, setCategories] = useState<Category[]>([]);
   // Bumped when a shelf is added or deleted, so the shelves list reloads.
@@ -437,8 +442,6 @@ const AdminDashboard: React.FC = () => {
       <meta name="robots" content="noindex, nofollow" />
     </PageHead>
   );
-
-  if (!user && !authLoading) return <RedirectToSignIn />;
 
   if (!isAdmin && !isWriter) {
     return (

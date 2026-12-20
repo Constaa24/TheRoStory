@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Article, ArticleSubtype, Category, getLocalized, fetchCategories, fetchRelatedArticles } from "@/lib/supabase";
+import { Article, ArticleSubtype, Category, JourneyStop, getLocalized, fetchCategories, fetchRelatedArticles } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
 import { useFavorites } from "@/hooks/use-favorites";
 import { useActiveSection } from "@/hooks/use-active-section";
@@ -64,6 +64,10 @@ const CommentsWhenNear: React.FC<{ articleId: string }> = ({ articleId }) => {
 interface Props {
   article: Article;
   views?: number;
+  /** Its journey, when the page has already looked (null: on none). See useStoryNeighbours. */
+  journeyStop?: JourneyStop | null;
+  /** A film's length in seconds, once the browser has read it from the file. */
+  onRuntime?: (seconds: number) => void;
   /**
    * The editors' Preview: the page as readers will see it, but nothing on it
    * acts on the story (it may not be saved, or exist, yet). Saving to a
@@ -248,14 +252,14 @@ const framesOf = (article: Article): Frame[] => {
  * stories nearby, the writer's note, how it was made), the readers' notes,
  * and more from the same shelf.
  */
-export const EditorialArticle: React.FC<Props> = ({ article, views, preview = false }) => {
+export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop, onRuntime, preview = false }) => {
   const { language, setLanguage } = useLanguage();
   const { handleFavoriteToggle, isFavorited } = useFavorites();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<Category[]>([]);
   const [related, setRelated] = useState<Article[]>([]);
   const [runtime, setRuntime] = useState(0);
-  const neighbours = useStoryNeighbours(article);
+  const neighbours = useStoryNeighbours(article, journeyStop);
   const text = useTextSize();
   const kind = kindOf(article);
   const isText = kind === "essay" || kind === "short" || kind === "poem";
@@ -279,7 +283,7 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, preview = fa
   const en = language === "en";
   const here = `/article/${article.id}`;
   const linkState = useMemo(() => ({ from: here }), [here]);
-  const onDuration = useCallback((s: number) => setRuntime(s), []);
+  const onDuration = useCallback((s: number) => { setRuntime(s); onRuntime?.(s); }, [onRuntime]);
 
   // React Router numbers each in-app history entry (history.state.idx). At 0
   // the reader arrived on this story first — from a shared link or a search
@@ -336,9 +340,9 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, preview = fa
           <div className="rs-journey-strip">
             <span style={{ color: "var(--gold)" }}>{getLocalized(journey.journey, "title", language)}</span>
             <span>{en ? `Stop ${journey.index + 1} of ${journey.journey.stops.length}` : `Oprirea ${journey.index + 1} din ${journey.journey.stops.length}`}</span>
-            {journey.next || journey.journey.stops[journey.index + 1] ? (
-              <Link to={`/article/${journey.next?.id ?? journey.journey.stops[journey.index + 1]}`} state={linkState} className="rs-journey-next">
-                {en ? "Next stop" : "Următoarea oprire"}{journey.next ? `: ${splitTitle(getLocalized(journey.next, "title", language)).main}` : ""} →
+            {journey.next ? (
+              <Link to={`/article/${journey.next.id}`} state={linkState} className="rs-journey-next">
+                {en ? "Next stop" : "Următoarea oprire"}: {splitTitle(getLocalized(journey.next, "title", language)).main} →
               </Link>
             ) : (
               <Link to={`/map?journey=${journey.journey.id}&stop=${journey.index + 1}`} className="rs-journey-next">

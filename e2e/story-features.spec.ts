@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Page } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
@@ -22,7 +22,7 @@ const vtt = (lang: 'en' | 'ro') =>
 const inject = async (context: BrowserContext, id: string, fields: Record<string, unknown>) => {
   await context.route('**/rest/v1/articles?*', async (route) => {
     const url = route.request().url();
-    if (!url.includes(`id=eq.${id}`) || !url.includes('select=*')) return route.continue();
+    if (!url.includes(`id=eq.${id}`) || !url.includes('select=*')) return route.fallback();
     const response = await route.fetch();
     const body = await response.json();
     await route.fulfill({ response, json: Array.isArray(body) ? body.map((r) => ({ ...r, ...fields })) : { ...body, ...fields } });

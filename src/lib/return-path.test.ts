@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "@/test/memory-storage";
-import { rememberReturnPath, safeReturnPath, takeReturnPath } from "./return-path";
+import { noteSignOut, rememberReturnPath, safeReturnPath, takeReturnPath, takeSignOut } from "./return-path";
 
 describe("safeReturnPath", () => {
   it("keeps paths inside the site", () => {
@@ -42,5 +42,24 @@ describe("remember / take", () => {
     rememberReturnPath("/article/art_1");
     rememberReturnPath("//evil.example");
     expect(takeReturnPath()).toBeNull();
+  });
+});
+
+describe("signing out", () => {
+  beforeEach(() => vi.stubGlobal("sessionStorage", memoryStorage()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("forgets the page to return to", () => {
+    rememberReturnPath("/profile");
+    noteSignOut();
+    expect(takeReturnPath()).toBeNull();
+  });
+
+  it("is reported once, and only for a short while", () => {
+    noteSignOut(1_000);
+    expect(takeSignOut(2_000)).toBe(true);
+    expect(takeSignOut(2_000)).toBe(false);
+    noteSignOut(1_000);
+    expect(takeSignOut(1_000 + 60_000)).toBe(false);
   });
 });

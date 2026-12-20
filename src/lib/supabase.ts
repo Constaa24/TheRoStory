@@ -344,6 +344,7 @@ export const invalidatePublicContentCache = () => {
   _categoriesCache = null;
   _categoryCountsCache = null;
   _archiveIndexCache = null;
+  _journeyCardsCache = null;
 };
 
 /**
@@ -667,7 +668,58 @@ export const fetchNearbyArticles = async (location: string, excludeId: string, l
   return toCamelCaseArray<Article>((data || []) as unknown as Record<string, unknown>[]);
 };
 
-/** Card rows for specific published stories (a journey's neighbouring stops). */
+/** A story's place on a journey: the stops either side, as cards. */
+export type JourneyStop = {
+  journey: Journey;
+  /** This story's position, 0-based. */
+  index: number;
+  prev: Article | null;
+  next: Article | null;
+};
+
+let _journeyCardsCache: { time: number; request: Promise<{ journey: Journey; cards: Map<string, Article> }[]> } | null = null;
+
+/**
+ * Every published journey with its stops' cards, in one request (about 4 KB),
+ * kept for a minute. One request, not journeys first and cards after, so the
+ * strip at the top of a story is complete the first time it is drawn.
+ */
+const fetchJourneysWithCards = () => {
+  if (_journeyCardsCache && Date.now() - _journeyCardsCache.time < CACHE_TTL) return _journeyCardsCache.request;
+  const request = (async () => {
+    const { data, error } = await supabase
+      .from('journeys')
+      .select(`id, title_en, title_ro, intro_en, intro_ro, sort_order, is_published, journey_stops(article_id, position, articles(${CARD_COLUMNS}))`)
+      .eq('is_published', true)
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true });
+    if (error) {
+      if (isMissingTable(error)) return [];
+      throw error;
+    }
+    type StopRow = { article_id: string; articles: Record<string, unknown> | null };
+    return ((data || []) as unknown as JourneyRow[]).map((row) => ({
+      journey: toJourney(row),
+      cards: new Map(((row.journey_stops || []) as unknown as StopRow[]).flatMap((s) => (s.articles ? [[s.article_id, toCamelCase<Article>(s.articles)] as const] : []))),
+    }));
+  })();
+  const entry = { time: Date.now(), request };
+  _journeyCardsCache = entry;
+  // A failure is not worth remembering: the next story asks again.
+  request.catch(() => { if (_journeyCardsCache === entry) _journeyCardsCache = null; });
+  return request;
+};
+
+/** Where a story sits on a published journey, or null when it is on none. */
+export const fetchJourneyStop = async (articleId: string): Promise<JourneyStop | null> => {
+  const found = (await fetchJourneysWithCards()).find(({ journey }) => journey.stops.includes(articleId));
+  if (!found) return null;
+  const { journey, cards } = found;
+  const index = journey.stops.indexOf(articleId);
+  return { journey, index, prev: cards.get(journey.stops[index - 1]) ?? null, next: cards.get(journey.stops[index + 1]) ?? null };
+};
+
+/** Card rows for specific published stories. */
 export const fetchArticleCardsByIds = async (ids: string[]): Promise<Article[]> => {
   if (!ids.length) return [];
   const { data, error } = await supabase
@@ -1330,6 +1382,9 @@ export const prefetchPublicArticle = (id: string): void => {
   // keeps a failure from being reported as unhandled if the reader leaves first.
   request.catch(() => {});
   prefetchedArticles.set(id, { at: Date.now(), request });
+  // The journey it may be a stop on, alongside: the strip naming it sits
+  // above the title, so arriving late would push the story down.
+  fetchJourneyStop(id).catch(() => {});
 };
 
 export const takePrefetchedArticle = (id: string): ReturnType<typeof fetchPublicArticle> | undefined => {

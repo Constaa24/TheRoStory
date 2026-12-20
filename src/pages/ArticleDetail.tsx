@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Article, getLocalized } from "@/lib/supabase";
-import { fetchPublicArticle, incrementView, takePrefetchedArticle } from "@/lib/supabase";
+import { Article, JourneyStop, getLocalized } from "@/lib/supabase";
+import { fetchJourneyStop, fetchPublicArticle, incrementView, takePrefetchedArticle } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
 import { useAuth } from "@/hooks/use-auth";
 import { EditorialArticle } from "@/components/organisms/EditorialArticle";
@@ -13,6 +13,9 @@ import NotFound from "@/pages/NotFound";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { localizedPath } from "@/lib/locale";
 
+/** How long a story that has arrived waits for its journey, at most. */
+const JOURNEY_WAIT_MS = 500;
+
 const ArticleDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -20,6 +23,11 @@ const ArticleDetailPage: React.FC = () => {
   const { user, isAdmin, isLoading: authLoading } = useAuth();
   const [article, setArticle] = useState<Article | null>(null);
   const [views, setViews] = useState(0);
+  // undefined: not known in time, so the story page looks for it itself.
+  const [journeyStop, setJourneyStop] = useState<JourneyStop | null | undefined>(undefined);
+  // A film's length, which only its file knows (for the structured data).
+  const [runtime, setRuntime] = useState<{ id: string; seconds: number } | null>(null);
+  const onRuntime = useCallback((seconds: number) => { if (id) setRuntime({ id, seconds }); }, [id]);
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -39,9 +47,19 @@ const ArticleDetailPage: React.FC = () => {
         // address bar at boot (see prefetchPublicArticle). A retry always
         // asks afresh.
         const prefetched = attempt === 0 ? takePrefetchedArticle(id) : undefined;
+        // Asked for at the same moment as the story, so it is normally here
+        // first; the strip it fills sits above the title, and adding it
+        // afterwards pushed the whole story down.
+        const journey = fetchJourneyStop(id).catch(() => null);
         const { article, views } = await (prefetched ?? fetchPublicArticle(id));
         if (cancelled) return;
         if (article) {
+          const stop = await Promise.race([
+            journey,
+            new Promise<undefined>((resolve) => window.setTimeout(() => resolve(undefined), JOURNEY_WAIT_MS)),
+          ]);
+          if (cancelled) return;
+          setJourneyStop(stop);
           setArticle(article);
           setViews(views);
           // Count the view only once we know the article exists and is
@@ -159,6 +177,10 @@ const ArticleDetailPage: React.FC = () => {
     thumbnailUrl: article.posterUrl || imageUrl,
     uploadDate: article.createdAt,
     contentUrl: videoUrl,
+    // ISO 8601, e.g. PT2M7S.
+    ...(runtime?.id === article.id && runtime.seconds >= 1
+      ? { duration: `PT${Math.floor(runtime.seconds / 60)}M${Math.floor(runtime.seconds % 60)}S` }
+      : {}),
     inLanguage: language === "en" ? "en" : "ro",
   } : null;
 
@@ -197,7 +219,7 @@ const ArticleDetailPage: React.FC = () => {
         {videoLd && <script type="application/ld+json">{toJsonLd(videoLd)}</script>}
         <script type="application/ld+json">{toJsonLd(breadcrumbLd)}</script>
       </PageHead>
-      <EditorialArticle article={article} views={views} />
+      <EditorialArticle article={article} views={views} journeyStop={journeyStop} onRuntime={onRuntime} />
     </>
   );
 };
