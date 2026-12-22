@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import type { AuthResponse, AuthTokenResponsePassword, OAuthResponse, User, UserResponse } from "@supabase/supabase-js";
+import type { AuthResponse, AuthTokenResponsePassword, User, UserResponse } from "@supabase/supabase-js";
 import { isAbortError } from "@/lib/utils";
 import { detectLanguage, localizedPath, stripLanguage } from "@/lib/locale";
 import { allowDraftWrites, blockDraftWrites, clearNoteDrafts, clearStoryDrafts } from "@/lib/story-draft";
 import { noteSignOut, rememberReturnPath } from "@/lib/return-path";
+import { canUseOwnAddress, prepareGoogleSignIn } from "@/lib/google-sign-in";
 
 /**
  * Keeps the page the reader is on as the place to return to after signing
@@ -42,7 +43,7 @@ interface AuthContextType {
   logout: () => void;
   signUp: (params: { email: string; password: string; displayName: string; metadata?: Record<string, unknown> }) => Promise<AuthResponse>;
   signIn: (email: string, password: string) => Promise<AuthTokenResponsePassword>;
-  signInWithGoogle: () => Promise<OAuthResponse>;
+  signInWithGoogle: () => Promise<{ error: Error | null }>;
   sendVerification: (email?: string) => Promise<AuthResponse | void>;
   sendPasswordReset: (email: string) => Promise<{ data: object | null; error: Error | null }>;
   confirmPasswordReset: (newPassword: string) => Promise<UserResponse>;
@@ -396,10 +397,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = (email: string, password: string) =>
     supabase.auth.signInWithPassword({ email, password });
 
-  const signInWithGoogle = () => {
+  const signInWithGoogle = async (): Promise<{ error: Error | null }> => {
     // From the account menu on any page, Google brings the reader back to
     // /auth/callback; that page then returns them here.
     rememberHere();
+    if (canUseOwnAddress()) {
+      try {
+        window.location.assign(await prepareGoogleSignIn(callbackUrl(), detectLanguage(window.location.pathname)));
+        return { error: null };
+      } catch (error) {
+        return { error: error instanceof Error ? error : new Error("Google sign-in could not start") };
+      }
+    }
     return supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: callbackUrl() }

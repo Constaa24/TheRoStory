@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { takeReturnPath } from "@/lib/return-path";
+import { takeGoogleAnswer } from "@/lib/google-sign-in";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
@@ -44,6 +45,10 @@ const authErrorMessage = (code: string | null, language: "en" | "ro"): string =>
       return en
         ? "Access was denied. Please try signing in again."
         : "Accesul a fost refuzat. Te rugăm să încerci din nou.";
+    case "google_failed":
+      return en
+        ? "Google sign-in didn't complete. Please try again."
+        : "Autentificarea cu Google nu s-a încheiat. Te rugăm să încerci din nou.";
     case "invalid_request":
     case "validation_failed":
       return en
@@ -148,6 +153,32 @@ const AuthCallback: React.FC = () => {
 
     const handleCallback = async () => {
       try {
+        // Back from Google (lib/google-sign-in took the answer out of the address).
+        const google = takeGoogleAnswer();
+        if (google) {
+          let failure: string | null = null;
+          if (google.ok) {
+            const { error } = await withTimeout(
+              supabase.auth.signInWithIdToken({ provider: "google", token: google.token, nonce: google.nonce }),
+              10000,
+              "Google sign-in"
+            ).catch((error: unknown) => ({ error }));
+            if (error) failure = "google_failed";
+          } else {
+            failure = google.reason === "denied" ? "access_denied" : "google_failed";
+          }
+          if (!mountedRef.current) return;
+          if (failure) {
+            setStatus("error");
+            setErrorMessage(authErrorMessage(failure, languageRef.current));
+            return;
+          }
+          void exitRecoveryMode();
+          setStatus("success");
+          scheduleRedirect(takeReturnPath() ?? "/", 2000);
+          return;
+        }
+
         const searchParams = new URLSearchParams(window.location.search);
         const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
 

@@ -15,6 +15,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { isAbortError } from "./lib/utils";
 import { basenameFor, detectLanguage, localizedPath, stripLanguage } from "./lib/locale";
 import { prefetchPublicArticle } from "./lib/supabase";
+import { captureGoogleAnswer } from "./lib/google-sign-in";
 
 // next-themes@0.4.x dropped children from ThemeProviderProps for RSC compatibility;
 // re-add it via a typed wrapper so JSX children work without errors.
@@ -136,6 +137,9 @@ const prefetchStory = () => {
     // A malformed escape in the URL. The page itself will report it.
   }
 };
+
+// First of all: a Google sign-in comes back with its token in the address.
+captureGoogleAnswer();
 
 if (!redirectToStoredLocale()) {
   prefetchStory();
