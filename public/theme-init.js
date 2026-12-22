@@ -12,5 +12,8 @@
     root.classList.remove("light", "dark");
     root.classList.add(light ? "light" : "dark");
     root.style.colorScheme = light ? "light" : "dark";
+    // The browser's own bars, in the page's colour (App.tsx keeps it in step).
+    var bar = document.querySelector('meta[name="theme-color"]');
+    if (bar && light) bar.setAttribute("content", "#f6f1e6");
   } catch { /* storage blocked: the default (dark) stays */ }
 })();

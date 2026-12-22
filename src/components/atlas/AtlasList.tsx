@@ -30,7 +30,7 @@ const AtlasList: React.FC<Props> = ({ list, scale, selected, onSelect, categoryN
     rows.push(
       <tr key={s.id} role="row" className={selected === s.id ? 'at-sel' : undefined}>
         <td role="cell">{whenOf(s, lang)}</td>
-        <td role="cell"><button type="button" className="at-lv-title" onClick={() => onSelect(s.id)}>{pick(s.title, lang)}</button></td>
+        <td role="cell"><button type="button" className="at-lv-title" data-back={s.id} onClick={() => onSelect(s.id)}>{pick(s.title, lang)}</button></td>
         <td role="cell">{pick(s.place, lang)}</td>
         <td role="cell">{kindName(s.kind, lang)}</td>
         <td role="cell">{categoryName(s.categoryId)}</td>

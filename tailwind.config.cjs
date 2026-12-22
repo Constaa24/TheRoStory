@@ -7,12 +7,7 @@ module.exports = {
   ],
   theme: {
   	extend: {
-  		screens: {
-  			// Extra-small breakpoint for very tight layouts (e.g. the admin
-  			// tab labels). Tailwind's defaults start at sm (640px); without
-  			// this, xs: variants silently generate nothing.
-  			xs: '480px'
-  		},
+
   		colors: {
   			border: 'hsl(var(--border))',
   			input: 'hsl(var(--input))',
@@ -53,12 +48,7 @@ module.exports = {
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'
   		},
-  		boxShadow: {
-  			// Soft editorial card/button shadow (AdminDashboard cards,
-  			// ScrollToTop). Was referenced as `shadow-elegant` for a long
-  			// time without a definition — Tailwind silently generated nothing.
-  			elegant: '0 8px 30px rgba(0, 0, 0, 0.25)'
-  		},
+
   		fontFamily: {
   			sans: [
   				'Manrope',

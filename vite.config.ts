@@ -22,22 +22,17 @@ export default defineConfig({
         // Pre-cache hashed app shell assets only. Images/videos are pulled
         // at runtime — see runtimeCaching below.
         // The 8 KB logo is in too, so the header isn't a hole when offline.
-        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}', 'logo-128.webp'],
+        globPatterns: ['**/*.{js,css,html,ico,svg}', 'logo-128.webp'],
         // The self-hosted fonts (public/fonts) are cached on first use by the
-        // rule below instead: precaching would download all ten files —
-        // every style and subset, ~650 KB — for a reader who needs three.
-        // ...but not the whole application. The pattern above matches every
-        // emitted chunk, so a first visit quietly downloaded all 41 of them
-        // (~1.3 MB) in the background — including the editorial back office
-        // and all three story editors, which only an admin or writer can
-        // open, and the map bundle for readers who never leave the homepage.
-        // That undoes the route-level code splitting in App.tsx: the chunks
-        // were correctly kept out of the initial parse, then shipped anyway.
+        // rule below instead: a page needs four or five of the ten files.
         //
-        // These routes are excluded from the precache and served by the
-        // runtime rule below instead: still cached once visited, no longer
-        // paid for by everyone. Roughly 220 KB of admin-only code and 170 KB
-        // of map leave the first-visit path.
+        // The app's own code is held back the same way. The pattern above
+        // matches every chunk, so a first visit quietly downloaded all of
+        // them in the background: the desk and the three story editors, which
+        // only an admin or writer can open, and the map, for readers who
+        // never leave the home page. These are left out and served by the
+        // runtime rule below: still cached once visited, no longer paid for
+        // by everyone.
         //
         // Names are the manualChunks / lazy-import chunk names from the
         // rollupOptions block below — keep the two in sync.
@@ -48,16 +43,12 @@ export default defineConfig({
           '**/CarouselStoryCreate-*.js',
           '**/StoryPreview-*.js',
           '**/Map-*.js',
-          // The Atlas's own stylesheet goes with its code (atlas.css,
-          // imported by Map.tsx): 26 KB that only the map needs.
-          '**/Map-*.css',
           '**/map-*.js',
-          '**/motion-*.js',
-          // The fields the three story editors share (see manualChunks):
-          // left unnamed, Rollup called the chunk after whichever module it
-          // met first, so no pattern here could follow it.
+          // What the three story editors share (see chunkFileNames).
           '**/editor-*.js',
-          'fonts/**',
+          // Every stylesheet but the site's own (index): the Atlas and the
+          // story editors import theirs, and only they need them.
+          '**/!(index)-*.css',
         ],
         // The auth callback exchanges PKCE codes against Supabase and must
         // hit the network — never serve a cached HTML shell here. Same for
@@ -166,9 +157,9 @@ export default defineConfig({
     target: 'es2020',
     rollupOptions: {
       output: {
-        // The chunk the three story editors share (their field groups, the
-        // form layout, the unsaved-work machinery) is named `editor`, so
-        // globIgnores can keep it out of every reader's precache. Left alone,
+        // The chunk the three story editors share (components/editor and the
+        // unsaved-work machinery) is named `editor`, so globIgnores can keep
+        // it out of every reader's precache. Left alone,
         // Rollup names it after whichever module it meets first, which no
         // pattern can follow. It is only renamed while every module in it is
         // one of these editor-only files: if a reader's page ever shares it,
@@ -180,7 +171,7 @@ export default defineConfig({
           const editorOnly =
             chunk.moduleIds.length > 0 &&
             chunk.moduleIds.every((id) =>
-              /[\\/]src[\\/](?:components[\\/]organisms[\\/](?:StoryNoteFields|PlaceTimeFields|PublishingFields|StoryDraftUi|FilmExtrasFields)|components[\\/]ui[\\/](?:form-field|unsaved-changes-dialog)|hooks[\\/](?:use-story-draft|use-unsaved-changes)|lib[\\/]atlas[\\/]place-date)\.tsx?$/.test(id)
+              /[\\/]src[\\/](?:components[\\/]editor[\\/]|hooks[\\/](?:use-story-draft|use-unsaved-changes)\.|lib[\\/]atlas[\\/]place-date\.)/.test(id)
             );
           return editorOnly ? 'assets/editor-[hash].js' : 'assets/[name]-[hash].js';
         },
@@ -197,7 +188,7 @@ export default defineConfig({
 
           // Heavy or feature-scoped libraries get their own chunks so the
           // landing page doesn't pay for them up-front.
-          if (id.includes('framer-motion')) return 'motion';
+
           if (id.includes('lucide-react')) return 'icons';
           if (id.includes('@radix-ui')) return 'radix';
 

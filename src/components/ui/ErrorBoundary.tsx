@@ -3,7 +3,7 @@ import React from "react";
 /** A dynamic import that failed: the chunk is missing (stale build) or the network dropped. */
 export const isChunkLoadError = (error: unknown): boolean =>
   error instanceof Error &&
-  /dynamically imported module|Failed to fetch|importing a module script|module script/i.test(error.message);
+  /dynamically imported module|Failed to fetch|importing a module script|module script|Unable to preload CSS/i.test(error.message);
 
 type ErrorBoundaryProps = {
   fallback: React.ReactNode | ((error: Error) => React.ReactNode);

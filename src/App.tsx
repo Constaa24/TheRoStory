@@ -10,6 +10,7 @@ import { PaperOverlay } from "@/components/ui/PaperOverlay";
 import { RedirectToSignIn } from "@/components/ui/redirect-to-sign-in";
 import { SocialLinks } from "@/components/ui/social-links";
 import { Divider, Motif, Rosette, StoryLoading } from "@/components/story/Ornaments";
+import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import { fetchCategories, fetchRandomArticle, Category } from "@/lib/supabase";
 import { ErrorBoundary, isChunkLoadError } from "@/components/ui/ErrorBoundary";
@@ -60,7 +61,10 @@ function lazyWithReload<T extends React.ComponentType<any>>(
     try {
       return await factory();
     } catch (error) {
-      if (isChunkLoadError(error)) {
+      // Not without a connection: a reload then trades the site for the
+      // browser's own "no internet" page. The error boundary says what is
+      // wrong instead, and opens the page once the connection is back.
+      if (isChunkLoadError(error) && navigator.onLine) {
         try {
           const KEY = "rostory_chunk_reload_at";
           const last = Number(sessionStorage.getItem(KEY) || 0);
@@ -213,11 +217,62 @@ function StorybookFooter({ language }: { language: 'en' | 'ro' }) {
   );
 }
 
+/** The colour of a phone browser's own bars: the page's, in either theme. */
+const BAR_COLOR = { dark: "#0d0b08", light: "#f6f1e6" } as const;
+
+/**
+ * What stands in for a page that could not be drawn. Without a connection it
+ * waits for one: the page then opens by itself.
+ */
+const PageFailed: React.FC<{ error: Error; language: 'en' | 'ro' }> = ({ error, language }) => {
+  const en = language === 'en';
+  const stale = isChunkLoadError(error);
+  // A page never opened before can't be drawn without a connection.
+  const [offline] = React.useState(() => stale && !navigator.onLine);
+  const reload = async () => { await takeNewServiceWorker(); window.location.reload(); };
+
+  React.useEffect(() => {
+    if (!offline) return;
+    const back = () => window.location.reload();
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  }, [offline]);
+
+  return (
+    <div className="flex flex-col items-center justify-center text-center px-6 py-20 gap-5" role="alert">
+      <Rosette size="lg" />
+      <h1 className="font-display italic m-0 max-w-[460px]" style={{ fontSize: 24, lineHeight: 1.35, fontWeight: 400, color: 'var(--parchment)' }}>
+        {offline
+          ? (en ? 'You are offline, and this page has not been opened on this device before. It will open once you are connected again.' : 'Ești offline, iar pagina aceasta nu a mai fost deschisă pe acest dispozitiv. Se va deschide când te reconectezi.')
+          : stale
+          ? (en ? 'The site has been updated since this page opened.' : 'Site-ul a fost actualizat de când ai deschis pagina.')
+          : (en ? 'Something went wrong loading this page.' : 'A apărut o problemă la încărcarea acestei pagini.')}
+      </h1>
+      <button type="button" className="sb-btn sb-btn-ghost" onClick={reload}>
+        {en ? 'Reload the page' : 'Reîncarcă pagina'}
+      </button>
+      {/* The error itself, small: a screenshot of this screen is then
+          enough to say what broke. */}
+      {!offline && (
+        <p className="sb-meta m-0 max-w-[460px] break-words" style={{ fontSize: 12, opacity: 0.75 }}>
+          {`${error.name}: ${error.message}`.slice(0, 220)}
+        </p>
+      )}
+    </div>
+  );
+};
+
 const App: React.FC = () => {
   const { isAdmin, isWriter, isLoading, user, isEmailVerified, sendVerification, isRecoveryMode } = useAuth();
   const { language } = useLanguage();
   const location = useLocation();
   const [isVerifying, setIsVerifying] = React.useState(false);
+
+  const { resolvedTheme } = useTheme();
+  React.useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', BAR_COLOR[resolvedTheme === 'light' ? 'light' : 'dark']);
+  }, [resolvedTheme]);
 
   const canAccessAdmin = isAdmin || isWriter;
   // The desk's pages: a signed-out visitor signs in and is brought back; a
@@ -336,37 +391,7 @@ const App: React.FC = () => {
       <main id="main" tabIndex={-1} className="flex-1">
         <ErrorBoundary
           resetKey={location.pathname}
-          fallback={(error) => {
-            const stale = isChunkLoadError(error);
-            // A page never opened before can't be drawn without a connection.
-            const offline = stale && !navigator.onLine;
-            return (
-              <div className="flex flex-col items-center justify-center text-center px-6 py-20 gap-5">
-                <Rosette size="lg" />
-                <p className="font-display italic m-0 max-w-[460px]" style={{ fontSize: 24, lineHeight: 1.35, color: 'var(--parchment)' }}>
-                  {offline
-                    ? (language === 'en' ? 'You are offline, and this page has not been opened on this device before. It will open once you are connected again.' : 'Ești offline, iar pagina aceasta nu a mai fost deschisă pe acest dispozitiv. Se va deschide când te reconectezi.')
-                    : stale
-                    ? (language === 'en' ? 'The site has been updated since this page opened.' : 'Site-ul a fost actualizat de când ai deschis pagina.')
-                    : (language === 'en' ? 'Something went wrong loading this page.' : 'A apărut o problemă la încărcarea acestei pagini.')}
-                </p>
-                <button
-                  type="button"
-                  className="sb-btn sb-btn-ghost"
-                  onClick={async () => { await takeNewServiceWorker(); window.location.reload(); }}
-                >
-                  {language === 'en' ? 'Reload the page' : 'Reîncarcă pagina'}
-                </button>
-                {/* The error itself, small: a screenshot of this screen is
-                    then enough to say what broke. */}
-                {!offline && (
-                  <p className="sb-meta m-0 max-w-[460px] break-words" style={{ fontSize: 12, opacity: 0.75 }}>
-                    {`${error.name}: ${error.message}`.slice(0, 220)}
-                  </p>
-                )}
-              </div>
-            );
-          }}
+          fallback={(error) => <PageFailed error={error} language={language} />}
         >
         {/* A full screen tall: with only a small loader in <main>, the
             footer rendered near the top of the screen until the page's

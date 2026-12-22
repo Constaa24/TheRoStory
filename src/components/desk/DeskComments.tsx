@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { countLabel, formatArticleDate } from "@/lib/article-utils";
+import { cn } from "@/lib/utils";
 import { clearNoteFlags, deleteNote, fetchDeskNotes, groupNotes, setNoteHidden, type DeskNote } from "@/lib/desk";
+import { DeskFailed, DeskLoading } from "./DeskLines";
 import type { DeskConfirm } from "./types";
 
 type Lang = "en" | "ro";
@@ -23,9 +25,9 @@ export const DeskComments: React.FC<{ language: Lang; confirm: DeskConfirm; onCh
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setFailed(false);
     try {
       setNotes(await fetchDeskNotes());
-      setFailed(false);
     } catch (error) {
       console.error("Error loading the notes:", error);
       setFailed(true);
@@ -51,8 +53,8 @@ export const DeskComments: React.FC<{ language: Lang; confirm: DeskConfirm; onCh
     }
   };
 
-  if (failed) return <p className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--danger)" }}>{en ? "The notes could not be loaded." : "Notele nu au putut fi încărcate."}</p>;
-  if (!notes) return <p className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--text-dim)" }}>{en ? "Gathering the notes…" : "Adunăm notele…"}</p>;
+  if (failed) return <DeskFailed language={language} onRetry={() => { void load(); }}>{en ? "The notes could not be loaded." : "Notele nu au putut fi încărcate."}</DeskFailed>;
+  if (!notes) return <DeskLoading>{en ? "Gathering the notes…" : "Adunăm notele…"}</DeskLoading>;
 
   const tabs: [Tab, string][] = [["flagged", en ? "Flagged" : "Semnalate"], ["visible", en ? "On the site" : "Pe site"], ["hidden", en ? "Hidden" : "Ascunse"]];
   const rows = groups[current];
@@ -69,7 +71,7 @@ export const DeskComments: React.FC<{ language: Lang; confirm: DeskConfirm; onCh
         {rows.map((c) => {
           const story = (en ? c.storyTitleEn : c.storyTitleRo) || c.storyTitleEn;
           return (
-            <article key={c.id} className="rs-desk-card grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto]" style={{ padding: "18px 20px", borderColor: c.flags > 0 && !c.hiddenAt ? "color-mix(in oklab, var(--danger) 45%, transparent)" : undefined }}>
+            <article key={c.id} className={cn("rs-desk-card grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto]", c.flags > 0 && !c.hiddenAt && "is-flagged")} style={{ padding: "18px 20px" }}>
               <div className="min-w-0">
                 <p className="m-0 mb-1" style={{ fontFamily: "var(--ui)", fontSize: 12, color: "var(--text-mute)" }}>
                   <strong style={{ color: "var(--parchment)" }}>{c.userDisplayName || (en ? "A reader" : "Un cititor")}</strong>

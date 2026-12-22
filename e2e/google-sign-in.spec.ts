@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { test, expect, STAND_IN, type BrowserContext } from './fixtures';
+import { test, expect, STAND_IN, type BrowserContext, type Page } from './fixtures';
 
 /**
  * Google sign-in through the site's own address (src/lib/google-sign-in.ts).
@@ -56,22 +56,37 @@ const setUp = async (context: BrowserContext, baseURL: string, answer: (asked: U
 
 const signedIn = () => Object.keys(localStorage).some((key) => /^sb-.*-auth-token$/.test(key));
 
+/** Every page heading shown on the way: the callback page's lasts under a second. */
+const recordHeadings = (page: Page) => page.addInitScript(() => {
+  new MutationObserver(() => {
+    const heading = document.querySelector('h1')?.textContent;
+    if (!heading) return;
+    const seen = JSON.parse(sessionStorage.getItem('e2e_headings') ?? '[]') as string[];
+    if (seen.at(-1) !== heading) sessionStorage.setItem('e2e_headings', JSON.stringify([...seen, heading]));
+  }).observe(document, { childList: true, subtree: true, characterData: true });
+});
+
 // A request still being answered when a test ends is not a failure of the test.
 test.afterEach(async ({ context }) => { await context.unrouteAll({ behavior: 'ignoreErrors' }); });
 
 for (const { prefix, button, heading } of [
-  { prefix: '', button: 'Continue with Google', heading: 'Signed In' },
+  { prefix: '', button: 'Continue with Google', heading: 'Signed in' },
   { prefix: '/ro', button: 'Continuă cu Google', heading: 'Autentificat' },
 ]) {
   test(`Google sign-in answers on our own address (${prefix || '/'})`, async ({ context, page, baseURL }) => {
     const seen = await setUp(context, baseURL!, (asked) => `state=${asked.get('state')}&id_token=${TOKEN}&authuser=0`);
     // From the sign-in page, having come from the shelves.
     await page.addInitScript(() => { if (location.pathname.endsWith('/auth')) sessionStorage.setItem('rostory_return_to', '/categories'); });
+    await recordHeadings(page);
+    const visited: string[] = [];
+    page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) visited.push(frame.url()); });
     await page.goto(`${SITE}${prefix}/auth`);
     await page.getByRole('main').getByRole('button', { name: button }).click();
 
-    await expect(page.getByText(heading, { exact: true })).toBeVisible();
-    expect(page.url()).toBe(`${SITE}${prefix}/auth/callback`);
+    await page.waitForURL(`${SITE}${prefix}/categories`);
+    // The answer is taken out of the address before anything else happens.
+    expect(visited).toContain(`${SITE}${prefix}/auth/callback`);
+    expect(await page.evaluate(() => sessionStorage.getItem('e2e_headings'))).toContain(`"${heading}"`);
     expect(await page.evaluate(signedIn)).toBe(true);
 
     expect(seen.google).toHaveLength(1);
@@ -80,7 +95,6 @@ for (const { prefix, button, heading } of [
     expect(seen.exchanges[0]).toMatchObject({ provider: 'google', id_token: TOKEN });
     expect(createHash('sha256').update(seen.exchanges[0].nonce).digest('hex')).toBe(seen.google[0].get('nonce'));
 
-    await page.waitForURL(`${SITE}${prefix}/categories`);
     expect(seen.leaks).toEqual([]);
     expect(await page.evaluate(() => sessionStorage.getItem('rostory_google_sign_in'))).toBeNull();
   });

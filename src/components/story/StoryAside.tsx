@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Article, JourneyStop, fetchJourneyStop, fetchNearbyArticles, getLocalized } from "@/lib/supabase";
 import { articleCoverUrl, joinMeta, toneFor } from "@/lib/article-utils";
 import { countyName, kindPhrase, pinOf, placeOf, whenOf } from "@/lib/story-facts";
-import { storageImage } from "@/lib/image-url";
+import { storageCrop } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { Divider } from "@/components/story/Ornaments";
 import { MiniMap } from "@/components/story/MiniMap";
@@ -84,7 +84,7 @@ export const PlaceCard: React.FC<{
 
 /** A small linked line for another story: arch thumb, what and when, title. */
 const StoryLine: React.FC<{ story: Article; language: Lang; meta?: string; from: string }> = ({ story, language, meta, from }) => {
-  const cover = storageImage(articleCoverUrl(story), "thumb");
+  const cover = storageCrop(articleCoverUrl(story), 200, "thumb");
   return (
     <Link to={`/article/${story.id}`} state={{ from }} className="sb-card grid items-center gap-3" style={{ gridTemplateColumns: "52px minmax(0, 1fr)" }}>
       <span className="sb-arch sb-arch-thumb block" style={{ aspectRatio: "1" }}>

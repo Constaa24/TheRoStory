@@ -95,18 +95,15 @@ test('a story saved elsewhere is not overwritten without asking', async ({ page,
   await page.goto('/admin/text-story/edit/art_ee60d4bc-146f-4773-b891-91bdf287f9cb');
   const save = page.getByRole('button', { name: 'Save changes' });
   await expect(save).toBeEnabled();
-  let answer = false;
-  const questions: string[] = [];
-  page.on('dialog', (d) => { questions.push(d.message()); void (answer ? d.accept() : d.dismiss()); });
   await save.click();
-  await expect.poll(() => questions.length).toBe(1);
-  expect(questions[0]).toContain('changed in another tab');
+  const question = page.getByRole('alertdialog', { name: 'Someone saved this story after you opened it.' });
+  await question.getByRole('button', { name: "Don't save yet" }).click();
   expect(saves[0]).toContain('updated_at=eq.');
   await expect(page).toHaveURL(/\/edit\//);
 
   saves.length = 0;
-  answer = true;
   await save.click();
+  await question.getByRole('button', { name: 'Save mine' }).click();
   await expect(page).toHaveURL(/\/admin$/);
   expect(saves).toHaveLength(2);
   expect(saves[1]).not.toContain('updated_at');

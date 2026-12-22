@@ -87,6 +87,7 @@ describe('isChunkLoadError', () => {
   it.each([
     ['Failed to fetch dynamically imported module: https://therostory.com/assets/Map-C-dV9xlK.js', true],
     ['Importing a module script failed.', true],
+    ['Unable to preload CSS for /assets/Map-BtHVJHJv.css', true],
     ["Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of \"text/html\"", true],
     ["Cannot read properties of undefined (reading 'x')", false],
   ])('%s → %s', (message, expected) => {

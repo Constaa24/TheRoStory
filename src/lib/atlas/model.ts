@@ -6,7 +6,7 @@
  */
 import type { Article } from '@/lib/supabase';
 import { articleCoverUrl, excerptText, getArticleKindLabel } from '@/lib/article-utils';
-import { storageImage } from '@/lib/image-url';
+import { storageCrop, storageImage } from '@/lib/image-url';
 import { formatYear } from '@/lib/story-facts';
 import geo from './atlas-geo.json';
 import { project } from './projection';
@@ -152,7 +152,7 @@ export const toAtlasStory = (a: Article): AtlasStory => {
     y1,
     timeless,
     eraLabel: y0 != null && eraEn ? [eraEn, eraRo] : null,
-    thumb: storageImage(coverUrl, 'thumb') ?? null,
+    thumb: storageCrop(coverUrl, 200, 'thumb') ?? null,
     cover: storageImage(coverUrl, 'card') ?? null,
   };
 };

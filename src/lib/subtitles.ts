@@ -97,7 +97,7 @@ export const parseVtt = (input: string): Cue[] => {
   return cues.sort((a, b) => a.start - b.start);
 };
 
-export type PreparedSubtitles = { vtt: string; cues: number; lastEnd: number };
+type PreparedSubtitles = { vtt: string; cues: number; lastEnd: number };
 
 /**
  * What the editor uploads: any .srt or .vtt the author picked, checked and

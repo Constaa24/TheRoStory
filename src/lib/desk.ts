@@ -123,6 +123,32 @@ export const deleteArticleWithMedia = async (id: string): Promise<void> => {
 // ---------------------------------------------------------------- shelves
 
 export const SHELF_DESCRIPTION_MAX = 600;
+/** The database refuses longer names and addresses. */
+export const SHELF_NAME_MAX = 100;
+
+/** "Power and stone, 1977–1989" → "power-and-stone-1977-1989" */
+export const slugify = (s: string, max: number): string =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, max).replace(/^-+|-+$/g, "");
+
+export const addShelf = async (shelf: { nameEn: string; nameRo: string; slug: string; sortOrder: number }): Promise<void> => {
+  const { error } = await supabase.from("categories").insert({
+    id: `cat_${crypto.randomUUID()}`,
+    name_en: shelf.nameEn,
+    name_ro: shelf.nameRo,
+    slug: shelf.slug,
+    sort_order: shelf.sortOrder,
+  });
+  if (error) throw error;
+  invalidatePublicContentCache();
+};
+
+/** Its stories stay, without a shelf (the database clears it on each). */
+export const deleteShelf = async (id: string): Promise<void> => {
+  const { data, error } = await supabase.from("categories").delete().eq("id", id).select("id");
+  if (error) throw error;
+  requireRows(data, "shelf");
+  invalidatePublicContentCache();
+};
 
 export const updateShelf = async (id: string, patch: { descriptionEn?: string | null; descriptionRo?: string | null }): Promise<void> => {
   const row: Record<string, string | null> = {};

@@ -251,7 +251,7 @@ const CategoryDetail: React.FC = () => {
   if (loadFailed) {
     return (
       <div className="rs-in">
-        <section className="ed-container" style={{ padding: '80px 0' }}>
+        <section className="ed-container" style={{ paddingBlock: 80 }}>
           <LoadError onRetry={() => loadData()} />
         </section>
       </div>
@@ -331,17 +331,20 @@ const CategoryDetail: React.FC = () => {
         {/* One story needs no filter and no sort. */}
         {articles.length > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-9" style={{ borderBottom: '1px dashed var(--line)' }}>
-            <div role="group" aria-label={en ? 'Kind of story' : 'Fel de poveste'} className="flex flex-wrap gap-2">
-              <button type="button" className="rs-chip" style={{ minHeight: 38 }} aria-pressed={kind === null} onClick={() => setKind(null)}>
-                {en ? 'Everything' : 'Toate'}
-              </button>
-              {kinds.length > 1 && kinds.map(([k, label]) => (
-                <button key={k} type="button" className="rs-chip" style={{ minHeight: 38 }} aria-pressed={kind === k} onClick={() => setKind(k)}>
-                  {label}
+            {/* A shelf of one kind has nothing to choose between. */}
+            {kinds.length > 1 && (
+              <div role="group" aria-label={en ? 'Kind of story' : 'Fel de poveste'} className="flex flex-wrap gap-2">
+                <button type="button" className="rs-chip" style={{ minHeight: 38 }} aria-pressed={kind === null} onClick={() => setKind(null)}>
+                  {en ? 'Everything' : 'Toate'}
                 </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                {kinds.map(([k, label]) => (
+                  <button key={k} type="button" className="rs-chip" style={{ minHeight: 38 }} aria-pressed={kind === k} onClick={() => setKind(k)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 ml-auto">
               <label htmlFor="shelf-sort" style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 700, color: 'var(--text-mute)' }}>{en ? 'Sort' : 'Ordonează'}</label>
               <select id="shelf-sort" className="rs-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
                 <option value="new">{en ? 'Newest first' : 'Cele mai noi'}</option>
@@ -367,7 +370,9 @@ const CategoryDetail: React.FC = () => {
               {articles.length ? (en ? 'Nothing on this part of the shelf yet.' : 'Încă nimic pe această parte a raftului.') : t("articles.noArticles")}
             </p>
             <p className="m-0" style={{ fontSize: 16, color: 'var(--text-dim)' }}>
-              {en ? 'Try another kind of story, or come back next month.' : 'Încearcă alt fel de poveste sau revino luna viitoare.'}
+              {articles.length
+                ? (en ? 'Try another kind of story.' : 'Încearcă alt fel de poveste.')
+                : (en ? 'Try another shelf, or come back next month.' : 'Încearcă alt raft sau revino luna viitoare.')}
             </p>
           </div>
         ) : layout === 'grid' ? (
@@ -425,7 +430,7 @@ const CategoryDetail: React.FC = () => {
 
         {journey && (
           <div
-            className="grid grid-cols-1 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)_auto] md:items-center gap-6 md:gap-9"
+            className="grid grid-cols-1 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)] min-[1100px]:grid-cols-[minmax(0,280px)_minmax(0,1fr)_auto] sm:items-center gap-6 min-[1100px]:gap-9"
             style={{ marginTop: 'clamp(56px, 7vw, 88px)', padding: 'clamp(22px, 3vw, 28px) clamp(22px, 3vw, 36px)', border: '1px solid var(--line)', borderRadius: 24, background: 'var(--paper)' }}
           >
             <MiniMap stories={journey.stops} />
@@ -439,7 +444,7 @@ const CategoryDetail: React.FC = () => {
                 {countLabel(journey.stops.length, 'stop', language)} · {journeyPlaces.join(' → ')}
               </p>
             </div>
-            <Link to={`/map?journey=${journey.journey.id}`} className="rs-btn justify-self-start">
+            <Link to={`/map?journey=${journey.journey.id}`} className="rs-btn justify-self-start sm:col-start-2 min-[1100px]:col-start-auto">
               {en ? 'Start on the map →' : 'Pornește pe hartă →'}
             </Link>
           </div>

@@ -159,8 +159,6 @@
   font-family: var(--ui); font-size: 12px; font-weight: 600; line-height: 1.2;
 }
 
-/* ---------- story cards ---------- */
-
 /* ---------- the story path (chapters, contents) ---------- */
 .sb-path { gap: 18px; padding: 0 0 0 28px; margin: 0; list-style: none; }
 .sb-path::before {
@@ -317,10 +315,13 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 
 /* ---------------------------------------------------------------------
    Films: captions drawn by the page (above the controls when they show),
-   the browser's own captions in full screen, and Read along (FilmReadAlong).
+   the phone's own captions in an iPhone's full-screen player, and Read
+   along (FilmReadAlong).
    --------------------------------------------------------------------- */
-.sb-caption { left: 50%; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center; pointer-events: none; z-index: 2; transition: bottom 0.3s ease; }
+.sb-caption { left: 50%; bottom: 22px; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center; pointer-events: none; z-index: 2; transition: bottom 0.3s ease; }
+.sb-caption.is-lifted { bottom: 78px; }
 .sb-caption span { background: rgba(13, 11, 8, 0.8); color: #f4ead7; font-family: var(--ui); font-weight: 600; font-size: clamp(13px, 2.1vw, 22px); line-height: 1.55; padding: 2px 10px; border-radius: 6px; white-space: pre-line; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.video-frame[data-full] .sb-caption span { font-size: clamp(16px, 2.2vw, 40px); }
 .video-frame video::cue { background: rgba(13, 11, 8, 0.8); color: #f4ead7; font-family: Manrope, system-ui, sans-serif; }
 .sb-readalong-list { max-height: min(440px, 60vh); overflow-y: auto; margin-top: 14px; padding-right: 8px; overscroll-behavior: contain; }
 .sb-readalong-list section + section { margin-top: 22px; }
@@ -336,7 +337,6 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 @media print {
   .sb-readalong-list { max-height: none; overflow: visible; }
 }
-
 
 /* ---------- the site frame ----------
    The redesign's shell (RoStory.dc.html): header, account menu, phone
@@ -386,7 +386,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 }
 /* Taller than a phone on its side: it scrolls instead of running off. */
 .rs-pop-account { top: calc(100% + 8px); right: 16px; max-height: calc(100dvh - 96px); overflow-y: auto; }
-@media (width >= 480px) { .rs-pop-account { top: calc(100% + 14px); right: 0; } }
+@media (min-width: 480px) { .rs-pop-account { top: calc(100% + 14px); right: 0; } }
 .rs-title {
   font-family: var(--display); font-weight: 500; font-size: 30px; line-height: 1.05; letter-spacing: -0.01em; color: var(--parchment);
 }
@@ -487,6 +487,8 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-card-compact:hover .rs-card-title { color: var(--gold-2); }
 .rs-card-first { font-size: 16px; line-height: 1.6; color: var(--text-dim); text-wrap: pretty; }
 .rs-card-quote { font-family: var(--display); font-size: 1.6em; line-height: 0; vertical-align: -0.3em; margin-right: 3px; color: var(--gold); }
+/* „ already hangs at the foot of the line. */
+.rs-card-quote[data-low] { vertical-align: 0; }
 .rs-card-meta { font-family: var(--ui); font-size: 12px; font-weight: 500; color: var(--text-mute); }
 .rs-card-num { font-family: var(--ui); font-size: 13px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
 .rs-card-compact { grid-template-columns: 84px minmax(0, 1fr); gap: 18px; align-items: center; }
@@ -549,7 +551,8 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   .rs-shelves > :nth-child(even) { margin-top: 48px; }
 }
 .rs-crumbs { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 20px; padding: 0; list-style: none; font-family: var(--ui); font-size: 13px; font-weight: 600; }
-.rs-crumbs a { color: var(--text-dim); }
+.rs-crumbs li { display: flex; align-items: center; min-height: 28px; }
+.rs-crumbs a { display: inline-flex; align-items: center; min-height: 28px; color: var(--text-dim); }
 .rs-crumbs a:hover { color: var(--gold); }
 .rs-seg-icon { place-items: center; width: 36px; height: 34px; border: 0; border-radius: 999px; cursor: pointer; background: transparent; color: var(--text-dim); }
 .rs-seg-icon[aria-pressed="true"] { background: var(--gold); color: var(--on-gold); }
@@ -624,12 +627,26 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   .rs-story-main { max-width: 720px; }
 }
 @media (min-width: 700px) and (max-width: 1099px) {
-  .rs-aside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .rs-aside { display: block; columns: 2; column-gap: 24px; }
+  .rs-aside > * { break-inside: avoid; margin-bottom: 24px; }
 }
 @media (min-width: 1100px) {
   .rs-story-grid { grid-template-columns: minmax(0, 1fr) 340px; }
   /* Sticky beside the words; scrolls on its own if it is taller than the screen. */
   .rs-aside { position: sticky; top: 100px; max-height: calc(100vh - 116px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
+/* "More from this shelf": three stories in one row, never two and a lone one
+   (between a phone and a tablet the third steps aside instead). */
+.rs-related { display: grid; gap: 48px 24px; }
+@media (min-width: 480px) and (max-width: 699px) {
+  .rs-related { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rs-related > :nth-child(3) { display: none; }
+}
+@media (min-width: 700px) {
+  .rs-related { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .rs-related { column-gap: 36px; }
 }
 .rs-margin-card { padding: 20px; border: 1px solid var(--line); border-radius: 24px; background: var(--ink-2); }
 .rs-margin-card.is-dashed { border-style: dashed; background: transparent; }
@@ -692,11 +709,11 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 /* Support: the three ways to give, as arched doors. */
 /* One, then two and one across, then three: never a door left on its own. */
 .rs-tiers { display: grid; gap: 28px 20px; }
-@media (width >= 640px) {
+@media (min-width: 640px) {
   .rs-tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rs-tiers > :last-child { grid-column: 1 / -1; border-radius: 24px; }
 }
-@media (width >= 1000px) {
+@media (min-width: 1000px) {
   .rs-tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rs-tiers > :last-child { grid-column: auto; border-radius: 50% 50% 24px 24px / 18% 18% 24px 24px; }
 }
@@ -734,6 +751,29 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-toc-link { padding: 5px 0; font-family: var(--ui); font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--text-dim); }
 .rs-toc-link:hover,
 .rs-toc-link[aria-current="location"] { color: var(--gold); }
+/* Beside the text on a wide screen (scrolling on its own when it is taller
+   than the window), folded above it on anything narrower. */
+.rs-legal-side { display: none; }
+.rs-legal-contents { margin-bottom: 40px; border: 1px solid var(--line); border-radius: 18px; background: var(--ink-2); }
+.rs-legal-contents > summary {
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px; cursor: pointer; list-style: none;
+  font-family: var(--ui); font-size: 14px; font-weight: 700; color: var(--parchment);
+}
+.rs-legal-contents > summary::-webkit-details-marker { display: none; }
+.rs-legal-contents > summary::after { content: "+"; margin-left: auto; font-size: 20px; font-weight: 500; line-height: 1; color: var(--gold); }
+.rs-legal-contents[open] > summary::after { content: "−"; }
+.rs-legal-count { font-weight: 500; color: var(--text-mute); }
+.rs-legal-contents > .rs-toc { margin: 4px 20px 20px; }
+.rs-legal-contents .rs-toc-link { padding: 9px 0; font-size: 14px; }
+.rs-legal-list { display: grid; gap: 12px; margin: 0; padding: 0 0 0 20px; list-style: disc; }
+.rs-legal-list > li::marker { color: var(--gold); }
+@media (min-width: 1280px) {
+  .rs-legal-side {
+    position: sticky; top: 100px; display: flex; flex-direction: column; gap: 28px; max-height: calc(100vh - 116px);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .rs-legal-contents { display: none; }
+}
 /* Tabs (the profile): UI-face labels, the chosen one underlined with thread. */
 .rs-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line-soft); }
 .rs-tab {
@@ -776,7 +816,8 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 :where(.rs-desk-initial) { display: grid; }
 :where(.rs-link-quiet) { display: inline-flex; }
 .rs-bars { align-items: flex-end; gap: 4px; height: 180px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
-.rs-bar { flex: 1; min-width: 0; border-radius: 4px 4px 1px 1px; background: color-mix(in oklab, var(--gold) 45%, transparent); }
+/* color-mix() needs Safari 16.2: older ones keep the plain colour before it. */
+.rs-bar { flex: 1; min-width: 0; border-radius: 4px 4px 1px 1px; background: var(--gold-deep); background: color-mix(in oklab, var(--gold) 45%, transparent); }
 .rs-bar.is-today { background: var(--gold); }
 .rs-status {
   align-items: center; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap;
@@ -785,14 +826,14 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-status.is-published { border-color: var(--gold-deep); background: var(--glow); color: var(--gold-2); }
 .rs-status.is-scheduled { border-color: var(--gold); color: var(--gold); }
 .rs-status.is-draft { border-style: dashed; }
-.rs-status.is-suspended { border-color: color-mix(in oklab, var(--danger) 45%, transparent); color: var(--danger); }
+.rs-status.is-suspended { border-color: var(--danger); border-color: color-mix(in oklab, var(--danger) 45%, transparent); color: var(--danger); }
 .rs-desk-input {
   width: 100%; min-height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line);
-  background: var(--ink-2); color: var(--text); font-family: var(--ui); font-size: 14px;
+  background: var(--ink-2); color: var(--text); font-family: var(--ui); font-size: 14px; font-weight: 400;
 }
 .rs-desk-input:focus { border-color: var(--gold); }
 .rs-bulk { flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; border: 1px dashed var(--gold-deep); background: var(--glow); }
-.rs-btn-danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 45%, transparent); }
+.rs-btn-danger { color: var(--danger); border-color: var(--danger); border-color: color-mix(in oklab, var(--danger) 45%, transparent); }
 .rs-btn-danger:hover { color: var(--danger); border-color: var(--danger); }
 .rs-btn-restore { color: var(--gold-2); }
 .rs-btn-restore:hover { color: var(--gold); }
@@ -813,6 +854,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-desk-table td:last-child { padding-right: 18px; }
 .rs-desk-table tr.is-selected td { background: var(--glow); }
 .rs-desk-card.is-selected { border-color: var(--gold-deep); background: var(--glow); }
+.rs-desk-card.is-flagged { border-color: var(--danger); border-color: color-mix(in oklab, var(--danger) 45%, transparent); }
 .rs-desk-dim { font-family: var(--ui); font-size: 13px; color: var(--text-dim); }
 .rs-check { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
 .rs-desk-thumb { flex: none; width: 38px; height: 46px; overflow: hidden; border-radius: 50% 50% 7px 7px / 36% 36% 7px 7px; background: var(--paper); }
@@ -832,7 +874,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-icon-act:disabled { opacity: 0.4; cursor: default; }
 .rs-nav-badge {
   min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--gold); color: var(--on-gold);
-  font-family: var(--ui); font-size: 11px; font-weight: 700; text-align: center;
+  font-family: var(--ui); font-size: 12px; font-weight: 700; text-align: center;
 }
 
 /* The editors' offer of unsaved changes kept in this browser, and the
@@ -869,14 +911,29 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
      cards and forms a wider column. */
   :root { --gutter: clamp(16px, 5vw, 24px); }
 }
-/* The editors' save bar keeps its three buttons on one line each. */
-.rs-savebar > * { white-space: nowrap; }
-@media (max-width: 480px) {
-  .rs-savebar { gap: 2px; justify-content: space-between; }
-  .rs-savebar > * { padding-inline: 10px !important; }
-  .rs-savebar > .btn-ed { padding-inline: 16px !important; }
-}
-@media (max-width: 374px) {
-  /* Room for the longest label ("Salvează modificările") without the icon. */
-  .rs-savebar > .btn-ed > svg { display: none; }
+
+
+/* ---------- high contrast ----------
+   Windows' contrast themes (forced colours) paint over every background, and
+   with it the only sign of which chip, tab or view is the chosen one, and
+   every bar and dot drawn as a filled box. Here the chosen one takes the
+   system's highlight colours, and the drawings its text colour. */
+@media (forced-colors: active) {
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  .sb-seg-btn[aria-current="page"],
+  .rs-radio-chip > input:checked + .rs-radio-face {
+    forced-color-adjust: none; background: highlight !important; border-color: highlight !important; color: highlighttext !important;
+  }
+  [aria-pressed="true"] *,
+  [aria-selected="true"] * { color: inherit !important; }
+  .sb-fill,
+  .rs-bar,
+  .sb-thread,
+  .sb-knot::after,
+  .sb-mini-map::before,
+  .sb-mini-pin::after,
+  .sb-path-step.is-done::before,
+  .rs-check-knot[data-done],
+  .rs-diamond[aria-current="step"]::before { forced-color-adjust: none; background: canvastext; }
 }

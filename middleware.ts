@@ -45,6 +45,8 @@ export const config = {
   ],
 };
 
+type Lang = "en" | "ro";
+
 type ArticleRow = {
   id: string;
   title_en: string | null;
@@ -119,27 +121,20 @@ const coverUrl = (article: ArticleRow): string => {
   return article.media_url || article.poster_url || `${SITE_URL}/og-image.jpg`;
 };
 
-const fetchArticle = async (id: string): Promise<ArticleRow | null> => {
+/** One row from the public API, or null: when anything is wrong the site answers instead. */
+const fetchRow = async <T>(query: string): Promise<T | null> => {
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
   const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !anonKey) return null;
-
-  const endpoint =
-    `${supabaseUrl}/rest/v1/articles` +
-    `?id=eq.${encodeURIComponent(id)}` +
-    `&is_published=eq.true` +
-    `&select=id,title_en,title_ro,content_en,content_ro,type,media_url,poster_url,media_urls,created_at,updated_at` +
-    `&limit=1`;
-
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3000);
   try {
-    const res = await fetch(endpoint, {
+    const res = await fetch(`${supabaseUrl}/rest/v1/${query}&limit=1`, {
       headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` },
       signal: controller.signal,
     });
     if (!res.ok) return null;
-    const rows = (await res.json()) as ArticleRow[];
+    const rows = (await res.json()) as T[];
     return rows[0] ?? null;
   } catch {
     return null;
@@ -148,67 +143,100 @@ const fetchArticle = async (id: string): Promise<ArticleRow | null> => {
   }
 };
 
-const buildHtml = (article: ArticleRow, language: "en" | "ro"): string => {
-  // Serve the shared link in the language it was shared in. A /ro/article/x
-  // link previously rendered an English card, because the middleware had no
-  // notion of locale and always reached for the *_en columns first.
-  const primaryTitle = language === "ro" ? article.title_ro : article.title_en;
-  const fallbackTitle = language === "ro" ? article.title_en : article.title_ro;
-  const primaryBody = language === "ro" ? article.content_ro : article.content_en;
-  const fallbackBody = language === "ro" ? article.content_en : article.content_ro;
+const fetchArticle = (id: string) => fetchRow<ArticleRow>(
+  `articles?id=eq.${encodeURIComponent(id)}&is_published=eq.true` +
+  "&select=id,title_en,title_ro,content_en,content_ro,type,media_url,poster_url,media_urls,created_at,updated_at",
+);
 
-  const title = escapeHtml(primaryTitle || fallbackTitle || SITE_NAME);
-  const description = escapeHtml(
-    excerpt(primaryBody || fallbackBody || "", 160) ||
-      (language === "ro"
-        ? "Povestiri vizuale despre România — cultură, istorie, tradiții și locuri ascunse."
-        : "Visual storytelling about Romania — culture, history, traditions, and hidden gems.")
-  );
-  const image = escapeHtml(ogRendition(coverUrl(article)));
-  const enUrl = `${SITE_URL}/article/${article.id}`;
-  const roUrl = `${SITE_URL}/ro/article/${article.id}`;
-  const url = escapeHtml(language === "ro" ? roUrl : enUrl);
-  const published = article.created_at ?? "";
-  const modified = article.updated_at || article.created_at || "";
+const fetchShelfName = (id: string) => fetchRow<{ name_en: string | null; name_ro: string | null }>(
+  `categories?id=eq.${encodeURIComponent(id)}&select=name_en,name_ro`,
+);
 
+type Card = {
+  title: string;
+  description: string;
+  image: string;
+  /** The address without its language: "/article/x", or "" for the home page. */
+  path: string;
+  language: Lang;
+  /** What the link on the card's own page says. */
+  open: string;
+  story?: { published: string; modified: string };
+};
+
+const cardHtml = ({ title, description, image, path, language, open, story }: Card): string => {
+  const t = escapeHtml(title);
+  const d = escapeHtml(description);
+  const img = escapeHtml(image);
+  const enUrl = escapeHtml(`${SITE_URL}${path || "/"}`);
+  const roUrl = escapeHtml(`${SITE_URL}/ro${path}`);
+  const url = language === "ro" ? roUrl : enUrl;
   return `<!doctype html>
 <html lang="${language}">
 <head>
 <meta charset="utf-8" />
-<title>${title} — ${SITE_NAME}</title>
-<meta name="description" content="${description}" />
+<title>${t} — ${SITE_NAME}</title>
+<meta name="description" content="${d}" />
 <link rel="canonical" href="${url}" />
-<link rel="alternate" hreflang="en" href="${escapeHtml(enUrl)}" />
-<link rel="alternate" hreflang="ro" href="${escapeHtml(roUrl)}" />
-<link rel="alternate" hreflang="x-default" href="${escapeHtml(enUrl)}" />
-<meta property="og:type" content="article" />
-<meta property="og:title" content="${title}" />
-<meta property="og:description" content="${description}" />
-<meta property="og:image" content="${image}" />
+<link rel="alternate" hreflang="en" href="${enUrl}" />
+<link rel="alternate" hreflang="ro" href="${roUrl}" />
+<link rel="alternate" hreflang="x-default" href="${enUrl}" />
+<meta property="og:type" content="${story ? "article" : "website"}" />
+<meta property="og:title" content="${t}" />
+<meta property="og:description" content="${d}" />
+<meta property="og:image" content="${img}" />
 <meta property="og:image:width" content="${OG_W}" />
 <meta property="og:image:height" content="${OG_H}" />
+<meta property="og:image:alt" content="${t}" />
 <meta property="og:url" content="${url}" />
 <meta property="og:site_name" content="${SITE_NAME}" />
 <meta property="og:locale" content="${language === "ro" ? "ro_RO" : "en_US"}" />
 <meta property="og:locale:alternate" content="${language === "ro" ? "en_US" : "ro_RO"}" />
-${published ? `<meta property="article:published_time" content="${escapeHtml(published)}" />` : ""}
-${modified ? `<meta property="article:modified_time" content="${escapeHtml(modified)}" />` : ""}
+${story?.published ? `<meta property="article:published_time" content="${escapeHtml(story.published)}" />` : ""}
+${story?.modified ? `<meta property="article:modified_time" content="${escapeHtml(story.modified)}" />` : ""}
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="${title}" />
-<meta name="twitter:description" content="${description}" />
-<meta name="twitter:image" content="${image}" />
+<meta name="twitter:title" content="${t}" />
+<meta name="twitter:description" content="${d}" />
+<meta name="twitter:image" content="${img}" />
+<meta name="twitter:image:alt" content="${t}" />
 </head>
 <body>
-<h1>${title}</h1>
-<p>${description}</p>
-<p><a href="${url}">Read the full story on ${SITE_NAME}</a></p>
+<h1>${t}</h1>
+<p>${d}</p>
+<p><a href="${url}">${escapeHtml(open)}</a></p>
 </body>
 </html>`;
 };
 
+// The language the link was shared in comes first; a story missing that
+// translation falls back to the other one.
+const articleCard = (article: ArticleRow, language: Lang): string => {
+  const [title, otherTitle, body, otherBody] = language === "ro"
+    ? [article.title_ro, article.title_en, article.content_ro, article.content_en]
+    : [article.title_en, article.title_ro, article.content_en, article.content_ro];
+  return cardHtml({
+    title: title || otherTitle || SITE_NAME,
+    description: excerpt(body || otherBody || "", 160) ||
+      (language === "ro"
+        ? "Povestiri vizuale despre România — cultură, istorie, tradiții și locuri ascunse."
+        : "Visual storytelling about Romania — culture, history, traditions, and hidden gems."),
+    image: ogRendition(coverUrl(article)),
+    path: `/article/${article.id}`,
+    language,
+    open: language === "ro" ? `Citește povestea pe ${SITE_NAME}` : `Read the full story on ${SITE_NAME}`,
+    story: { published: article.created_at ?? "", modified: article.updated_at || article.created_at || "" },
+  });
+};
+
+const pageCard = (title: string, description: string, path: string, language: Lang): string => cardHtml({
+  title, description, path, language,
+  image: `${SITE_URL}/og-image.jpg`,
+  open: language === "ro" ? `Deschide pe ${SITE_NAME}` : `Open on ${SITE_NAME}`,
+});
+
 // Mirrors the PageHead of those pages: what a person sees in the tab is what
 // the card says. middleware.test.ts fails when the two drift apart.
-export const PAGE_CARDS: Record<string, Record<"en" | "ro", { title: string; description: string }>> = {
+export const PAGE_CARDS: Record<string, Record<Lang, { title: string; description: string }>> = {
   "": {
     en: { title: "Stories of Romania", description: "Discover the culture, history, and traditions of Romania through visual stories — articles, films, and picture galleries from many corners of the country." },
     ro: { title: "Povești din România", description: "Descoperă cultura, istoria și tradițiile României prin povești vizuale — articole, filme și galerii de imagini din multe colțuri ale țării." },
@@ -226,60 +254,21 @@ export const PAGE_CARDS: Record<string, Record<"en" | "ro", { title: string; des
     ro: { title: "Povestea mea", description: "Povestea din spatele The RoStory — de ce există acest proiect, cine este în spatele lui și dragostea pentru România." },
   },
   "/support": {
-    en: { title: "Become a contributor", description: "The RoStory is reader-supported. Your contribution funds field research, the pictures and films, translation, and the slow work of listening." },
-    ro: { title: "Devino contribuitor", description: "The RoStory este susținut de cititori. Contribuția ta finanțează cercetarea pe teren, imaginile și filmele, traducerea și munca lentă de a asculta." },
+    en: { title: "Become a supporter", description: "The RoStory is reader-supported. Your contribution funds field research, the pictures and films, translation, and the slow work of listening." },
+    ro: { title: "Devino susținător", description: "The RoStory este susținut de cititori. Contribuția ta finanțează cercetarea pe teren, imaginile și filmele, traducerea și munca lentă de a asculta." },
   },
   "/contact-us": {
-    en: { title: "Contact Us", description: "Have a question or a story to share? We'd love to hear from you!" },
+    en: { title: "Contact us", description: "Have a question or a story to share? We'd love to hear from you!" },
     ro: { title: "Contactează-ne", description: "Ai o întrebare sau o poveste de împărtășit? Ne-ar plăcea să te ascultăm!" },
   },
   "/privacy": {
     en: { title: "Privacy Policy", description: "How we handle your data, in plain language" },
-    ro: { title: "Politica de Confidențialitate", description: "Cum gestionăm datele tale, pe înțelesul tuturor" },
+    ro: { title: "Politica de confidențialitate", description: "Cum gestionăm datele tale, pe înțelesul tuturor" },
   },
   "/terms": {
     en: { title: "Terms of Service", description: "The agreement between you and The RoStory" },
-    ro: { title: "Termeni și Condiții", description: "Acordul dintre tine și The RoStory" },
+    ro: { title: "Termeni și condiții", description: "Acordul dintre tine și The RoStory" },
   },
-};
-
-const buildPageHtml = (title: string, description: string, path: string, language: "en" | "ro"): string => {
-  const t = escapeHtml(title);
-  const d = escapeHtml(description);
-  const enUrl = `${SITE_URL}${path || "/"}`;
-  const roUrl = `${SITE_URL}/ro${path}`;
-  const url = escapeHtml(language === "ro" ? roUrl : enUrl);
-  const image = `${SITE_URL}/og-image.jpg`;
-  return `<!doctype html>
-<html lang="${language}">
-<head>
-<meta charset="utf-8" />
-<title>${t} — ${SITE_NAME}</title>
-<meta name="description" content="${d}" />
-<link rel="canonical" href="${url}" />
-<link rel="alternate" hreflang="en" href="${escapeHtml(enUrl)}" />
-<link rel="alternate" hreflang="ro" href="${escapeHtml(roUrl)}" />
-<link rel="alternate" hreflang="x-default" href="${escapeHtml(enUrl)}" />
-<meta property="og:type" content="website" />
-<meta property="og:title" content="${t}" />
-<meta property="og:description" content="${d}" />
-<meta property="og:image" content="${image}" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
-<meta property="og:url" content="${url}" />
-<meta property="og:site_name" content="${SITE_NAME}" />
-<meta property="og:locale" content="${language === "ro" ? "ro_RO" : "en_US"}" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="${t}" />
-<meta name="twitter:description" content="${d}" />
-<meta name="twitter:image" content="${image}" />
-</head>
-<body>
-<h1>${t}</h1>
-<p>${d}</p>
-<p><a href="${url}">Open on ${SITE_NAME}</a></p>
-</body>
-</html>`;
 };
 
 const cardResponse = (html: string): Response =>
@@ -287,32 +276,13 @@ const cardResponse = (html: string): Response =>
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
+      // Vercel's CDN answers repeat bots for an hour; a preview need not be
+      // fresher than that.
       "Cache-Control": "public, max-age=0, s-maxage=3600",
       "X-Robots-Tag": "noindex",
       Vary: "User-Agent",
     },
   });
-
-const fetchShelfName = async (id: string): Promise<{ name_en: string | null; name_ro: string | null } | null> => {
-  const supabaseUrl = process.env.VITE_SUPABASE_URL;
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !anonKey) return null;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3000);
-  try {
-    const res = await fetch(
-      `${supabaseUrl}/rest/v1/categories?id=eq.${encodeURIComponent(id)}&select=name_en,name_ro&limit=1`,
-      { headers: { apikey: anonKey, Authorization: `Bearer ${anonKey}` }, signal: controller.signal },
-    );
-    if (!res.ok) return null;
-    const rows = (await res.json()) as { name_en: string | null; name_ro: string | null }[];
-    return rows[0] ?? null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
-};
 
 export default async function middleware(request: Request): Promise<Response | undefined> {
   const userAgent = request.headers.get("user-agent") || "";
@@ -327,7 +297,7 @@ export default async function middleware(request: Request): Promise<Response | u
   const card = pageMatch ? PAGE_CARDS[pageMatch[2] ?? ""] : undefined;
   if (pageMatch && card) {
     const lang = pageMatch[1] === "ro" ? "ro" : "en";
-    return cardResponse(buildPageHtml(card[lang].title, card[lang].description, pageMatch[2] ?? "", lang));
+    return cardResponse(pageCard(card[lang].title, card[lang].description, pageMatch[2] ?? "", lang));
   }
   const shelfMatch = SHELF_PATH_RE.exec(pathname);
   if (shelfMatch) {
@@ -341,7 +311,7 @@ export default async function middleware(request: Request): Promise<Response | u
     const description = lang === "ro"
       ? `Povești despre ${name} — descoperă România pe The RoStory.`
       : `Stories about ${name} — explore Romania with The RoStory.`;
-    return cardResponse(buildPageHtml(name, description, `/category/${encodeURIComponent(shelfId)}`, lang));
+    return cardResponse(pageCard(name, description, `/category/${encodeURIComponent(shelfId)}`, lang));
   }
 
   const match = ARTICLE_PATH_RE.exec(pathname);
@@ -363,15 +333,5 @@ export default async function middleware(request: Request): Promise<Response | u
   const article = await fetchArticle(id);
   if (!article) return undefined;
 
-  return new Response(buildHtml(article, language), {
-    status: 200,
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      // Let Vercel's CDN absorb repeat bot fetches for an hour; previews
-      // don't need to be fresher than that.
-      "Cache-Control": "public, max-age=0, s-maxage=3600",
-      "X-Robots-Tag": "noindex",
-      Vary: "User-Agent",
-    },
-  });
+  return cardResponse(articleCard(article, language));
 }

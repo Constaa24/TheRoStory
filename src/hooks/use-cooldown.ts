@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
 /**
- * Simple submit-cooldown countdown, shared by the newsletter form and the
- * contact form. Call `start(seconds)` after a successful submit; `remaining`
- * ticks down to 0 once per second. Disable the submit control while
+ * A countdown before something can be sent again: the contact form's letter
+ * and the sign-in page's emails. Call `start(seconds)` once it was sent;
+ * `remaining` ticks down to 0 once per second. Disable the button while
  * `remaining > 0`.
  */
 export function useCooldown() {

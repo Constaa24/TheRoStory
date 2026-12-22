@@ -23,10 +23,8 @@ import { isAbortError } from "@/lib/utils";
 import { StoryCard } from "@/components/ui/story-card";
 import { LoadError } from "@/components/ui/load-error";
 import { Camera, Loader2, Shield, Heart, CheckCircle2, AlertCircle, Trash2, Download } from "lucide-react";
-import { motion } from "framer-motion";
-import { ReducedMotionConfig } from "@/components/ui/reduced-motion-config";
 import { PageHead } from "@/components/layout/PageHead";
-import { storageImage } from "@/lib/image-url";
+import { storageCrop } from "@/lib/image-url";
 import { formatArticleDate } from "@/lib/article-utils";
 
 // Hoisted so StoryCard's React.memo can actually skip re-renders — an inline
@@ -39,17 +37,20 @@ const Profile: React.FC = () => {
   // Home/CategoryDetail/article pages (they read the same source).
   const { handleFavoriteToggle: toggleFavoriteShared, isFavorited } = useFavorites();
   const { language, t } = useLanguage();
+  const en = language === 'en';
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [displayName, setDisplayName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  
-  // Favorites state
+  // The picture on its way up, or on its way out.
+  const [pictureBusy, setPictureBusy] = useState<"upload" | "remove" | null>(null);
+  const pictureInput = useRef<HTMLInputElement>(null);
+
+  // The shelf: the stories this reader saved.
   const [favorites, setFavorites] = useState<Article[]>([]);
   const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
-  const [favoritesLoadError, setFavoritesLoadError] = useState<string | null>(null);
+  const [favoritesFailed, setFavoritesFailed] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -107,18 +108,14 @@ const Profile: React.FC = () => {
   const loadFavorites = async () => {
     if (!user) return;
     setIsLoadingFavorites(true);
-    setFavoritesLoadError(null);
+    setFavoritesFailed(false);
     try {
       const favs = await fetchUserFavorites(user.id);
       setFavorites(favs);
     } catch (error) {
       if (!isAbortError(error)) {
-        console.error("Error loading favorites:", error);
-        setFavoritesLoadError(
-          language === 'en'
-            ? "Failed to load favorites. Please try again."
-            : "Favoritele nu au putut fi încărcate. Încearcă din nou."
-        );
+        console.error("Error loading the saved stories:", error);
+        setFavoritesFailed(true);
       }
     } finally {
       setIsLoadingFavorites(false);
@@ -161,7 +158,7 @@ const Profile: React.FC = () => {
     try {
       const data = await exportOwnData();
       if (!data) {
-        toast.error(language === 'en' ? "Failed to export data" : "Eroare la exportul datelor");
+        toast.error(en ? "Your data could not be prepared. Please try again." : "Datele tale nu au putut fi pregătite. Te rugăm să încerci din nou.");
         return;
       }
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -173,9 +170,9 @@ const Profile: React.FC = () => {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success(language === 'en' ? "Your data has been downloaded" : "Datele tale au fost descărcate");
+      toast.success(en ? "Your data was downloaded." : "Datele tale au fost descărcate.");
     } catch {
-      toast.error(language === 'en' ? "Failed to export data" : "Eroare la exportul datelor");
+      toast.error(en ? "Your data could not be prepared. Please try again." : "Datele tale nu au putut fi pregătite. Te rugăm să încerci din nou.");
     } finally {
       setIsExporting(false);
     }
@@ -183,21 +180,17 @@ const Profile: React.FC = () => {
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
-    try {
-      const success = await deleteOwnAccount();
-      if (success) {
-        toast.success(language === 'en' ? "Account deleted successfully" : "Contul a fost șters cu succes");
-        logout();
-        navigate("/", { replace: true });
-      } else {
-        toast.error(language === 'en' ? "Failed to delete account. Please try again." : "Ștergerea contului a eșuat. Te rugăm să încerci din nou.");
-      }
-    } catch {
-      toast.error(language === 'en' ? "Failed to delete account. Please try again." : "Ștergerea contului a eșuat. Te rugăm să încerci din nou.");
-    } finally {
-      setIsDeleting(false);
-      setShowDeleteDialog(false);
+    // Answers false on any failure; it never throws.
+    const deleted = await deleteOwnAccount();
+    setIsDeleting(false);
+    setShowDeleteDialog(false);
+    if (!deleted) {
+      toast.error(en ? "Your account could not be deleted. Please try again." : "Contul tău nu a putut fi șters. Te rugăm să încerci din nou.");
+      return;
     }
+    toast.success(en ? "Your account was deleted." : "Contul tău a fost șters.");
+    logout();
+    navigate("/", { replace: true });
   };
 
   if (!user) return <RedirectToSignIn />;
@@ -242,7 +235,7 @@ const Profile: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setIsUploading(true);
+    setPictureBusy("upload");
     // Capture the previous avatar's storage path so we can clean it up
     // after the new upload commits. Without this, every avatar change
     // leaves the old file behind in storage forever.
@@ -294,19 +287,43 @@ const Profile: React.FC = () => {
         : t("profile.error");
       toast.error(message);
     } finally {
-      if (isMountedRef.current) setIsUploading(false);
+      if (isMountedRef.current) setPictureBusy(null);
       // Reset the file input so the same file can be re-selected if the
       // user wants to retry after a failure.
       if (e.target) e.target.value = "";
     }
   };
 
-  const en = language === 'en';
+  // Back to the initial in its arch: also the way to stop showing a picture
+  // that came with a Google account.
+  const handleAvatarRemove = async () => {
+    setPictureBusy("remove");
+    const storagePath = extractStoragePath(avatarUrl, 'avatars');
+    try {
+      const { data: saved, error } = await supabase
+        .from('profiles')
+        .update({ avatar_url: null, updated_at: new Date().toISOString() })
+        .eq('id', user.id)
+        .select('id');
+      if (error) throw error;
+      if (!saved?.length) throw new Error('Profile not found');
+      if (storagePath) void deleteStorageFile('avatars', storagePath);
+      await refreshUser();
+      if (isMountedRef.current) setAvatarUrl("");
+      toast.success(en ? "Picture removed." : "Poza a fost ștearsă.");
+    } catch (error) {
+      console.error("Error removing the picture:", error);
+      toast.error(t("profile.error"));
+    } finally {
+      if (isMountedRef.current) setPictureBusy(null);
+    }
+  };
+
   const roleName =
-    role === 'admin' ? t("admin.permissions.role.admin")
-      : role === 'writer' ? t("admin.permissions.role.writer")
-        : role === 'reader' ? t("admin.permissions.role.reader")
-          : t("admin.permissions.role.guest");
+    role === 'admin' ? t("role.admin")
+      : role === 'writer' ? t("role.writer")
+        : role === 'reader' ? t("role.reader")
+          : t("role.guest");
   // The admin's account holds the archive: every story belongs to its writer
   // and goes with their account. admin-api refuses to delete it; the page
   // doesn't offer to, and says why.
@@ -323,8 +340,8 @@ const Profile: React.FC = () => {
       <PageHead
         title={en ? "Profile" : "Profil"}
         description={en
-          ? "Manage your RoStory profile, favorites, and account settings."
-          : "Gestionează-ți profilul RoStory, favoritele și setările contului."}
+          ? "Your saved stories, your notes and your account on The RoStory."
+          : "Poveștile păstrate, notele și contul tău pe The RoStory."}
         language={language}
       >
         <meta name="robots" content="noindex, nofollow" />
@@ -338,7 +355,7 @@ const Profile: React.FC = () => {
             style={{ width: 112, height: 132, background: 'var(--glow)', border: '1px solid var(--gold-deep)', fontFamily: 'var(--display)', fontStyle: 'italic', fontSize: 52, color: 'var(--gold)' }}
           >
             {avatarUrl
-              ? <img src={storageImage(avatarUrl, "avatar")} alt="" className="absolute inset-0 w-full h-full object-cover" />
+              ? <img src={storageCrop(avatarUrl, 240, "thumb")} alt="" className="absolute inset-0 w-full h-full object-cover" />
               : <span aria-hidden="true">{initial}</span>}
           </div>
           <div className="flex flex-col gap-2">
@@ -359,7 +376,7 @@ const Profile: React.FC = () => {
           <dl className="flex gap-8 m-0 sm:ml-auto">
             <div>
               <dt style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 600, color: 'var(--text-mute)' }}>{en ? 'Saved' : 'Păstrate'}</dt>
-              <dd className="m-0 mt-0.5 font-display" style={{ fontSize: 40, lineHeight: 1, color: 'var(--gold-2)' }}>{isLoadingFavorites || (favoritesLoadError && !favorites.length) ? '·' : favorites.length}</dd>
+              <dd className="m-0 mt-0.5 font-display" style={{ fontSize: 40, lineHeight: 1, color: 'var(--gold-2)' }}>{isLoadingFavorites || (favoritesFailed && !favorites.length) ? '·' : favorites.length}</dd>
             </div>
             <div>
               <dt style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 600, color: 'var(--text-mute)' }}>{en ? 'Notes' : 'Note'}</dt>
@@ -405,28 +422,22 @@ const Profile: React.FC = () => {
                 <span className="sb-label">{t("profile.avatar")}</span>
                 <div className="flex flex-wrap items-center gap-3.5">
                   <Avatar className="h-14 w-14" style={{ border: '1px solid var(--line)' }}>
-                    <AvatarImage src={storageImage(avatarUrl, "avatar")} alt="" />
+                    <AvatarImage src={storageCrop(avatarUrl, 120, "avatar")} alt="" />
                     <AvatarFallback className="font-display italic text-[26px]" style={{ background: 'var(--glow)', color: 'var(--gold)' }}>
                       {initial}
                     </AvatarFallback>
                   </Avatar>
-                  {/* The label is the button: it opens the hidden file input. */}
-                  <label
-                    htmlFor="avatar-upload"
-                    className="sb-btn sb-btn-ghost"
-                    style={isUploading ? { opacity: 0.6, pointerEvents: 'none' } : undefined}
-                  >
-                    {isUploading ? <Loader2 className="sb-ico animate-spin" aria-hidden="true" /> : <Camera className="sb-ico" aria-hidden="true" />}
-                    {en ? 'Upload a picture' : 'Încarcă o fotografie'}
-                  </label>
-                  <input
-                    id="avatar-upload"
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={handleAvatarUpload}
-                    disabled={isUploading}
-                  />
+                  <input ref={pictureInput} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                  <button type="button" className="sb-btn sb-btn-ghost" onClick={() => pictureInput.current?.click()} disabled={!!pictureBusy}>
+                    {pictureBusy === 'upload' ? <Loader2 className="sb-ico animate-spin" aria-hidden="true" /> : <Camera className="sb-ico" aria-hidden="true" />}
+                    {avatarUrl ? (en ? 'Change the picture' : 'Schimbă poza') : (en ? 'Upload a picture' : 'Încarcă o poză')}
+                  </button>
+                  {avatarUrl && (
+                    <button type="button" className="rs-link-quiet" style={{ minHeight: 40 }} onClick={handleAvatarRemove} disabled={!!pictureBusy}>
+                      {pictureBusy === 'remove' && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" aria-hidden="true" />}
+                      {en ? 'Remove it' : 'Șterge-o'}
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -437,7 +448,7 @@ const Profile: React.FC = () => {
                   className="sb-input"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder={t("profile.displayName")}
+                  autoComplete="nickname"
                   maxLength={60}
                   required
                 />
@@ -458,7 +469,7 @@ const Profile: React.FC = () => {
                     </span>
                   )}
                 </div>
-                <input id="email" className="sb-input" value={user.email} readOnly style={{ color: 'var(--text-dim)' }} />
+                <input id="email" type="email" className="sb-input" value={user.email ?? ''} readOnly autoComplete="off" style={{ color: 'var(--text-dim)' }} />
               </div>
 
               <button type="submit" className="sb-btn justify-self-start" disabled={isLoading}>
@@ -524,7 +535,7 @@ const Profile: React.FC = () => {
                       <AlertDialogAction
                         onClick={(e) => {
                           // Radix closes the dialog on any action click. Keep it
-                          // open so "Deleting..." shows until the account is gone.
+                          // open so "Deleting…" shows until the account is gone.
                           e.preventDefault();
                           void handleDeleteAccount();
                         }}
@@ -534,7 +545,7 @@ const Profile: React.FC = () => {
                         {isDeleting ? (
                           <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            {en ? 'Deleting...' : 'Se șterge...'}
+                            {en ? 'Deleting…' : 'Se șterge…'}
                           </>
                         ) : (
                           <>
@@ -574,9 +585,9 @@ const Profile: React.FC = () => {
               )}
             </div>
 
-            {!isLoadingFavorites && favoritesLoadError && favorites.length > 0 && (
+            {!isLoadingFavorites && favoritesFailed && favorites.length > 0 && (
               <p role="alert" className="font-display italic m-0" style={{ fontSize: 17, color: 'var(--danger)' }}>
-                {favoritesLoadError}
+                {en ? 'The list could not be refreshed.' : 'Lista nu a putut fi reîmprospătată.'}
               </p>
             )}
 
@@ -586,27 +597,21 @@ const Profile: React.FC = () => {
                   <div key={i} className="sb-frame animate-pulse" style={{ aspectRatio: '4/5' }} />
                 ))}
               </div>
-            ) : favoritesLoadError && favorites.length === 0 ? (
-              <LoadError message={favoritesLoadError} onRetry={loadFavorites} />
+            ) : favoritesFailed && favorites.length === 0 ? (
+              <LoadError message={en ? "Your saved stories could not be loaded." : "Poveștile păstrate nu au putut fi încărcate."} onRetry={loadFavorites} />
             ) : favorites.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8 gap-y-12">
                 {favorites.map((article) => (
-                  <motion.div
+                  <StoryCard
                     key={article.id}
-                    layout
-                    initial={{ opacity: 0, scale: 0.97 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                  >
-                    <StoryCard
-                      article={article}
-                      category={categoryMap.get(article.categoryId)}
-                      language={language}
-                      size="md"
-                      linkState={FAVORITES_LINK_STATE}
-                      isArticleFavorited={isFavorited(article.id)}
-                      onFavoriteToggle={handleFavoriteToggle}
-                    />
-                  </motion.div>
+                    article={article}
+                    category={categoryMap.get(article.categoryId)}
+                    language={language}
+                    size="md"
+                    linkState={FAVORITES_LINK_STATE}
+                    isArticleFavorited={isFavorited(article.id)}
+                    onFavoriteToggle={handleFavoriteToggle}
+                  />
                 ))}
               </div>
             ) : (
@@ -669,12 +674,4 @@ const Profile: React.FC = () => {
   );
 };
 
-// See components/ui/reduced-motion-config.tsx — keeps framer-motion in this
-// lazy chunk rather than the app entry point.
-const ProfilePage: React.FC = () => (
-  <ReducedMotionConfig>
-    <Profile />
-  </ReducedMotionConfig>
-);
-
-export default ProfilePage;
+export default Profile;

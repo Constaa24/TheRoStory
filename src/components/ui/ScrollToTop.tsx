@@ -6,13 +6,6 @@ import { useLanguage } from '@/hooks/use-language';
 /**
  * Back-to-top affordance.
  *
- * Animated with plain CSS rather than framer-motion. This component renders
- * on every route from App.tsx, so importing framer-motion here pulled the
- * whole library (~41 kB gzipped) into the eager bundle for a single fade —
- * every visitor paid for it on first paint. The `prefers-reduced-motion`
- * block in index.css neutralizes the transition, which is what MotionConfig
- * was doing for it before.
- *
  * The button stays mounted and toggles visibility so it can transition both
  * in and out; `visibility` (not just opacity) keeps it out of the tab order
  * and away from the pointer while hidden.

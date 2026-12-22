@@ -91,7 +91,7 @@
     --line-rgb: 80, 60, 30;
     /* Gold and text-mute are darker here than the obvious "same hue, lighter
        background" choice, because contrast has to hold against BOTH light
-       surfaces. --gold is the colour of every .eyebrow, category label,
+       surfaces. --gold is the colour of every eyebrow, category label,
        active nav underline and inline link, all at 11-15px — normal text
        under WCAG, so it needs 4.5:1, not the 3:1 large-text allowance.
 
@@ -142,10 +142,8 @@
 
        32% is set against the *card* ground (#efe3cd), not the page ground:
        card is the darker of the two light surfaces, so it is the binding
-       constraint, and text-primary renders on it (Profile's favourite
-       cards, AdminDashboard). At 34% that pairing was still 4.35:1 — it
-       cleared the 3:1 UI floor but not the 4.5:1 normal-text one, and
-       /profile is auth-gated so no axe run reaches it.
+       constraint. At 34% that pairing was still 4.35:1: over the 3:1 floor
+       for controls, under the 4.5:1 one for text.
 
        32% gives 4.79:1 on card and 5.39:1 on the page, both directions
        (gold fill under cream text, gold text over either ground). */
@@ -217,8 +215,17 @@
    `outline: none` on inputs and Tailwind's `outline-none` utility. :focus-visible
    only matches keyboard focus (and text-field focus), so mouse clicks on buttons
    stay ring-free while keyboard users get a clear gold indicator. */
+/* Tabbing to something must not leave it under the sticky header, or under
+   the editors' save bar (WCAG 2.2, 2.4.11). A contents link lands its
+   section here too; one that needs more room adds a scroll-margin, which
+   comes on top of this. */
+html { scroll-padding-top: 84px; }
+html:has(.rs-savebar) { scroll-padding-bottom: 96px; }
+
 a:focus-visible,
 button:focus-visible,
+summary:focus-visible,
+video:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
@@ -232,10 +239,8 @@ select:focus-visible,
 }
 
 /* Respect the OS "reduce motion" setting: neutralize CSS animations/transitions
-   (ticker, page fades, scroll-to-top, etc.). Framer-motion animations are
-   handled separately by <ReducedMotionConfig>, which the four lazy routes
-   that animate wrap themselves in — see
-   components/ui/reduced-motion-config.tsx. */
+   (ticker, page fades, scroll-to-top, etc.). All of the site's motion is CSS,
+   so this covers every page. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -269,12 +274,14 @@ select:focus-visible,
   letter-spacing: 0.14em;
   text-transform: uppercase;
   border-radius: 4px;
-  box-shadow: var(--shadow-dropdown);
   transition: transform 0.15s ease;
 }
 
+/* The shadow comes with it: on the hidden link its blur still reached the
+   page, as a dark smudge in the top-left corner of every screen. */
 .skip-link:focus {
   transform: translateY(0);
+  box-shadow: var(--shadow-dropdown);
 }
 
 /* The target of the skip link should not draw a focus ring — the reader
@@ -285,7 +292,7 @@ main:focus-visible {
 }
 
 /* Back-to-top button. Kept mounted and toggled with a class so it can
-   transition both in and out without framer-motion — see ScrollToTop.tsx.
+   transition both in and out — see ScrollToTop.tsx.
    The reduced-motion block above flattens the transition automatically. */
 .scroll-to-top {
   position: fixed;
@@ -307,61 +314,6 @@ main:focus-visible {
 
 /* Container & gutters */
 .ed-container { max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter); }
-
-/* The eyebrow: letter-spaced capitals in the UI face. Used by the editors
-   and the Atlas. */
-.eyebrow {
-  font-family: var(--ui);
-  font-style: normal;
-  font-weight: 700;
-  font-size: 12px;
-  line-height: 1.4;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-
-/* Hairline rules */
-.rule       { height: 1px; background: var(--line); width: 100%; }
-
-/* Pills + buttons (editorial) */
-.pill {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-family: var(--ui);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-dim);
-  background: var(--paper);
-}
-.light .pill { background: rgba(246, 241, 230, 0.7); }
-
-/* Matches .sb-btn (styles/storybook.css); kept for the editors. */
-.btn-ed {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  min-height: 46px;
-  padding: 12px 22px;
-  font-family: var(--ui);
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: 0.01em;
-  line-height: 1;
-  border-radius: 999px;
-  border: 1px solid var(--gold);
-  color: var(--on-gold);
-  background: var(--gold);
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s;
-}
-.btn-ed:hover { background: var(--gold-2); border-color: var(--gold-2); }
-.btn-ed-ghost {
-  background: transparent;
-  color: var(--parchment);
-  border-color: var(--line);
-}
-.btn-ed-ghost:hover { background: var(--glow); border-color: var(--gold-deep); color: var(--parchment); }
 
 /* Press-style placeholder image — striped, with caption slot */
 .ph {
@@ -441,31 +393,6 @@ main:focus-visible {
 }
 .light .ed-nav { background: rgba(246, 241, 230, 0.88); }
 
-/* Pull quote — long-form articles */
-.pull {
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: 400;
-  font-size: clamp(28px, 3.4vw, 44px);
-  line-height: 1.18;
-  color: var(--parchment);
-  text-wrap: pretty;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding: 36px 0;
-  margin: 56px 0;
-  position: relative;
-}
-.pull::before {
-  content: "\201C";
-  position: absolute;
-  top: -20px; left: -8px;
-  font-size: 100px;
-  color: var(--gold);
-  line-height: 1;
-  font-style: normal;
-}
-
 /* Ticker */
 @keyframes ticker {
   from { transform: translateX(0); }
@@ -484,62 +411,16 @@ main:focus-visible {
 /* Video player chrome (article video variant) */
 .video-frame {
   position: relative;
-  background: #000;
+  background: #0d0b08;
   aspect-ratio: 16/9;
   border: 1px solid var(--line);
+  border-radius: 28px;
   overflow: hidden;
 }
-
-/* Editorial form fields — used inside .ed-form to override Tailwind defaults */
-.ed-form input[type="text"],
-.ed-form input[type="email"],
-.ed-form input[type="tel"],
-.ed-form input[type="url"],
-.ed-form textarea,
-.ed-form select {
-  background: var(--ink-2);
-  border: 1px solid var(--line);
-  color: var(--text);
-  padding: 14px 16px;
-  border-radius: 12px;
-  font-family: var(--serif);
-  font-size: 16px;
-  width: 100%;
-  transition: border-color 0.2s;
-}
-.ed-form input:focus, .ed-form textarea:focus, .ed-form select:focus {
-  outline: none;
-  border-color: var(--gold);
-}
-
-/* Restore the keyboard focus ring the rule above suppresses.
-   `.ed-form input:focus` (0,2,1) out-specifies the global
-   `input:focus-visible` (0,1,1), so without this every field in every form
-   on the site — newsletter, contact, and all three story editors — showed
-   keyboard focus as nothing more than a faint border tint. Same specificity
-   as the rule above, so source order decides: this wins.
-   Pointer focus keeps the quieter border-only treatment. */
-.ed-form input:focus-visible,
-.ed-form textarea:focus-visible,
-.ed-form select:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-.ed-form label {
-  font-family: var(--ui);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-dim);
-  display: block;
-  margin-bottom: 8px;
-}
-/* A label laid out as a row (the "Timeless" checkbox) keeps its flex. */
-.ed-form label.flex { display: flex; }
-/* The editors' dropdowns stand as tall as the text fields beside them. */
-.ed-form button[role="combobox"] {
-  height: auto;
-  min-height: 54px;
-  padding: 14px 16px;
+.video-frame[data-full] { width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; }
+/* stylelint-disable-next-line media-feature-range-notation -- Safari before 16.4 ignores the range form */
+@media (max-width: 639px) {
+  .video-frame { border-radius: 20px; }
 }
 
 /* Page transitions */
@@ -630,7 +511,7 @@ main:focus-visible {
      the printed page doesn't have. */
   .ed-container { max-width: none !important; padding: 0 !important; }
 
-  /* Cinematic photo-essay heroes are sized in viewport units, which map to
+  /* The visual essays' heroes are sized in viewport units, which map to
      the full page height in print and push everything else off page one. */
   section { height: auto !important; min-height: 0 !important; }
 

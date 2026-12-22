@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  storageCrop,
+  storageCropSet,
   storageImage,
   storageOgImage,
   storageSrcSet,
@@ -9,7 +11,7 @@ import {
   type ImageSurface,
 } from './image-url';
 
-const OBJECT = 'https://abc.supabase.co/storage/v1/object/public/article-media/photo.jpg';
+const OBJECT = 'https://abc.supabase.co/storage/v1/object/public/article-media/picture.jpg';
 const RENDER = '/storage/v1/render/image/public/';
 
 /** Query params of a transformed URL, as a plain object. */
@@ -26,7 +28,7 @@ describe('storageImage', () => {
   it('always sets resize=contain', () => {
     // Not optional and not the default. Supabase defaults to `cover`, which
     // given a width and no height returns 600x4000 from a 6000x4000 source —
-    // every photograph on the site vertically squashed.
+    // every picture on the site vertically squashed.
     for (const surface of Object.keys(IMAGE_WIDTHS) as ImageSurface[]) {
       expect(params(storageImage(OBJECT, surface)).resize).toBe('contain');
     }
@@ -42,19 +44,9 @@ describe('storageImage', () => {
   });
 
   it('requests the width for the surface', () => {
-    expect(params(storageImage(OBJECT, 'avatar')).width).toBe('96');
-    expect(params(storageImage(OBJECT, 'thumb')).width).toBe('200');
     expect(params(storageImage(OBJECT, 'card')).width).toBe('800');
+    expect(params(storageImage(OBJECT, 'medium')).width).toBe('1200');
     expect(params(storageImage(OBJECT, 'feature')).width).toBe('1600');
-    expect(params(storageImage(OBJECT, 'hero')).width).toBe('1920');
-  });
-
-  it('keeps widths in ascending order of surface size', () => {
-    const { avatar, thumb, card, feature, hero } = IMAGE_WIDTHS;
-    expect(avatar).toBeLessThan(thumb);
-    expect(thumb).toBeLessThan(card);
-    expect(card).toBeLessThan(feature);
-    expect(feature).toBeLessThan(hero);
   });
 
   describe('passes through anything that is not a transformable storage object', () => {
@@ -62,12 +54,12 @@ describe('storageImage', () => {
       // The category artwork and hero images ship from /public.
       expect(storageImage('/categories/cat_history_new.jpg', 'card'))
         .toBe('/categories/cat_history_new.jpg');
-      expect(storageImage('/logo.png', 'avatar')).toBe('/logo.png');
+      expect(storageImage('/logo.png', 'card')).toBe('/logo.png');
     });
 
     it('Google OAuth avatars', () => {
       const g = 'https://lh3.googleusercontent.com/a/ACg8ocK=s96-c';
-      expect(storageImage(g, 'avatar')).toBe(g);
+      expect(storageCrop(g, 96, 'avatar')).toBe(g);
     });
 
     it('data and blob URLs, used for local previews before upload', () => {
@@ -86,7 +78,7 @@ describe('storageImage', () => {
 
     it('an already-transformed URL, which would otherwise nest the marker and 404', () => {
       const once = storageImage(OBJECT, 'card')!;
-      expect(storageImage(once, 'hero')).toBe(once);
+      expect(storageImage(once, 'feature')).toBe(once);
     });
 
     it('nothing at all', () => {
@@ -115,7 +107,7 @@ describe('storageOgImage', () => {
     expect(out.height).toBe(String(OG_IMAGE_HEIGHT));
   });
 
-  it('uses cover, the one place cropping is correct', () => {
+  it('crops, with both dimensions given', () => {
     expect(params(storageOgImage(OBJECT)).resize).toBe('cover');
   });
 
@@ -137,25 +129,44 @@ describe('storageOgImage', () => {
   });
 });
 
+describe('storageCrop', () => {
+  it("cuts the picture to its frame's shape", () => {
+    expect(params(storageCrop(OBJECT, 800, 'card'))).toMatchObject({ width: '800', height: '1000', resize: 'cover', format: 'webp' });
+    expect(params(storageCrop(OBJECT, 200, 'thumb'))).toMatchObject({ width: '200', height: '240' });
+    expect(params(storageCrop(OBJECT, 1200, 'cover'))).toMatchObject({ width: '1200', height: '1380' });
+    expect(params(storageCrop(OBJECT, 1200, 'lead'))).toMatchObject({ width: '1200', height: '960' });
+    expect(params(storageCrop(OBJECT, 96, 'avatar'))).toMatchObject({ width: '96', height: '96' });
+  });
+
+  it('never asks for cover without a height, which would squash the picture', () => {
+    for (const url of storageCropSet(OBJECT, [480, 800], 'card')!.split(', ')) {
+      expect(params(url.split(' ')[0]).height).toBeTruthy();
+    }
+  });
+
+  it('offers each width with its w descriptor, or nothing when there is nothing to resize', () => {
+    expect(storageCropSet(OBJECT, [480, 800], 'card')!.split(', ').map((e) => e.split(' ')[1])).toEqual(['480w', '800w']);
+    expect(storageCropSet('/hero/castle.jpg', [480], 'card')).toBeUndefined();
+    expect(storageCropSet(undefined, [480], 'card')).toBeUndefined();
+  });
+});
+
 describe('storageSrcSet', () => {
+  const all: ImageSurface[] = ['card', 'medium', 'feature'];
+
   it('offers each requested width, smallest first, with its w descriptor', () => {
-    const set = storageSrcSet(OBJECT)!;
-    const entries = set.split(', ').map((e) => e.split(' '));
-    expect(entries.map(([, w]) => w)).toEqual(['800w', '1600w', '1920w']);
+    const entries = storageSrcSet(OBJECT, all)!.split(', ').map((e) => e.split(' '));
+    expect(entries.map(([, w]) => w)).toEqual(['800w', '1200w', '1600w']);
     for (const [url, w] of entries) {
       expect(url).toContain(RENDER);
       expect(params(url).width).toBe(w.replace('w', ''));
     }
   });
 
-  it('takes the surfaces a slot needs', () => {
-    expect(storageSrcSet(OBJECT, ['card', 'feature'])!.split(', ')).toHaveLength(2);
-  });
-
   it('gives nothing to resize for non-storage, video, missing or already-rendered URLs', () => {
-    expect(storageSrcSet('/hero/castle.jpg')).toBeUndefined();
-    expect(storageSrcSet('https://abc.supabase.co/storage/v1/object/public/article-media/film.mp4')).toBeUndefined();
-    expect(storageSrcSet(undefined)).toBeUndefined();
-    expect(storageSrcSet(storageImage(OBJECT, 'card'))).toBeUndefined();
+    expect(storageSrcSet('/hero/castle.jpg', all)).toBeUndefined();
+    expect(storageSrcSet('https://abc.supabase.co/storage/v1/object/public/article-media/film.mp4', all)).toBeUndefined();
+    expect(storageSrcSet(undefined, all)).toBeUndefined();
+    expect(storageSrcSet(storageImage(OBJECT, 'card'), all)).toBeUndefined();
   });
 });

@@ -41,10 +41,13 @@ interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, type, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
     return (
       <Comp
+        // A button with no type sends the form it sits in. Here that is asked
+        // for by name (type="submit"), never by leaving something out.
+        type={type ?? (asChild ? undefined : "button")}
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}

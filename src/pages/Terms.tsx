@@ -82,7 +82,7 @@ const Terms: React.FC = () => {
       ],
     },
     ro: {
-      title: "Termeni și Condiții",
+      title: "Termeni și condiții",
       subtitle: "Acordul dintre tine și The RoStory",
 
       sections: [

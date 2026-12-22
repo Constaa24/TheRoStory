@@ -5,13 +5,14 @@ import { toast } from "sonner";
 import { fetchCategories, getLocalized, type Article, type Category } from "@/lib/supabase";
 import { articleCoverUrl, countLabel, formatArticleDate, joinMeta } from "@/lib/article-utils";
 import { placeOf } from "@/lib/story-facts";
-import { storageImage } from "@/lib/image-url";
+import { storageCrop } from "@/lib/image-url";
 import { FORMATS, kindName, kindOf, type AtlasKind } from "@/lib/atlas/model";
 import { isAbortError } from "@/lib/utils";
 import {
   deleteArticleWithMedia, fetchAllViewCounts, fetchDeskArticles, setArticlesPublished, statusOf, type StoryStatus,
 } from "@/lib/desk";
-import { editorPath } from "@/components/organisms/DeskOverview";
+import { DeskEmpty, DeskFailed, DeskLoading } from "./DeskLines";
+import { editorPath } from "./DeskOverview";
 import type { DeskConfirm } from "./types";
 
 type Lang = "en" | "ro";
@@ -146,8 +147,8 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
     },
   });
 
-  if (failed) return <p role="alert" className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--danger)" }}>{en ? "The stories could not be loaded." : "Poveștile nu au putut fi încărcate."}<button type="button" className="underline" style={{ marginLeft: 10, color: "var(--gold)", fontStyle: "normal", fontFamily: "var(--ui)", fontSize: 15, minHeight: 36 }} onClick={() => { setFailed(false); void load(); }}>{en ? "Try again" : "Încearcă din nou"}</button></p>;
-  if (!rows) return <p className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--text-dim)" }}>{en ? "Gathering the stories…" : "Adunăm poveștile…"}</p>;
+  if (failed) return <DeskFailed language={language} onRetry={() => { setFailed(false); void load(); }}>{en ? "The stories could not be loaded." : "Poveștile nu au putut fi încărcate."}</DeskFailed>;
+  if (!rows) return <DeskLoading>{en ? "Gathering the stories…" : "Adunăm poveștile…"}</DeskLoading>;
 
   const ids = [...selected];
   const n = new Intl.NumberFormat(en ? "en-GB" : "ro-RO");
@@ -168,7 +169,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
     };
   };
   const thumb = (cover: string | null | undefined) => (
-    <span className="rs-desk-thumb">{cover && <img src={storageImage(cover, "thumb")} alt="" loading="lazy" className="rs-desk-thumb-img" />}</span>
+    <span className="rs-desk-thumb">{cover && <img src={storageCrop(cover, 100, "thumb")} alt="" loading="lazy" className="rs-desk-thumb-img" />}</span>
   );
   const actions = (r: Article, title: string, st: StoryStatus) => (
     <div className="flex justify-end gap-1.5">
@@ -188,7 +189,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
   );
   const selectAll = (on: boolean) => setSelected(on ? new Set(open.map((r) => r.id)) : new Set());
   const none = (
-    <p className="m-0 text-center font-display italic" style={{ padding: 36, fontSize: 20, color: "var(--text-dim)" }}>{en ? "No stories match." : "Nicio poveste nu se potrivește."}</p>
+    <DeskEmpty>{rows.length === 0 ? (en ? "No stories yet." : "Încă nu există povești.") : (en ? "No stories match." : "Nicio poveste nu se potrivește.")}</DeskEmpty>
   );
 
   return (

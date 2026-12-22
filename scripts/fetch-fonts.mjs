@@ -15,8 +15,8 @@
  *
  * Only the Latin and Latin Extended subsets are kept: Romanian's ă, ș and ț
  * live in Latin Extended; the Cyrillic, Greek and Vietnamese subsets were
- * never used. The files are variable fonts, so one file per family, style
- * and subset covers every weight.
+ * never used. Cormorant and Manrope are variable fonts, so one file per
+ * family, style and subset covers every weight.
  *
  * File names carry Google's version (v21, v23…), which is what lets
  * vercel.json serve them as immutable for a year: a new version is a new
@@ -31,11 +31,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = path.join(ROOT, "public", "fonts");
 const CSS_OUT = path.join(ROOT, "src", "styles", "fonts.css");
 
-// The same families and weights the site has always requested.
+// Newsreader sets the running text, at 12 to 20 px and only ever in its
+// regular weight, so it is asked for as that one weight. With four weights and
+// the optical-size axis it was 129 KB, and 85 KB more for Romanian letters,
+// the largest download on every page; this way it is 22 KB and 14 KB and looks
+// the same at those sizes. Bold text belongs to Manrope: ask for another
+// weight here before setting any in Newsreader.
 const FAMILIES = [
   "family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700",
-  "family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,300;1,6..72,400;1,6..72,500",
-  "family=Manrope:wght@300;400;500;600;700",
+  "family=Newsreader:ital,wght@0,400;1,400",
+  "family=Manrope:wght@400;500;600;700",
 ];
 const SUBSETS = ["latin", "latin-ext"];
 const LICENSES = {
@@ -80,10 +85,13 @@ await fs.mkdir(OUT_DIR, { recursive: true });
 const rules = [];
 for (const face of [...faces.values()].sort((a, b) => `${a.family}${a.style}${a.subset}`.localeCompare(`${b.family}${b.style}${b.subset}`))) {
   const version = /\/s\/[^/]+\/(v\d+)\//.exec(face.url)?.[1] ?? "v0";
-  const file = `${slug(face.family)}-${face.style}-${face.subset}-${version}.woff2`;
-  await fs.writeFile(path.join(OUT_DIR, file), await get(face.url, "buffer"));
   const lo = Math.min(...face.weights);
   const hi = Math.max(...face.weights);
+  // A single weight is part of the name: it is a different file from the
+  // variable one, and a name must never be reused for other bytes (see above).
+  const weight = lo === hi ? `-${lo}` : "";
+  const file = `${slug(face.family)}-${face.style}${weight}-${face.subset}-${version}.woff2`;
+  await fs.writeFile(path.join(OUT_DIR, file), await get(face.url, "buffer"));
   rules.push(`/* ${face.family} ${face.style}, ${face.subset} */
 @font-face {
   font-family: '${face.family}';

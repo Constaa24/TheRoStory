@@ -12,7 +12,7 @@ The RoStory was born from a desire to correct misconceptions and limited percept
 - **Build Tool:** Vite 7
 - **Routing:** React Router DOM v7
 - **Styling:** Tailwind CSS + shadcn/ui (Radix UI primitives)
-- **Animation:** Framer Motion
+- **Animation:** plain CSS, off for readers who ask for reduced motion
 - **Backend:** Supabase (PostgreSQL, Auth, Storage)
 - **Email:** Resend
 - **Maps:** a custom SVG map of Romania's 42 counties, drawn from geometry precomputed at build time (d3-geo + TopoJSON in `scripts/generate-atlas-geo.mjs`; only the paths ship)

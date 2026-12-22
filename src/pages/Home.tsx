@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Category, Article, ArchiveEntry, getLocalized, fetchCategories, fetchArticlesPage, fetchRandomArticle, fetchArchiveIndex, supabase } from "@/lib/supabase";
+import { Category, Article, ArchiveEntry, getLocalized, fetchCategories, fetchArticlesPage, fetchRandomArticle, fetchArchiveIndex } from "@/lib/supabase";
 import { useLanguage, glueHyphens } from "@/hooks/use-language";
 import { useFavorites } from "@/hooks/use-favorites";
 import { ArrowRight, Pause, Play } from "lucide-react";
@@ -9,9 +9,10 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHead } from "@/components/layout/PageHead";
 import { StoryCard } from "@/components/ui/story-card";
 import { LoadError } from "@/components/ui/load-error";
+import { NewsletterForm } from "@/components/organisms/NewsletterForm";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { localizedPath } from "@/lib/locale";
-import { storageImage, storageSrcSet } from "@/lib/image-url";
+import { storageCrop, storageCropSet } from "@/lib/image-url";
 import { toneFor, articleExcerpt, articleCoverUrl } from "@/lib/article-utils";
 import { countyName, kindWord, placeAndTime } from "@/lib/story-facts";
 import { Knot, Motif, Thread } from "@/components/story/Ornaments";
@@ -28,96 +29,6 @@ const TICKER_SIZE = 12;
 // Hoisted so StoryCard's React.memo can actually skip re-renders — an inline
 // `{{ from: '/' }}` literal would be a new object identity every render.
 const HOME_LINK_STATE = { from: '/' };
-
-const NewsletterForm: React.FC<{ language: 'en' | 'ro' }> = ({ language }) => {
-  const [email, setEmail] = useState("");
-  const [website, setWebsite] = useState(""); // honeypot — humans never see it
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [sent, setSent] = useState(false);
-  const en = language === 'en';
-
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = email.trim();
-    if (!trimmed || isSubmitting) return;
-    setIsSubmitting(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('newsletter-subscribe', {
-        body: { email: trimmed, website, language },
-      });
-      if (error || !data?.ok) throw error ?? new Error('Subscribe failed');
-      setEmail("");
-      // The form gives way to the next step (below), so there is nothing
-      // left to send twice.
-      setSent(true);
-    } catch (err) {
-      if (!isAbortError(err)) console.error('Newsletter subscribe failed:', err);
-      // Say what the reader can do about it: the function answers 400 for an
-      // address it won't take and 429 for too many tries from one place.
-      const status = (err as { context?: { status?: number } } | null)?.context?.status;
-      toast.error(
-        status === 400
-          ? (en ? 'That email address doesn’t look right. Check it and try again.' : 'Adresa de email nu pare corectă. Verific-o și încearcă din nou.')
-          : status === 429
-            ? (en ? 'Too many tries for now. Please wait a few minutes.' : 'Prea multe încercări deocamdată. Așteaptă câteva minute.')
-            : (en ? 'Could not subscribe right now. Please try again later.' : 'Abonarea nu a funcționat. Încearcă din nou mai târziu.')
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // The form gives way to the next step, said where the reader is looking.
-  if (sent) {
-    return (
-      <p role="status" className="m-0 font-display italic" style={{ fontSize: 26, lineHeight: 1.3, color: 'var(--parchment)' }}>
-        {en ? 'Almost there — check your inbox to confirm.' : 'Aproape gata — verifică-ți inboxul pentru confirmare.'}
-      </p>
-    );
-  }
-
-  return (
-    <form className="flex flex-col gap-2.5" onSubmit={onSubmit}>
-      <div className="sr-only" aria-hidden="true">
-        <label htmlFor="nl-website">Website</label>
-        <input
-          id="nl-website"
-          tabIndex={-1}
-          autoComplete="off"
-          value={website}
-          onChange={(e) => setWebsite(e.target.value)}
-        />
-      </div>
-      <label htmlFor="nl-email" style={{ fontFamily: 'var(--ui)', fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }}>
-        {en ? 'Your email address' : 'Adresa ta de email'}
-      </label>
-      <div className="flex flex-wrap gap-2.5">
-        <input
-          id="nl-email"
-          type="email"
-          required
-          maxLength={254}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder={en ? 'you@example.com' : 'tu@exemplu.ro'}
-          className="sb-input"
-          style={{ flex: '1 1 240px', width: 'auto', minHeight: 50, background: 'var(--ink-2)' }}
-        />
-        <button type="submit" className="rs-btn" disabled={isSubmitting} style={{ minHeight: 50 }}>
-          {isSubmitting
-            ? (en ? 'Sending…' : 'Se trimite…')
-            : (en ? 'Send me the letters' : 'Trimite-mi scrisorile')}
-        </button>
-      </div>
-      <p className="m-0" style={{ fontFamily: 'var(--ui)', fontSize: 12.5, fontWeight: 500, lineHeight: 1.5, color: 'var(--text-mute)' }}>
-        {en
-          ? 'We’ll send a link to confirm first. Leave any time. For readers aged 16 and over. '
-          : 'Îți trimitem întâi un link de confirmare. Pleci oricând. Pentru cititori de la 16 ani. '}
-        <Link to="/privacy" className="rs-underline">{en ? 'Privacy' : 'Confidențialitate'}</Link>.
-      </p>
-    </form>
-  );
-};
 
 /**
  * The front page, reading-first (the redesign's HomeReading): the title,
@@ -396,8 +307,8 @@ const Home: React.FC = () => {
                     <div className="relative overflow-hidden" style={{ aspectRatio: '5 / 4', borderRadius: '50% 50% 14px 14px / 18% 18% 14px 14px', background: 'var(--paper)' }}>
                       {leadCover ? (
                         <img
-                          src={storageImage(leadCover, 'feature')}
-                          srcSet={storageSrcSet(leadCover, ['card', 'feature'])}
+                          src={storageCrop(leadCover, 1200, 'lead')}
+                          srcSet={storageCropSet(leadCover, [800, 1200, 1600], 'lead')}
                           sizes="(min-width: 1000px) 55vw, 94vw"
                           alt=""
                           fetchPriority="high"
@@ -548,7 +459,7 @@ const Home: React.FC = () => {
         </section>
 
         {/* III. THE ARCHIVE */}
-        <section id="explore" className="rs-band" style={{ scrollMarginTop: 72 }}>
+        <section id="explore" className="rs-band">
           <div className="ed-container" style={{ paddingBlock: 'clamp(56px, 7vw, 96px)' }}>
             <div className="flex flex-wrap items-end justify-between gap-5 mb-9">
               <div>

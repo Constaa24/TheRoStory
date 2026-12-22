@@ -11,7 +11,10 @@
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#c9a96e" />
+    <!-- The colour of the phone browser's own bars: the page's, so they read
+         as one. theme-init.js, and the theme switch after it, turn it to the
+         light paper with the light theme. -->
+    <meta name="theme-color" content="#0d0b08" />
     <!-- The saved theme, applied before first paint (see public/theme-init.js). -->
     <script src="/theme-init.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -27,7 +30,7 @@
     -->
     <link rel="preload" href="/fonts/cormorant-garamond-normal-latin-v21.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/manrope-normal-latin-v23.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/newsreader-normal-latin-v26.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/newsreader-normal-400-latin-v26.woff2" as="font" type="font/woff2" crossorigin />
     <!--
       Every page's stories, and every cover image, come from Supabase, and
       the browser would only open that connection once the app had loaded

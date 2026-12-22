@@ -8,7 +8,7 @@ import { Heart, Link2, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { StoryCard } from "@/components/ui/story-card";
-import { storageImage, storageSrcSet } from "@/lib/image-url";
+import { storageCrop, storageCropSet } from "@/lib/image-url";
 import { articleCoverUrl, formatArticleDate, countLabel, joinMeta } from "@/lib/article-utils";
 import { formatClock } from "@/lib/subtitles";
 import { kindWord, parseStoryChapters, placeOf, readPhrase, splitTitle, toRoman, whenOf } from "@/lib/story-facts";
@@ -108,7 +108,6 @@ const viewsPhrase = (views: number | undefined, language: Lang) =>
   views !== undefined && views > 0 ? countLabel(views, "view", language) : null;
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-
 
 const TEXT_SIZE_ORDER: TextSize[] = ["sm", "md", "lg"];
 const textSizeName = (s: TextSize, en: boolean) =>
@@ -406,8 +405,8 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
             <figure className="m-0" style={{ padding: 10, border: "1px solid var(--line)", borderRadius: "50% 50% 24px 24px / 26% 26% 24px 24px" }}>
               <div className="relative overflow-hidden" style={{ aspectRatio: "4 / 4.6", borderRadius: "50% 50% 14px 14px / 30% 30% 14px 14px", background: "var(--paper)" }}>
                 <img
-                  src={storageImage(coverSrc, "feature")}
-                  srcSet={storageSrcSet(coverSrc, ["card", "feature"])}
+                  src={storageCrop(coverSrc, 1200, "cover")}
+                  srcSet={storageCropSet(coverSrc, [600, 800, 1200], "cover")}
                   sizes="(min-width: 1000px) 45vw, 94vw"
                   alt={title}
                   fetchPriority="high"
@@ -459,10 +458,15 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
           <NoteCard article={article} language={language} label={kind === "poem" ? (en ? "About the poem" : "Despre poem") : undefined} />
           <div className="rs-margin-card is-dashed">
             <p className="rs-eyebrow" style={{ marginBottom: 8 }}>{en ? "How this was made" : "Cum a fost făcută"}</p>
+            {/* A poem was not researched or written here. */}
             <p className="m-0" style={{ fontSize: 15, lineHeight: 1.6, color: "var(--text-dim)" }}>
-              {en
-                ? "Researched and written by hand from archives and field notes. The pictures and films are made with AI tools and marked as illustrations."
-                : "Documentată și scrisă de mână, din arhive și note de teren. Imaginile și filmele sunt realizate cu instrumente AI și marcate ca ilustrații."}
+              {kind === "poem"
+                ? (en
+                  ? "The poem belongs to its author. The pictures on this site are made with AI tools and marked as illustrations."
+                  : "Poezia îi aparține autorului ei. Imaginile de pe acest site sunt realizate cu instrumente AI și marcate ca ilustrații.")
+                : (en
+                  ? "Researched and written by hand from archives and field notes. The pictures and films are made with AI tools and marked as illustrations."
+                  : "Documentată și scrisă de mână, din arhive și note de teren. Imaginile și filmele sunt realizate cu instrumente AI și marcate ca ilustrații.")}
             </p>
             <Link to="/terms#pictures" className="rs-underline inline-flex items-center min-h-[28px] mt-1.5" style={{ fontFamily: "var(--ui)", fontSize: 13, fontWeight: 700 }}>
               {en ? "About the pictures" : "Despre imagini"}
@@ -485,7 +489,7 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
               </Link>
             )}
           </div>
-          <div className="grid gap-x-9 gap-y-12 grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))]">
+          <div className="rs-related">
             {related.map((r) => (
               <StoryCard
                 key={r.id}

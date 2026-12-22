@@ -20,7 +20,7 @@ export type StoryKind = "text" | "video" | "carousel";
 const DRAFT_PREFIX = "rostory_story_draft:";
 export const DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-export type StoredDraft<F> = {
+type StoredDraft<F> = {
   v: 1;
   /** When the copy was last written. */
   savedAt: string;
@@ -41,7 +41,7 @@ export const draftKey = (userId: string, kind: StoryKind, storyId: string | null
  */
 const NEW_SLOTS = ["new", "new-2", "new-3", "new-4", "new-5", "new-6", "new-7", "new-8"];
 
-export const isNewSlot = (id: string): boolean => NEW_SLOTS.includes(id);
+const isNewSlot = (id: string): boolean => NEW_SLOTS.includes(id);
 
 /** False in a browser without locks: every new story shares "new" there. */
 export const hasNewSlots = (): boolean => typeof navigator !== "undefined" && !!navigator.locks;

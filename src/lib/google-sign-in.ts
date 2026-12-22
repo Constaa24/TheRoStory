@@ -29,7 +29,7 @@ const OWN_ORIGIN = "https://therostory.com";
 /** Public by design: it is in the address of every Google sign-in page. */
 const GOOGLE_CLIENT_ID = "147187915412-6icj6ibci3svj9ptcjfk61dvbtuligd9.apps.googleusercontent.com";
 
-export type GoogleAnswer =
+type GoogleAnswer =
   | { ok: true; token: string; nonce: string }
   /** `denied`: the reader pressed Cancel. `unexpected`: not the answer to a question this tab asked. */
   | { ok: false; reason: "denied" | "unexpected" };

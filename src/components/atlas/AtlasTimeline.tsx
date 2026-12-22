@@ -36,15 +36,17 @@ const PlayIcon: React.FC<{ playing: boolean }> = ({ playing }) => (
 );
 
 /** Room for the era names along the top of the strip. */
-const LABEL_H = 26;
+const LABEL_H = 30;
 /** Space under the lowest row of dots. */
 const BASE = 8;
 /** One row of dots. */
 const ROW = 13;
 /** A dot's size (CSS draws it; the layout needs to know it). */
 const DOT = 10;
+/** How far from a dot a tap still counts as a tap on it: a dot is 10 px, a fingertip is not. */
+const REACH = 22;
 /** Roughly how wide an era name prints, in px, at the label's size. */
-const labelWidth = (text: string) => text.length * 7.4 + 14;
+const labelWidth = (text: string) => text.length * 8 + 14;
 
 /**
  * The Atlas's timeline, laid out to be read at a glance:
@@ -152,6 +154,21 @@ const AtlasTimeline: React.FC<Props> = ({
   const xa = xOf(scale, a);
   const xb = xOf(scale, b);
 
+  // A click that lands beside the dots picks the nearest one within REACH.
+  const pickNear = (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as Element).closest('.at-tl-era, .at-tl-mark')) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    let best: AtlasStory | null = null;
+    let bestD = REACH;
+    for (const s of dated) {
+      const x = r.left + (xOf(scale, s.y0!) / 100) * r.width;
+      const y = r.bottom - rowBottom(rows.get(s.id) ?? 0) - DOT / 2;
+      const d = Math.hypot(x - e.clientX, y - e.clientY);
+      if (d < bestD) { bestD = d; best = s; }
+    }
+    if (best) onSelect(best.id);
+  };
+
   return (
     <section className="at-tl" aria-labelledby="at-tl-title">
       <div className="at-tl-head">
@@ -169,7 +186,7 @@ const AtlasTimeline: React.FC<Props> = ({
 
       {dated.length > 0 ? (
         <div className="at-tl-track" ref={trackRef}>
-          <div className="at-tl-strip" style={{ height: stripH }}>
+          <div className="at-tl-strip" style={{ height: stripH }} onClick={pickNear}>
             {/* The eras, as bands across the strip. */}
             {scale.eras.map((e, i) => {
               const left = xOf(scale, e.from);

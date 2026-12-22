@@ -14,7 +14,6 @@ const json = (body: unknown, corsHeaders: Record<string, string>) =>
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-
 // Per-IP rate limiter (shared implementation in _shared/rate-limit.ts).
 // Tokens are unguessable UUIDs, so this is mainly to blunt brute-force/flood
 // attempts; legitimate users click the link once. 20/min is far above any

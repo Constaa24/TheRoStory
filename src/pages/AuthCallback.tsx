@@ -7,11 +7,8 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHead } from "@/components/layout/PageHead";
-import { motion } from "framer-motion";
-import { ReducedMotionConfig } from "@/components/ui/reduced-motion-config";
 
 const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   "signup",
@@ -69,6 +66,26 @@ const authErrorMessage = (code: string | null, language: "en" | "ro"): string =>
   }
 };
 
+type Flow = "sign-in" | "verification" | "recovery";
+
+/** What the page says while it works and once it is done: a title and the line under it. */
+const WORDS: Record<"en" | "ro", Record<Flow, { loading: string; success: [title: string, line: string]; error: string }>> = {
+  en: {
+    "sign-in": { loading: "Signing you in…", success: ["Signed in", "Taking you back to where you were."], error: "Sign-in failed" },
+    verification: { loading: "Checking your email…", success: ["Email confirmed", "Thank you. Your account is ready."], error: "That didn't work" },
+    recovery: { loading: "Checking your link…", success: ["Link confirmed", "Now choose a new password."], error: "That didn't work" },
+  },
+  ro: {
+    "sign-in": { loading: "Te autentificăm…", success: ["Autentificat", "Te ducem înapoi unde erai."], error: "Autentificarea nu a reușit" },
+    verification: { loading: "Îți verificăm emailul…", success: ["Email confirmat", "Mulțumim. Contul tău este gata."], error: "Nu a mers" },
+    recovery: { loading: "Verificăm linkul…", success: ["Link confirmat", "Alege acum o parolă nouă."], error: "Nu a mers" },
+  },
+};
+
+/** How long a finished step stays on screen: a word needs less than a sentence. */
+const A_GLANCE = 900;
+const A_MOMENT = 1800;
+
 const AuthCallback: React.FC = () => {
   const navigate = useNavigate();
   const { language } = useLanguage();
@@ -118,9 +135,8 @@ const AuthCallback: React.FC = () => {
     const scheduleRedirect = (path: string, delayMs: number) => {
       if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
       redirectTimerRef.current = setTimeout(() => {
-        if (mountedRef.current) {
-          navigate(path);
-        }
+        // In place of this page: Back must not land on a sign-in already used.
+        if (mountedRef.current) navigate(path, { replace: true });
       }, delayMs);
     };
 
@@ -175,7 +191,7 @@ const AuthCallback: React.FC = () => {
           }
           void exitRecoveryMode();
           setStatus("success");
-          scheduleRedirect(takeReturnPath() ?? "/", 2000);
+          scheduleRedirect(takeReturnPath() ?? "/", A_GLANCE);
           return;
         }
 
@@ -228,7 +244,7 @@ const AuthCallback: React.FC = () => {
             if (existingSession) {
               void exitRecoveryMode();
               setStatus("success");
-              scheduleRedirect(takeReturnPath() ?? "/", 2000);
+              scheduleRedirect(takeReturnPath() ?? "/", isVerificationFlow ? A_MOMENT : A_GLANCE);
               return;
             }
             // Opened in another browser than the one that asked (a link sent
@@ -238,7 +254,7 @@ const AuthCallback: React.FC = () => {
             if ((error as { name?: string }).name === "AuthPKCECodeVerifierMissingError") {
               if (isVerificationFlow) {
                 setStatus("success");
-                scheduleRedirect("/auth", 2500);
+                scheduleRedirect("/auth", A_MOMENT);
                 return;
               }
               setStatus("error");
@@ -258,13 +274,13 @@ const AuthCallback: React.FC = () => {
             enterRecoveryMode();
             setIsPasswordRecovery(true);
             setStatus("success");
-            scheduleRedirect("/reset-password?mode=reset", 1500);
+            scheduleRedirect("/reset-password?mode=reset", A_GLANCE);
             return;
           }
 
           void exitRecoveryMode();
           setStatus("success");
-          scheduleRedirect(takeReturnPath() ?? "/", 2000);
+          scheduleRedirect(takeReturnPath() ?? "/", isVerificationFlow ? A_MOMENT : A_GLANCE);
           return;
         }
 
@@ -304,10 +320,10 @@ const AuthCallback: React.FC = () => {
           if (isRecoveryFlow) {
             enterRecoveryMode();
             setIsPasswordRecovery(true);
-            scheduleRedirect("/reset-password?mode=reset", 1500);
+            scheduleRedirect("/reset-password?mode=reset", A_GLANCE);
           } else {
             void exitRecoveryMode();
-            scheduleRedirect(takeReturnPath() ?? "/", 2000);
+            scheduleRedirect(takeReturnPath() ?? "/", isVerificationFlow ? A_MOMENT : A_GLANCE);
           }
           return;
         }
@@ -334,7 +350,7 @@ const AuthCallback: React.FC = () => {
             enterRecoveryMode();
             setIsPasswordRecovery(true);
             setStatus("success");
-            scheduleRedirect("/reset-password?mode=reset", 1500);
+            scheduleRedirect("/reset-password?mode=reset", A_GLANCE);
             return;
           }
         } else if (isVerificationFlow) {
@@ -347,7 +363,7 @@ const AuthCallback: React.FC = () => {
 
           void exitRecoveryMode();
           setStatus("success");
-          scheduleRedirect(session ? (takeReturnPath() ?? "/") : "/auth", 2000);
+          scheduleRedirect(session ? (takeReturnPath() ?? "/") : "/auth", A_MOMENT);
           return;
         }
 
@@ -359,7 +375,7 @@ const AuthCallback: React.FC = () => {
         if (fallbackSession) {
           void exitRecoveryMode();
           setStatus("success");
-          scheduleRedirect(takeReturnPath() ?? "/", 2000);
+          scheduleRedirect(takeReturnPath() ?? "/", isVerificationFlow ? A_MOMENT : A_GLANCE);
           return;
         }
 
@@ -389,93 +405,44 @@ const AuthCallback: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
+  const en = language === "en";
+  const flow: Flow = isPasswordRecovery ? "recovery" : isEmailVerificationFlow ? "verification" : "sign-in";
+  const words = WORDS[language][flow];
+  const title = status === "loading" ? words.loading : status === "success" ? words.success[0] : words.error;
+  const line = status === "loading" ? (en ? "One moment." : "O clipă.") : status === "success" ? words.success[1] : errorMessage;
+
   return (
     <div className="ed-container rs-in flex justify-center items-center" style={{ minHeight: '70vh', paddingTop: 'clamp(56px, 8vw, 120px)', paddingBottom: 48 }}>
       <PageHead
-        title={language === "en" ? "Signing in" : "Autentificare"}
-        description={language === "en"
-          ? "Completing your RoStory sign-in."
-          : "Se finalizează autentificarea RoStory."}
+        title={en ? "Signing in" : "Autentificare"}
+        description={en ? "Completing your RoStory sign-in." : "Se finalizează autentificarea RoStory."}
         language={language}
       >
         <meta name="robots" content="noindex, nofollow" />
       </PageHead>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full"
-        style={{ maxWidth: 560 }}
-      >
-        {/* The same dashed-edged letter as the newsletter confirmation. */}
-        <Card className="text-center shadow-none" style={{ padding: 'clamp(28px, 5vw, 56px)', borderRadius: 28, border: '1.5px dashed var(--gold-deep)', background: 'var(--paper)' }}>
-          <CardHeader className="p-0 gap-3">
-            <div className="flex justify-center mb-2">
-              {status === "loading" && <Loader2 className="h-9 w-9 animate-spin" style={{ color: 'var(--gold)' }} aria-hidden="true" />}
-              {status === "success" && <CheckCircle2 className="h-10 w-10" style={{ color: 'var(--gold)' }} aria-hidden="true" />}
-              {status === "error" && <AlertCircle className="h-10 w-10" style={{ color: 'var(--danger)' }} aria-hidden="true" />}
-            </div>
-            <CardTitle className="rs-display" style={{ fontSize: 'clamp(34px, 4.6vw, 52px)', lineHeight: 1.02 }}>
-              {status === "loading" && (isPasswordRecovery
-                ? (language === "en" ? "Authenticating..." : "Se autentifică...")
-                : (isEmailVerificationFlow
-                  ? (language === "en" ? "Verifying..." : "Se verifică...")
-                  : (language === "en" ? "Signing In..." : "Se autentifică...")))}
-              {status === "success" && !isPasswordRecovery && isEmailVerificationFlow && (language === "en" ? "Email Verified!" : "Email Verificat!")}
-              {status === "success" && !isPasswordRecovery && !isEmailVerificationFlow && (language === "en" ? "Signed In" : "Autentificat")}
-              {status === "success" && isPasswordRecovery && (language === "en" ? "Authenticated" : "Autentificat")}
-              {status === "error" && (isPasswordRecovery || isEmailVerificationFlow
-                ? (language === "en" ? "Verification Failed" : "Verificare Eșuată")
-                : (language === "en" ? "Authentication Failed" : "Autentificare Eșuată"))}
-            </CardTitle>
-            <CardDescription className="m-0" style={{ fontSize: 18, lineHeight: 1.6, color: 'var(--text-dim)' }}>
-              {status === "loading" && (isPasswordRecovery
-                ? (language === "en"
-                  ? "Please wait while we prepare password reset..."
-                  : "Te rugăm să aștepți pregătirea resetării parolei...")
-                : (isEmailVerificationFlow
-                  ? (language === "en"
-                    ? "Please wait while we verify your email..."
-                    : "Te rugăm să aștepți verificarea emailului...")
-                  : (language === "en"
-                    ? "Please wait while we complete sign-in..."
-                    : "Te rugăm să aștepți finalizarea autentificării...")))}
-              {status === "success" && !isPasswordRecovery && isEmailVerificationFlow && (language === "en" ? "Your email has been confirmed. Redirecting..." : "Emailul tău a fost confirmat. Redirecționare...")}
-              {status === "success" && !isPasswordRecovery && !isEmailVerificationFlow && (language === "en" ? "Authentication successful. Redirecting..." : "Autentificare reușită. Redirecționare...")}
-              {status === "success" && isPasswordRecovery && (language === "en" ? "Redirecting to set new password..." : "Redirecționare pentru parola nouă...")}
-              {status === "error" && errorMessage}
-            </CardDescription>
-          </CardHeader>
-          {status === "error" && (
-            <CardContent className="p-0 mt-7 flex flex-wrap justify-center gap-3">
-              <Button
-                size="lg"
-                onClick={() => navigate(isEmailVerificationFlow ? "/auth?mode=signup" : "/auth")}
-              >
-                {isEmailVerificationFlow
-                  ? (language === "en" ? "Back to Sign Up" : "Înapoi la Înregistrare")
-                  : (language === "en" ? "Back to Login" : "Înapoi la Autentificare")}
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => navigate("/")}
-              >
-                {language === "en" ? "Go to homepage" : "Mergi la Acasă"}
-              </Button>
-            </CardContent>
-          )}
-        </Card>
-      </motion.div>
+      {/* The same dashed-edged letter as the newsletter confirmation. */}
+      <div className="w-full text-center" style={{ maxWidth: 560, padding: 'clamp(28px, 5vw, 56px)', borderRadius: 28, border: '1.5px dashed var(--gold-deep)', background: 'var(--paper)' }}>
+        {/* Read out as it changes: nothing here takes the keyboard's focus. */}
+        <div aria-live="polite" className="grid grid-cols-1 gap-3 justify-items-center">
+          {status === "loading" && <Loader2 className="h-9 w-9 mb-2 animate-spin" style={{ color: 'var(--gold)' }} aria-hidden="true" />}
+          {status === "success" && <CheckCircle2 className="h-10 w-10 mb-2" style={{ color: 'var(--gold)' }} aria-hidden="true" />}
+          {status === "error" && <AlertCircle className="h-10 w-10 mb-2" style={{ color: 'var(--danger)' }} aria-hidden="true" />}
+          <h1 className="rs-display" style={{ fontSize: 'clamp(34px, 4.6vw, 52px)', lineHeight: 1.02 }}>{title}</h1>
+          <p className="m-0" style={{ fontSize: 18, lineHeight: 1.6, color: 'var(--text-dim)' }}>{line}</p>
+        </div>
+        {status === "error" && (
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Button size="lg" onClick={() => navigate(flow === "verification" ? "/auth?mode=signup" : "/auth", { replace: true })}>
+              {flow === "verification" ? (en ? "Back to sign up" : "Înapoi la înregistrare") : (en ? "Back to sign in" : "Înapoi la autentificare")}
+            </Button>
+            <Button variant="outline" size="lg" onClick={() => navigate("/", { replace: true })}>
+              {en ? "Go to the home page" : "Mergi la pagina principală"}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
 
-// See components/ui/reduced-motion-config.tsx — keeps framer-motion in this
-// lazy chunk rather than the app entry point.
-const AuthCallbackPage: React.FC = () => (
-  <ReducedMotionConfig>
-    <AuthCallback />
-  </ReducedMotionConfig>
-);
-
-export default AuthCallbackPage;
+export default AuthCallback;

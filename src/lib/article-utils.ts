@@ -51,7 +51,8 @@ const COUNT_NOUNS = {
   reader: { en: ['reader', 'readers'], ro: ['cititor', 'cititori'] },
   subscriber: { en: ['confirmed subscriber', 'confirmed subscribers'], ro: ['abonat confirmat', 'abonați confirmați'] },
   section: { en: ['short section', 'short sections'], ro: ['secțiune scurtă', 'secțiuni scurte'] },
-  unusedFile: { en: ['unreferenced file', 'unreferenced files'], ro: ['fișier nefolosit', 'fișiere nefolosite'] },
+  file: { en: ['file', 'files'], ro: ['fișier', 'fișiere'] },
+  unusedFile: { en: ['unused file', 'unused files'], ro: ['fișier nefolosit', 'fișiere nefolosite'] },
   subtitleLine: { en: ['line', 'lines'], ro: ['replică', 'replici'] },
   image: { en: ['image', 'images'], ro: ['imagine', 'imagini'] },
   character: { en: ['character', 'characters'], ro: ['caracter', 'caractere'] },
@@ -115,7 +116,7 @@ export const formatArticleDate = (
 };
 
 export const TONES = ["warm", "forest", "sky", "oxblood", "bone"] as const;
-export type Tone = typeof TONES[number];
+type Tone = typeof TONES[number];
 
 export const toneFor = (id: string): Tone => {
   let h = 0;

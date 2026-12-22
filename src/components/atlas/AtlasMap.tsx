@@ -185,12 +185,19 @@ const AtlasMap: React.FC<Props> = ({
   useEffect(() => () => { if (flight.current) cancelAnimationFrame(flight.current); }, []);
 
   // ---------------------------------------------------------------- camera
+  // The reader's hand wins: a drag, a pinch, the wheel, a key or a zoom
+  // button ends a flight still under way instead of fighting it.
+  const land = useCallback(() => {
+    if (flight.current) cancelAnimationFrame(flight.current);
+    flight.current = null;
+  }, []);
+
   const flyTo = useCallback((cx: number, cy: number, nk: number) => {
     // Centred with the zoom it will actually use: centring with the zoom it
     // was asked for put a capped flight off-centre.
     const k = clamp(nk, 1, MAX_K);
     const end = clampView({ k, tx: W / 2 - cx * k, ty: H / 2 - cy * k });
-    if (flight.current) cancelAnimationFrame(flight.current);
+    land();
     if (live.current.reduceMotion) { setView(end); return; }
     const start = viewRef.current;
     const c0 = [(W / 2 - start.tx) / start.k, (H / 2 - start.ty) / start.k];
@@ -208,7 +215,7 @@ const AtlasMap: React.FC<Props> = ({
       flight.current = t < 1 ? requestAnimationFrame(step) : null;
     };
     flight.current = requestAnimationFrame(step);
-  }, [setView]);
+  }, [setView, land]);
 
   const fitPoints = useCallback((pts: [number, number][], maxK = MAX_K, padPx = 70) => {
     if (!pts.length) return;
@@ -229,10 +236,11 @@ const AtlasMap: React.FC<Props> = ({
   const focusZoom = useCallback(() => clamp(Math.max(viewRef.current.k, FOCUS_K), 1, MAX_K), []);
 
   const zoomAt = useCallback((px: number, py: number, f: number) => {
+    land();
     const v = viewRef.current;
     const k = clamp(v.k * f, 1, MAX_K);
     setView(clampView({ k, tx: px - ((px - v.tx) * k) / v.k, ty: py - ((py - v.ty) * k) / v.k }));
-  }, [setView]);
+  }, [setView, land]);
 
   useImperativeHandle(ref, () => ({
     flyTo,
@@ -337,6 +345,7 @@ const AtlasMap: React.FC<Props> = ({
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (isControl(e.target)) return;
+    land();
     const g = gesture.current;
     g.downTarget = e.target as Element;
     g.pointers.set(e.pointerId, toPlate(e));
@@ -376,7 +385,14 @@ const AtlasMap: React.FC<Props> = ({
     if (!g.pointers.has(e.pointerId)) return;
     g.pointers.delete(e.pointerId);
     if (g.pointers.size < 2) g.pinch = null;
-    if (g.pointers.size > 0) return;
+    if (g.pointers.size > 0) {
+      // One finger of a pinch lifted: the other carries on as a drag from
+      // where it is, and `moved` stays set, so lifting it isn't a tap.
+      const [rest] = g.pointers.values();
+      const v = viewRef.current;
+      if (g.pointers.size === 1) g.drag = { start: rest, tx: v.tx, ty: v.ty };
+      return;
+    }
     setDragging(false);
     if (!g.moved && e.type === 'pointerup' && g.downTarget) {
       if (spider) setSpider(null);
@@ -418,6 +434,7 @@ const AtlasMap: React.FC<Props> = ({
     if (e.target !== frameRef.current) return;
     const step = 70 * us;
     const v = viewRef.current;
+    if (e.key.startsWith('Arrow')) land();
     switch (e.key) {
       case '+': case '=': zoomAt(W / 2, H / 2, 1.6); break;
       case '-': case '_': zoomAt(W / 2, H / 2, 1 / 1.6); break;

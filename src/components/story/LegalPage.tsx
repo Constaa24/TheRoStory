@@ -11,7 +11,11 @@ import { Knot, Rosette } from "@/components/story/Ornaments";
  * footer's "Cookies" link goes to /privacy#cookies). Others are numbered by
  * position, which shifts whenever a section is added.
  */
-export type LegalSection = { heading: string; body: string; id?: string };
+type LegalSection = { heading: string; body: string | LegalBlock[]; id?: string };
+/** A paragraph, or a list of what the paragraph before it speaks of. */
+type LegalBlock = string | { list: string[] };
+
+const TEXT: React.CSSProperties = { fontSize: 18, lineHeight: 1.75, color: "var(--text)", textWrap: "pretty" as React.CSSProperties["textWrap"] };
 
 /**
  * The fine print, set like the rest of the storybook: a switch between the
@@ -39,6 +43,10 @@ export const LegalPage: React.FC<{
     .format(new Date(`${lastUpdated}T12:00:00`));
   const n = sections.length;
   const count = countLabel(n, "section", language);
+
+  const links = (onPick?: (e: React.MouseEvent<HTMLAnchorElement>) => void) => sections.map((s, i) => (
+    <a key={ids[i]} href={`#${ids[i]}`} className="rs-toc-link" aria-current={i === active ? "location" : undefined} onClick={onPick}>{s.heading}</a>
+  ));
 
   const docs = [
     { key: "privacy", to: "/privacy", label: en ? "Privacy Policy" : "Confidențialitate" },
@@ -84,26 +92,35 @@ export const LegalPage: React.FC<{
       </section>
 
       <div className="ed-container grid grid-cols-1 xl:grid-cols-[240px_minmax(0,720px)] gap-[clamp(40px,5vw,88px)] items-start">
-        <div className="hidden xl:flex xl:sticky flex-col gap-7" style={{ top: 100 }}>
+        <div className="rs-legal-side">
           <nav aria-label={en ? "Contents" : "Cuprins"} className="rs-toc">
             <p className="rs-kicker" style={{ marginBottom: 10 }}>{en ? "Contents" : "Cuprins"}</p>
-            {sections.map((s, i) => (
-              <a key={ids[i]} href={`#${ids[i]}`} className="rs-toc-link" aria-current={i === active ? "location" : undefined}>{s.heading}</a>
-            ))}
+            {links()}
           </nav>
           <div className="grid gap-5">{aside}</div>
         </div>
 
         <div>
+          {/* Where there is no room beside the text, the contents fold away
+              above it. Picking one closes them first, so the section lands
+              where the page will be, not where it was. */}
+          <details className="rs-legal-contents">
+            <summary>{en ? "Contents" : "Cuprins"} <span className="rs-legal-count">{count}</span></summary>
+            <nav aria-label={en ? "Contents" : "Cuprins"} className="rs-toc">
+              {links((e) => e.currentTarget.closest("details")?.removeAttribute("open"))}
+            </nav>
+          </details>
           {sections.map((s, i) => (
-            <section key={ids[i]} id={ids[i]} style={{ paddingBottom: 36, marginBottom: 36, borderBottom: "1px solid var(--line-soft)", scrollMarginTop: 110 }}>
+            <section key={ids[i]} id={ids[i]} style={{ paddingBottom: 36, marginBottom: 36, borderBottom: "1px solid var(--line-soft)", scrollMarginTop: 26 }}>
               <div className="flex items-baseline gap-3.5 mb-3">
                 <span aria-hidden="true" className="font-display italic shrink-0" style={{ fontSize: 22, color: "var(--gold)", minWidth: 34 }}>{toRoman(i + 1)}</span>
                 <h2 className="rs-display" style={{ fontSize: 32, lineHeight: 1.1, letterSpacing: 0, color: i === active ? "var(--gold-2)" : undefined }}>{s.heading}</h2>
               </div>
-              <p className="m-0 sm:ml-12" style={{ fontSize: 18, lineHeight: 1.75, color: "var(--text)", textWrap: "pretty" as React.CSSProperties["textWrap"] }}>
-                {s.body}
-              </p>
+              <div className="grid gap-4 sm:ml-12">
+                {(typeof s.body === "string" ? [s.body] : s.body).map((block, b) => typeof block === "string"
+                  ? <p key={b} className="m-0" style={TEXT}>{block}</p>
+                  : <ul key={b} className="rs-legal-list" style={TEXT}>{block.list.map((item) => <li key={item}>{item}</li>)}</ul>)}
+              </div>
             </section>
           ))}
           <div className="flex items-center gap-4">

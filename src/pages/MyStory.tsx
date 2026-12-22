@@ -93,7 +93,7 @@ const MyStory: React.FC = () => {
                 <source type="image/webp" srcSet="/hero/salina.webp" />
                 <img
                   src="/hero/salina.jpg"
-                  alt={en ? 'The salt galleries of Salina Turda' : 'Galeriile de sare ale Salinei Turda'}
+                  alt={en ? 'Illustration: the salt galleries of Salina Turda' : 'Ilustrație: galeriile de sare ale Salinei Turda'}
                   className="absolute inset-0 w-full h-full object-cover"
                   loading="eager"
                 />

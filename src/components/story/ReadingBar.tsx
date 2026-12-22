@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { toRoman } from "@/lib/story-facts";
@@ -51,6 +51,8 @@ export const ChapterPill: React.FC<{
   const en = language === "en";
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
+  const pillRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const firstId = chapters[0]?.id;
 
   useEffect(() => {
@@ -83,11 +85,23 @@ export const ChapterPill: React.FC<{
     else delete body.dataset.chapterPill;
     return () => { delete body.dataset.chapterPill; };
   }, [visible, open, chapters.length]);
+  // Escape or a tap anywhere else puts the menu away.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      toggleRef.current?.focus();
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (!pillRef.current?.contains(e.target as Node)) setOpen(false);
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [open]);
 
   if (chapters.length < 2 || typeof document === "undefined") return null;
@@ -95,6 +109,7 @@ export const ChapterPill: React.FC<{
 
   return createPortal(
     <nav
+      ref={pillRef}
       className="sb-chapter-pill no-print min-[1100px]:hidden"
       aria-label={en ? "Chapters" : "Capitole"}
       data-visible={visible}
@@ -120,13 +135,14 @@ export const ChapterPill: React.FC<{
             {en ? `Chapter ${toRoman(active + 1)} of ${total}` : `Capitolul ${toRoman(active + 1)} din ${total}`}
           </span>
           <span aria-hidden="true" className="relative" style={{ height: 3, borderRadius: 3, background: "var(--line)" }}>
-            <span className="absolute left-0 top-0 bottom-0" style={{ width: `${((active + 1) / chapters.length) * 100}%`, borderRadius: 3, background: "var(--gold)" }} />
+            <span className="sb-fill absolute left-0 top-0 bottom-0" style={{ width: `${((active + 1) / chapters.length) * 100}%`, borderRadius: 3, background: "var(--gold)" }} />
           </span>
         </span>
         <button
+          ref={toggleRef}
           type="button"
           className="sb-btn-word"
-          style={{ fontSize: 17, padding: 0 }}
+          style={{ fontSize: 17, padding: "0 0 0 8px", minHeight: 40 }}
           aria-expanded={open}
           aria-controls={open ? "sb-chapter-menu" : undefined}
           onClick={() => setOpen((o) => !o)}

@@ -86,7 +86,7 @@ const localizedPath = (language: "en" | "ro", path: string): string => {
   return clean === "/" ? RO_PREFIX : `${RO_PREFIX}${clean}`;
 };
 
-// Image entries, so the photographs are discoverable in Google Images and can
+// Image entries, so the pictures are discoverable in Google Images and can
 // carry the story into Discover. For a visual archive that is a first-class
 // traffic source, and the sitemap previously advertised 80 pages and zero
 // images.
@@ -112,7 +112,7 @@ const sizedImage = (url: string): string => {
   return `${base}?${params.toString()}`;
 };
 
-// Cover + every carousel frame. A photo essay's frames are the reason anyone
+// Cover + every carousel frame. A visual essay's frames are the reason anyone
 // would find it through image search, so listing only the cover would waste
 // most of the opportunity. Videos contribute their poster and never media_url,
 // which is the film itself.

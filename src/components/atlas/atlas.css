@@ -396,9 +396,9 @@
 .at-tl-band.is-on { background: var(--glow); }
 .at-tl-band:has(.at-tl-era:hover) { background: var(--glow); }
 .at-tl-era {
-  position: absolute; top: 5px; left: 50%; transform: translateX(-50%); z-index: 2;
-  padding: 2px 6px; border: 0; border-radius: 6px; background: none; cursor: pointer; white-space: nowrap;
-  font-family: var(--ui); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-mute);
+  position: absolute; top: 3px; left: 50%; transform: translateX(-50%); z-index: 2;
+  min-height: 24px; padding: 2px 6px; border: 0; border-radius: 6px; background: none; cursor: pointer; white-space: nowrap;
+  font-family: var(--ui); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-mute);
 }
 .at-tl-era:hover { color: var(--gold); }
 .at-tl-era[aria-pressed="true"] { color: var(--gold); }
@@ -408,7 +408,8 @@
 /* A dot per dated story. */
 .at-tl-dots { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .at-tl-mark { position: absolute; width: 10px; height: 10px; margin-left: -5px; cursor: pointer; pointer-events: auto; }
-/* A 18 px touch area round each 10 px dot. */
+/* An 18 px area round each 10 px dot; a tap further off picks the nearest
+   dot (pickNear in AtlasTimeline). */
 .at-tl-mark::after { content: ""; position: absolute; inset: -4px; }
 .at-tl-dot {
   display: block; width: 10px; height: 10px; border-radius: 50%;
@@ -547,7 +548,7 @@
 .at-card-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .at-card-kind {
   position: absolute; left: 14px; bottom: 14px; padding: 5px 12px; border-radius: 999px;
-  background: rgba(13, 11, 8, 0.62); border: 1px solid rgba(201, 169, 110, 0.45); color: #f4ead7; backdrop-filter: blur(6px);
+  background: rgba(13, 11, 8, 0.62); border: 1px solid rgba(201, 169, 110, 0.45); color: #f4ead7; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   font-family: var(--ui); font-size: 12px; font-weight: 600;
 }
 .at-card .rs-eyebrow { margin-top: 6px; }
@@ -738,6 +739,19 @@
   .at-countline { font-size: 11.5px; }
   .at-tl-head { justify-content: space-between; }
   .at-play { order: 3; flex: 1 0 100%; justify-content: center; }
+}
+
+/* Windows' contrast themes paint over the filled boxes the timeline is drawn
+   with (see "high contrast" in storybook.css). */
+@media (forced-colors: active) {
+  .at-tl-rail,
+  .at-tl-rail-on,
+  .at-tl-span,
+  .at-tl-cursor,
+  .at-tl-dot,
+  .at-tl-handle { forced-color-adjust: none; background: canvastext; }
+  .at-tl-dot,
+  .at-tl-handle { border-color: canvas; box-shadow: 0 0 0 2px canvas; }
 }
 
 /* The story sheet covers the foot of the screen; the back-to-top button

@@ -2,9 +2,9 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Motif, Rosette } from "@/components/story/Ornaments";
 import { useLanguage } from "@/hooks/use-language";
+import { useAuth } from "@/hooks/use-auth";
 import { useCooldown } from "@/hooks/use-cooldown";
 import { sendContactMessage } from "@/lib/supabase";
-import { toast } from "sonner";
 import { Loader2, Send } from "lucide-react";
 import { PageHead } from "@/components/layout/PageHead";
 
@@ -25,20 +25,64 @@ const SUBJECTS = [
 
 type SubjectKey = (typeof SUBJECTS)[number]["key"];
 type FieldErrors = { name?: string; email?: string; message?: string };
+type Letter = { name: string; email: string; subject: SubjectKey; message: string };
+
+const BLANK: Letter = { name: "", email: "", subject: "pitch", message: "" };
+
+/**
+ * The letter being written, kept while the reader looks at another page (the
+ * privacy policy is linked from the form itself). In memory only: closing or
+ * reloading the page forgets it, and it is given back to the same person
+ * alone, so signing out on a shared computer doesn't leave it behind.
+ */
+let kept: { who: string | null; letter: Letter } | null = null;
+
+/** The stamp in the corner of the letter. */
+const Stamp: React.FC = () => (
+  <div aria-hidden="true" className="absolute grid place-items-center" style={{ top: 22, right: 22, width: 74, height: 88, border: '1.5px dashed var(--gold-deep)', borderRadius: 8, transform: 'rotate(4deg)' }}>
+    <picture>
+      <source type="image/webp" srcSet="/logo-128.webp" />
+      <img src="/logo-128.png" alt="" width={46} height={46} className="w-[46px] h-[46px] object-contain" style={{ opacity: 0.9 }} />
+    </picture>
+  </div>
+);
+
+const PAPER: React.CSSProperties = { background: 'var(--paper)', border: '1px solid var(--line)', borderRadius: 28, padding: 'clamp(28px, 4vw, 56px)', boxShadow: 'var(--shadow-soft)' };
+const GREETING: React.CSSProperties = { fontSize: 'clamp(28px, 8vw, 34px)', lineHeight: 1.2, color: 'var(--parchment)' };
 
 const ContactUs: React.FC = () => {
   const { t, language } = useLanguage();
-  const [name, setName] = React.useState("");
-  const [email, setEmail] = React.useState("");
-  const [subject, setSubject] = React.useState<SubjectKey>("pitch");
-  const [message, setMessage] = React.useState("");
+  const en = language === 'en';
+  const { user } = useAuth();
+  const who = user?.id ?? null;
+  const writer = React.useRef(who);
+  const [letter, setLetter] = React.useState<Letter>(() => (kept && kept.who === who ? kept.letter : BLANK));
+  const { name, email, subject, message } = letter;
   const [website, setWebsite] = React.useState(""); // honeypot — humans never see it
   const [errors, setErrors] = React.useState<FieldErrors>({});
+  const [problem, setProblem] = React.useState("");
+  // Where the answer will go, once the letter is on its way.
+  const [sentFrom, setSentFrom] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const { remaining: cooldownRemaining, start: setCooldownRemaining } = useCooldown();
+  const sentRef = React.useRef<HTMLHeadingElement>(null);
 
-  // Same rules the previous zod schema enforced; the message length also
-  // matches the edge function's 10–5000 bounds.
+  const write = (part: Partial<Letter>) => setLetter((prev) => ({ ...prev, ...part }));
+
+  React.useEffect(() => {
+    if (writer.current && writer.current !== who) {
+      // Signed out with the form open: the letter was theirs.
+      kept = null;
+      setLetter(BLANK);
+    } else {
+      kept = { who, letter };
+    }
+    writer.current = who;
+  }, [who, letter]);
+  // The button that sent it is gone: carry on reading from the answer.
+  React.useEffect(() => { if (sentFrom) sentRef.current?.focus(); }, [sentFrom]);
+
+  // The edge function checks the same (contact-email/index.ts).
   const validate = (): FieldErrors => {
     const errs: FieldErrors = {};
     if (name.trim().length < 2) errs.name = t("contact.validation.name");
@@ -64,42 +108,30 @@ const ContactUs: React.FC = () => {
     if (isSubmitting || cooldownRemaining > 0) return;
 
     setIsSubmitting(true);
+    setProblem("");
     try {
       const subjectLabel = SUBJECTS.find((s) => s.key === subject)?.[language] ?? subject;
       const result = await sendContactMessage(name.trim(), email.trim(), message.trim(), website, subjectLabel);
       if (result.ok) {
-        toast.success(t("contact.success"));
-        setName("");
-        setEmail("");
-        setSubject("pitch");
-        setMessage("");
+        setSentFrom(email.trim());
+        setLetter(BLANK);
         setWebsite("");
-        setErrors({});
         setCooldownRemaining(COOLDOWN_SECONDS);
-      } else {
-        if (result.status === 429) {
-          toast.error(language === 'en'
-            ? "Too many messages sent recently. Please try again a little later."
-            : "Prea multe mesaje trimise recent. Te rugăm să încerci din nou puțin mai târziu.");
-          return;
-        }
-        if (result.status === 400 && result.error) {
-          toast.error(language === 'en'
-            ? "Please check your message details and try again."
-            : "Verifică detaliile mesajului și încearcă din nou.");
-          return;
-        }
-        throw new Error(result.error || "Failed to send message via edge function");
+        return;
       }
-    } catch (error) {
-      console.error("Error sending email:", error);
-      toast.error(t("contact.error"));
+      console.error("Error sending the letter:", result.status, result.error);
+      setProblem(
+        result.status === 429
+          ? (en ? "Too many messages sent recently. Your letter is still here: please send it a little later." : "Prea multe mesaje trimise recent. Scrisoarea ta e încă aici: trimite-o puțin mai târziu.")
+          : result.status === 400
+            ? (en ? "The letter was not accepted. Check your name, address and message, then send it again." : "Scrisoarea nu a fost acceptată. Verifică numele, adresa și mesajul, apoi trimite-o din nou.")
+            : t("contact.error"),
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const en = language === 'en';
   const busy = isSubmitting || cooldownRemaining > 0;
   const fieldError = (id: string, text?: string) =>
     text ? <p id={id} role="alert" className="sb-error">{text}</p> : null;
@@ -119,11 +151,11 @@ const ContactUs: React.FC = () => {
             <div>
               <p className="rs-eyebrow" style={{ marginBottom: 14 }}>{t("contact.title")}</p>
               <h1 className="rs-display" style={{ margin: '0 0 18px', fontSize: 'clamp(54px, 6.4vw, 96px)', lineHeight: 0.94 }}>{en ? 'Write to us.' : 'Scrie-ne.'}</h1>
-            <p className="m-0" style={{ fontSize: 19, lineHeight: 1.6, color: 'var(--text-dim)' }}>
-              {en
-                ? "Press, partnerships, corrections, an old letter you'd like to share — we'd love to hear from you."
-                : 'Presă, parteneriate, corecturi, o scrisoare veche pe care vrei să o împarți — ne-ar plăcea să auzim de la tine.'}
-            </p>
+              <p className="m-0" style={{ fontSize: 19, lineHeight: 1.6, color: 'var(--text-dim)' }}>
+                {en
+                  ? "Press, partnerships, corrections, an old letter you'd like to share — we'd love to hear from you."
+                  : 'Presă, parteneriate, corecturi, o scrisoare veche pe care vrei să o împarți — ne-ar plăcea să auzim de la tine.'}
+              </p>
             </div>
             <div style={{ padding: 22, border: '1px solid var(--line)', borderRadius: 20 }}>
               <div className="flex items-center gap-3 mb-1.5">
@@ -169,28 +201,33 @@ const ContactUs: React.FC = () => {
                 </div>
               </div>
               <figcaption style={{ padding: '10px 6px 2px', fontFamily: 'var(--ui)', fontSize: 12, color: 'var(--text-mute)' }}>
-                {en ? 'Reading room, Bucharest' : 'Camera de lectură, București'}
+                {en ? 'A reading room, imagined with AI' : 'O sală de lectură, imaginată cu AI'}
               </figcaption>
             </figure>
           </div>
 
-          {/* The form is a letter: greeting, subject, the letter, signature. */}
-          <form
-            onSubmit={onSubmit}
-            noValidate
-            className="relative grid gap-[22px]"
-            style={{ background: 'var(--paper)', border: '1px solid var(--line)', borderRadius: 28, padding: 'clamp(28px, 4vw, 56px)', boxShadow: 'var(--shadow-soft)' }}
-          >
+          {sentFrom ? (
+            <div className="relative grid gap-5 justify-items-start" style={PAPER}>
+              <Motif className="absolute" style={{ left: 32, right: 32, top: 0, transform: 'translateY(-50%)', opacity: 0.45 }} />
+              <Stamp />
+              <h2 ref={sentRef} tabIndex={-1} className="font-display italic m-0 pr-[88px] font-normal" style={{ ...GREETING, outline: 'none' }}>
+                {en ? 'Your letter is on its way.' : 'Scrisoarea ta a plecat.'}
+              </h2>
+              <p className="m-0 min-w-0 max-w-full [overflow-wrap:anywhere]" style={{ fontSize: 19, lineHeight: 1.6, color: 'var(--text-dim)' }}>
+                {en ? 'Thank you for writing. We’ll write back to ' : 'Îți mulțumim că ne-ai scris. Îți răspundem la '}
+                <span style={{ color: 'var(--parchment)' }}>{sentFrom}</span>.
+              </p>
+              <button type="button" className="rs-btn rs-btn-ghost" onClick={() => setSentFrom(null)}>
+                {en ? 'Write another letter' : 'Scrie altă scrisoare'}
+              </button>
+            </div>
+          ) : (
+          /* The form is a letter: greeting, subject, the letter, signature. */
+          <form onSubmit={onSubmit} noValidate className="relative grid gap-[22px]" style={PAPER}>
             {/* A band of cross-stitch along the letter's top edge. */}
             <Motif className="absolute" style={{ left: 32, right: 32, top: 0, transform: 'translateY(-50%)', opacity: 0.45 }} />
-            {/* The stamp in the corner of the letter. */}
-            <div aria-hidden="true" className="absolute grid place-items-center" style={{ top: 22, right: 22, width: 74, height: 88, border: '1.5px dashed var(--gold-deep)', borderRadius: 8, transform: 'rotate(4deg)' }}>
-              <picture>
-                <source type="image/webp" srcSet="/logo-128.webp" />
-                <img src="/logo-128.png" alt="" width={46} height={46} className="w-[46px] h-[46px] object-contain" style={{ opacity: 0.9 }} />
-              </picture>
-            </div>
-            <p className="font-display italic m-0 pr-[72px] sm:pr-20" style={{ fontSize: 'clamp(28px, 8vw, 34px)', lineHeight: 1.2, color: 'var(--parchment)' }}>
+            <Stamp />
+            <p className="font-display italic m-0 pr-[72px] sm:pr-20" style={GREETING}>
               {en ? 'Dear RoStory,' : 'Dragă RoStory,'}
             </p>
 
@@ -212,7 +249,7 @@ const ContactUs: React.FC = () => {
               <div className="flex flex-wrap gap-2">
                 {SUBJECTS.map((s) => (
                   <label key={s.key} className="rs-radio-chip">
-                    <input type="radio" name="contact-subject" value={s.key} checked={subject === s.key} onChange={() => setSubject(s.key)} />
+                    <input type="radio" name="contact-subject" value={s.key} checked={subject === s.key} onChange={() => write({ subject: s.key })} />
                     <span className="rs-radio-face">{s[language]}</span>
                   </label>
                 ))}
@@ -227,7 +264,7 @@ const ContactUs: React.FC = () => {
                 rows={7}
                 placeholder={t('contact.messagePlaceholder')}
                 value={message}
-                onChange={(e) => { setMessage(e.target.value); clearError('message'); }}
+                onChange={(e) => { write({ message: e.target.value }); clearError('message'); }}
                 maxLength={5000}
                 aria-invalid={!!errors.message}
                 aria-describedby={errors.message ? 'contact-message-error' : 'contact-message-hint'}
@@ -242,7 +279,7 @@ const ContactUs: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="sb-field content-start">
-                <label htmlFor="contact-name" className="rs-field-label">{en ? 'Signed,' : 'Cu drag,'}</label>
+                <label htmlFor="contact-name" className="rs-field-label">{en ? 'Signed,' : 'Cu drag,'}<span className="sr-only"> {en ? 'your name' : 'numele tău'}</span></label>
                 <input
                   id="contact-name"
                   className="sb-input"
@@ -250,7 +287,7 @@ const ContactUs: React.FC = () => {
                   autoComplete="name"
                   placeholder={t('contact.namePlaceholder')}
                   value={name}
-                  onChange={(e) => { setName(e.target.value); clearError('name'); }}
+                  onChange={(e) => { write({ name: e.target.value }); clearError('name'); }}
                   maxLength={200}
                   aria-invalid={!!errors.name}
                   aria-describedby={errors.name ? 'contact-name-error' : undefined}
@@ -267,7 +304,7 @@ const ContactUs: React.FC = () => {
                   autoComplete="email"
                   placeholder={t('contact.emailPlaceholder')}
                   value={email}
-                  onChange={(e) => { setEmail(e.target.value); clearError('email'); }}
+                  onChange={(e) => { write({ email: e.target.value }); clearError('email'); }}
                   maxLength={254}
                   aria-invalid={!!errors.email}
                   aria-describedby={errors.email ? 'contact-email-error' : undefined}
@@ -277,13 +314,14 @@ const ContactUs: React.FC = () => {
               </div>
             </div>
 
+            {problem && <p role="alert" className="sb-error">{problem}</p>}
             <div className="flex flex-wrap justify-between items-center gap-4 mt-2">
               <p className="m-0 max-w-[340px]" style={{ fontFamily: 'var(--ui)', fontSize: 12, color: 'var(--text-mute)' }}>
                 {en
                   ? 'We use your letter and email only to reply. See our '
                   : 'Folosim scrisoarea și adresa ta doar pentru a-ți răspunde. Vezi '}
                 <Link to="/privacy" className="rs-underline">
-                  {en ? 'Privacy Policy' : 'Politica de Confidențialitate'}
+                  {en ? 'Privacy Policy' : 'Politica de confidențialitate'}
                 </Link>.
               </p>
               <button type="submit" className="rs-btn" style={{ minHeight: 50 }} disabled={busy}>
@@ -297,6 +335,7 @@ const ContactUs: React.FC = () => {
               </button>
             </div>
           </form>
+          )}
         </div>
       </section>
     </div>

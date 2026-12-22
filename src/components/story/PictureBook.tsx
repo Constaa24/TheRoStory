@@ -26,7 +26,7 @@ export const PictureBook: React.FC<{ frames: Frame[]; title: string; language: L
   const [index, setIndex] = useState(0);
   const [capLang, setCapLang] = useState<Lang>(language);
   const sectionRef = useRef<HTMLElement>(null);
-  const touchX = useRef<number | null>(null);
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
   const total = frames.length;
   const bilingual = frames.some((f) => f.caption.en) && frames.some((f) => f.caption.ro);
 
@@ -61,24 +61,31 @@ export const PictureBook: React.FC<{ frames: Frame[]; title: string; language: L
     captionOf(f, language) || (en ? `${title} — frame ${i + 1} of ${total}` : `${title} — cadrul ${i + 1} din ${total}`);
 
   return (
-    <section id={id} ref={sectionRef} className="ed-container scroll-mt-28" aria-roledescription="carousel" aria-label={title}>
+    <section id={id} ref={sectionRef} className="ed-container scroll-mt-7" aria-roledescription="carousel" aria-label={title}>
       <div className="no-print grid grid-cols-1 min-[1000px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-[clamp(24px,4vw,56px)] items-center">
         <div
           className="relative overflow-hidden"
-          style={{ aspectRatio: "4 / 3", borderRadius: "50% 50% 14px 14px / 18% 18% 14px 14px", background: "var(--paper)", border: "1px solid var(--line)", touchAction: "pan-y" }}
-          onTouchStart={(e) => { touchX.current = e.touches[0]?.clientX ?? null; }}
+          style={{ aspectRatio: "4 / 3", borderRadius: "50% 50% 14px 14px / 18% 18% 14px 14px", background: "var(--paper)", border: "1px solid var(--line)", touchAction: "pan-y pinch-zoom" }}
+          onTouchStart={(e) => {
+            // One finger turns the page. Two are zooming in on the picture,
+            // and one on a zoomed page is moving around it.
+            const zoomed = (window.visualViewport?.scale ?? 1) > 1.05;
+            swipeFrom.current = e.touches.length === 1 && !zoomed ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+          }}
           onTouchEnd={(e) => {
-            const start = touchX.current;
-            touchX.current = null;
-            const end = e.changedTouches[0]?.clientX;
-            if (start == null || end == null || Math.abs(end - start) < 50) return;
-            go(index + (end < start ? 1 : -1));
+            const from = swipeFrom.current;
+            swipeFrom.current = null;
+            const to = e.changedTouches[0];
+            if (!from || !to || e.touches.length) return;
+            const dx = to.clientX - from.x;
+            if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(to.clientY - from.y)) return;
+            go(index + (dx < 0 ? 1 : -1));
           }}
         >
           <img
             key={frame.url}
             src={storageImage(frame.url, "feature")}
-            srcSet={storageSrcSet(frame.url, ["card", "feature"])}
+            srcSet={storageSrcSet(frame.url, ["card", "medium", "feature"])}
             sizes="(min-width: 1000px) 60vw, 94vw"
             alt={altOf(frame, index)}
             className="absolute inset-0 w-full h-full rs-in"

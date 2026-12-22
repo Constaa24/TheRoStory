@@ -6,6 +6,7 @@ import { detectLanguage, localizedPath, stripLanguage } from "@/lib/locale";
 import { allowDraftWrites, blockDraftWrites, clearNoteDrafts, clearStoryDrafts } from "@/lib/story-draft";
 import { noteSignOut, rememberReturnPath } from "@/lib/return-path";
 import { canUseOwnAddress, prepareGoogleSignIn } from "@/lib/google-sign-in";
+import { endSession } from "@/lib/sign-out";
 
 /**
  * Keeps the page the reader is on as the place to return to after signing
@@ -107,7 +108,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const exitRecoveryMode = async (options?: { signOut?: boolean }) => {
     persistRecoveryMode(false);
     if (options?.signOut) {
-      await supabase.auth.signOut();
+      await endSession(supabase.auth);
     }
   };
 
@@ -160,7 +161,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ...prev,
             ...session.user,
             displayName: prev.displayName || fallbackDisplayName,
-            avatarUrl: prev.avatarUrl || fallbackAvatarUrl,
+            // Not the Google picture again: the reader may have removed theirs.
+            avatarUrl: prev.avatarUrl,
             emailVerified: !!session.user.email_confirmed_at
           };
         });
@@ -289,7 +291,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const extendedUser: ExtendedUser = {
         ...supabaseUser,
         displayName: profile?.display_name || fallbackUser.displayName,
-        avatarUrl: profile?.avatar_url || fallbackUser.avatarUrl,
+        // The profile starts with the Google picture. Once there is one, its
+        // empty picture means the reader took it away.
+        avatarUrl: profile ? profile.avatar_url || '' : fallbackUser.avatarUrl,
         emailVerified: !!supabaseUser.email_confirmed_at
       };
 
@@ -354,7 +358,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     clearNoteDrafts();
     // Nor should it keep the page they were on, to return the next one to.
     noteSignOut();
-    void supabase.auth.signOut();
+    void endSession(supabase.auth);
   };
 
   /**
@@ -414,7 +418,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       options: { redirectTo: callbackUrl() }
     });
   };
-
 
   const sendVerification = async (email?: string): Promise<AuthResponse | void> => {
     // Resend the confirmation email. Accepts an explicit email so the

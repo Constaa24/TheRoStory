@@ -11,7 +11,7 @@ import { useTheme } from "next-themes";
 import { Article, Category, searchArticles, fetchCategories, fetchRandomArticle, getLocalized, SEARCH_MIN_LENGTH } from "@/lib/supabase";
 import { articleCoverUrl, countLabel } from "@/lib/article-utils";
 import { kindPhrase, placeAndTime } from "@/lib/story-facts";
-import { storageImage } from "@/lib/image-url";
+import { storageCrop } from "@/lib/image-url";
 import { Thread } from "@/components/story/Ornaments";
 
 /** ⌘K on a Mac, Ctrl K elsewhere: what the shortcut hint on the search button says. */
@@ -227,7 +227,7 @@ export const Navbar: React.FC = () => {
                       <Thread style={{ opacity: 0.3 }} />
                       <div className="py-2">
                         <AccountRow num={1} to="/profile?tab=settings" label={t("nav.profile")} sub={en ? "Account & settings" : "Cont și setări"} onNav={() => setProfileOpen(false)} />
-                        <AccountRow num={2} to="/profile?tab=favorites" label={t("nav.favorites")} sub={en ? "Saved stories" : "Povești salvate"} onNav={() => setProfileOpen(false)} />
+                        <AccountRow num={2} to="/profile?tab=favorites" label={t("nav.favorites")} sub={en ? "Your shelf" : "Raftul tău"} onNav={() => setProfileOpen(false)} />
                         {showDashboard && (
                           <AccountRow num={3} to="/admin" label={isAdmin ? t("nav.admin") : t("nav.dashboard")} sub={en ? "Editorial dashboard" : "Panou editorial"} onNav={() => setProfileOpen(false)} />
                         )}
@@ -567,7 +567,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
               <ul id="nav-search-list" role="listbox" aria-labelledby="nav-search-title" className="list-none m-0 p-0">
                 {results.map((article, i) => {
                   const cat = categories.find((c) => c.id === article.categoryId);
-                  const thumb = storageImage(articleCoverUrl(article), "thumb");
+                  const thumb = storageCrop(articleCoverUrl(article), 200, "thumb");
                   const where = placeAndTime(article, language) || (cat ? getLocalized(cat, "name", language) : null);
                   return (
                     <li
@@ -634,7 +634,7 @@ const UserPicture: React.FC<{ src?: string; alt: string; initial: string; classN
   const [failed, setFailed] = React.useState(false);
   React.useEffect(() => setFailed(false), [src]);
   if (src && !failed) {
-    return <img src={storageImage(src, "avatar")} alt={alt} className="w-full h-full object-cover" onError={() => setFailed(true)} />;
+    return <img src={storageCrop(src, 96, "avatar")} alt={alt} className="w-full h-full object-cover" onError={() => setFailed(true)} />;
   }
   return (
     <span

@@ -1,14 +1,15 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getLocalized, type Article } from "@/lib/supabase";
 import { COUNTY_NAMES } from "@/lib/atlas/projection";
 import { formatArticleDate, countLabel } from "@/lib/article-utils";
-import { kindWord } from "@/lib/story-facts";
+import { countyName, kindWord } from "@/lib/story-facts";
 import { isAbortError } from "@/lib/utils";
 import {
   fetchAllViewCounts, fetchDailyReads, fetchDeskArticles, fetchDeskStats, lastDays, statusOf,
   type DailyRead, type DeskStats,
 } from "@/lib/desk";
+import { DeskFailed, DeskLoading } from "./DeskLines";
 
 type Lang = "en" | "ro";
 
@@ -66,7 +67,7 @@ export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: 
     const published = rows.filter((r) => r.isPublished);
     const waiting = rows.filter((r) => !r.isPublished);
     const written = new Set(published.map((r) => r.location).filter((l): l is string => !!l && COUNTY_NAMES.includes(l)));
-    const unwritten = COUNTY_NAMES.filter((c) => !written.has(c)).sort((a, b) => a.localeCompare(b, "ro"));
+    const unwritten = COUNTY_NAMES.filter((c) => !written.has(c)).map((c) => countyName(c, language)).sort((a, b) => a.localeCompare(b, "ro"));
     const days = lastDays(DAYS);
     const previous = lastDays(DAYS * 2).slice(0, DAYS);
     const perDay = new Map<string, number>();
@@ -91,13 +92,13 @@ export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: 
       .sort((a, b) => b.reads - a.reads)
       .slice(0, 5);
     return { published, waiting, written, unwritten, bars, reads30, readsBefore, fullBefore, firstDay, top, monthly };
-  }, [rows, views, daily]);
+  }, [rows, views, daily, language]);
 
   if (failed) {
-    return <p role="alert" className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--danger)" }}>{en ? "The overview could not be loaded." : "Prezentarea nu a putut fi încărcată."}<button type="button" className="underline" style={{ marginLeft: 10, color: "var(--gold)", fontStyle: "normal", fontFamily: "var(--ui)", fontSize: 15, minHeight: 36 }} onClick={() => setAttempt((k) => k + 1)}>{en ? "Try again" : "Încearcă din nou"}</button></p>;
+    return <DeskFailed language={language} onRetry={() => setAttempt((k) => k + 1)}>{en ? "The overview could not be loaded." : "Prezentarea nu a putut fi încărcată."}</DeskFailed>;
   }
   if (!facts) {
-    return <p className="m-0 font-display italic" style={{ fontSize: 20, color: "var(--text-dim)" }}>{en ? "Gathering the numbers…" : "Adunăm cifrele…"}</p>;
+    return <DeskLoading>{en ? "Gathering the numbers…" : "Adunăm cifrele…"}</DeskLoading>;
   }
 
   const n = new Intl.NumberFormat(en ? "en-GB" : "ro-RO");
@@ -179,7 +180,8 @@ export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: 
             <ol className="list-none m-0 p-0">
               {facts.top.map(({ r, reads }, i) => (
                 <li key={r.id}>
-                  <Link to={editorPath(r)} className="rs-desk-row">
+                  {/* Once published, a story is an editor's to change: its writer reads it on the site. */}
+                  <Link to={ownerId ? `/article/${r.id}` : editorPath(r)} className="rs-desk-row">
                     <span className="rs-card-num">{String(i + 1).padStart(2, "0")}</span>
                     <span className="flex-1 min-w-0 font-display truncate" style={{ fontSize: 19, lineHeight: 1.2, color: "var(--parchment)" }}>{getLocalized(r, "title", language)}</span>
                     <span style={{ fontFamily: "var(--ui)", fontSize: 12, fontWeight: 600, color: "var(--text-mute)", fontVariantNumeric: "tabular-nums" }}>{n.format(reads)}</span>
@@ -227,7 +229,7 @@ export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: 
               : `${facts.written.size} din ${COUNTY_NAMES.length} județe au o poveste. Mai sunt ${facts.unwritten.length}.`}
           </p>
           <div aria-hidden="true" style={{ height: 8, borderRadius: 8, background: "var(--line-soft)", overflow: "hidden", marginBottom: 16 }}>
-            <div style={{ height: "100%", width: `${(facts.written.size / COUNTY_NAMES.length) * 100}%`, background: "linear-gradient(90deg, var(--gold-deep), var(--gold))" }} />
+            <div className="sb-fill" style={{ height: "100%", width: `${(facts.written.size / COUNTY_NAMES.length) * 100}%`, background: "linear-gradient(90deg, var(--gold-deep), var(--gold))" }} />
           </div>
           <div className="flex flex-wrap gap-2">
             {facts.unwritten.map((c) => (
@@ -243,19 +245,30 @@ export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: 
 /**
  * "+ New story": the three kinds a story can be, each opening its editor.
  * A disclosure rather than a menu role, so it is a plain list of buttons to
- * screen readers and the keyboard, closed again by Escape or a click away.
+ * screen readers and the keyboard, closed again by Escape (which goes back
+ * to the button), a click away or by moving on with Tab.
  */
 export const NewStoryMenu: React.FC<{ language: Lang; onPick: (path: string) => void }> = ({ language, onPick }) => {
   const en = language === "en";
   const [open, setOpen] = useState(false);
-  const rootRef = React.useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    const onDoc = (e: MouseEvent) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onDoc);
+    const away = (e: Event) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (rootRef.current?.contains(document.activeElement)) buttonRef.current?.focus();
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("focusin", away);
     document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("focusin", away);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
   const kinds = [
     { path: "/admin/text-story/create", label: en ? "Written story" : "Poveste scrisă", sub: en ? "An essay, a short story or a poem" : "Un eseu, o povestire sau un poem" },
@@ -264,7 +277,7 @@ export const NewStoryMenu: React.FC<{ language: Lang; onPick: (path: string) => 
   ];
   return (
     <div ref={rootRef} className="relative">
-      <button type="button" className="rs-btn" aria-expanded={open} aria-controls="new-story-kinds" onClick={() => setOpen((o) => !o)}>
+      <button ref={buttonRef} type="button" className="rs-btn" aria-expanded={open} aria-controls="new-story-kinds" onClick={() => setOpen((o) => !o)}>
         + {en ? "New story" : "Poveste nouă"}
       </button>
       {open && (

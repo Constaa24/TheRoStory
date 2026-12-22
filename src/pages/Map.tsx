@@ -22,11 +22,14 @@ import AtlasPanel, { CountyCard, StoryCard, CARD_TITLE_ID, type AtlasTab } from 
 import AtlasList from "@/components/atlas/AtlasList";
 import { countyName } from "@/lib/story-facts";
 import { ATLAS_COPY, fill } from "@/components/atlas/copy";
-import { useMediaQuery, useReducedMotion } from "@/components/atlas/hooks";
+import { useMediaQuery, useReducedMotion } from "@/hooks/use-media-query";
 import "@/components/atlas/atlas.css";
 
 /** How long "Play" takes to cross the whole timeline. */
 const PLAY_MS = 16_000;
+/** The longest step one frame may take: a tab left in the background and
+ *  come back to carries on from where it was instead of jumping to the end. */
+const PLAY_STEP_MS = 100;
 /** How long the end-of-play caption stays before the map returns to normal. */
 const PLAY_LINGER_MS = 3_200;
 
@@ -148,7 +151,7 @@ const MapPage: React.FC = () => {
     let last = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      const dt = now - last;
+      const dt = Math.min(now - last, PLAY_STEP_MS);
       last = now;
       setPlay((p) => {
         if (!p.playing) return p;
@@ -248,12 +251,17 @@ const MapPage: React.FC = () => {
     setSelectedCounty(null);
   }, []);
 
-  // Closing a card with its own button: the button is gone afterwards, so
-  // focus goes back to the map instead of to the top of the page.
+  // Closing a card takes its button away with it, so focus goes back to the
+  // map or, in the list view, to the row or county the card was opened from,
+  // instead of to the top of the page.
   const closeCard = useCallback(() => {
+    const opened = selected ?? selectedCounty;
     clearSelection();
     if (view === "map") mapRef.current?.focus();
-  }, [clearSelection, view]);
+    else if (opened) {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-back="${CSS.escape(opened)}"]`)?.focus());
+    }
+  }, [clearSelection, view, selected, selectedCounty]);
 
   const goToStop = useCallback((j: Journey, i: number, fitAll = false) => {
     const at = Math.max(0, Math.min(i, j.stops.length - 1));
@@ -288,11 +296,12 @@ const MapPage: React.FC = () => {
     mapRef.current?.reset();
   }, []);
 
-  // One way in for the years, from the era chips and the timeline's handles:
-  // the whole axis means "no year filter".
+  // One way in for the years, from the era chips, the timeline's handles and
+  // a shared link: the whole axis means "no year filter".
+  const chooseRange = (r: [number, number]) => setRangeSel(r[0] <= scale.start && r[1] >= scale.end ? null : r);
   const onRange = (r: [number, number]) => {
     stopPlay();
-    setRangeSel(r[0] <= scale.start && r[1] >= scale.end ? null : r);
+    chooseRange(r);
   };
 
   const clearFilter = (kind: FilterKind) => {
@@ -325,14 +334,12 @@ const MapPage: React.FC = () => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      if (selected || selectedCounty) {
-        clearSelection();
-        mapRef.current?.focus();
-      } else if (journeyId) leaveJourney();
+      if (selected || selectedCounty) closeCard();
+      else if (journeyId) leaveJourney();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [selected, selectedCounty, journeyId, clearSelection, leaveJourney]);
+  }, [selected, selectedCounty, journeyId, closeCard, leaveJourney]);
 
   // The card's excerpt, fetched for the one story a reader opens.
   const cardStory = selected ? byId.get(selected) : undefined;
@@ -365,11 +372,10 @@ const MapPage: React.FC = () => {
     if (themeCat) setTheme(themeCat.id);
     const f = p.get("format");
     if (f && (FORMATS as string[]).includes(f)) setFormat(f as AtlasKind);
-    const from = Number(p.get("from"));
-    const to = Number(p.get("to"));
-    if (p.has("from") && p.has("to") && Number.isFinite(from) && Number.isFinite(to) && from < to) {
-      setRangeSel([Math.max(scale.start, from), Math.min(scale.end, to)]);
-    }
+    // Years outside the axis (or no years at all) leave the filter off.
+    const from = Math.max(scale.start, Number(p.get("from")));
+    const to = Math.min(scale.end, Number(p.get("to")));
+    if (p.has("from") && p.has("to") && from < to) chooseRange([from, to]);
     if (p.get("timeless") === "0") setShowTimeless(false);
     if (p.get("view") === "list") setView("list");
 

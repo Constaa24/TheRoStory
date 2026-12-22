@@ -1,22 +1,21 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Eye, EyeOff, Loader2, Lock, Mail, User, type LucideIcon } from "lucide-react";
+import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
+import { useCooldown } from "@/hooks/use-cooldown";
 import { useLanguage } from "@/hooks/use-language";
-import { useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
+import { takeReturnPath } from "@/lib/return-path";
+import { cn } from "@/lib/utils";
+import { PageHead } from "@/components/layout/PageHead";
+import { Rosette, Thread } from "@/components/story/Ornaments";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardFooter } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PageHead } from "@/components/layout/PageHead";
-import { takeReturnPath } from "@/lib/return-path";
-import { toast } from "sonner";
-import { Loader2, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
-import { motion } from "framer-motion";
-import { ReducedMotionConfig } from "@/components/ui/reduced-motion-config";
-import { Rosette, Thread } from "@/components/story/Ornaments";
 
 const GoogleIcon: React.FC = () => (
-  <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+  <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
     <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
     <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
     <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
@@ -24,14 +23,13 @@ const GoogleIcon: React.FC = () => (
   </svg>
 );
 
-// The storybook's button voices, applied over the shadcn Button's defaults
+// The storybook's button voices, applied over the shared Button's defaults
 // (cn merges them, so these win over the variant classes).
 const PRIMARY = "w-full rounded-full h-12 font-ui font-semibold text-[15px] bg-[color:var(--gold)] text-[color:var(--on-gold)] hover:bg-[color:var(--gold-2)]";
 const GHOST = "w-full rounded-full h-12 font-ui font-semibold text-[15px] border border-[color:var(--line)] bg-transparent text-[color:var(--parchment)] hover:bg-[color:var(--glow)] hover:text-[color:var(--parchment)]";
 const QUIET = "w-full rounded-full h-11 font-display italic text-[19px] text-[color:var(--gold)] hover:bg-transparent hover:text-[color:var(--gold-2)]";
-// The form stands on the page, as the redesign draws it, not in a card.
-const CARD = "border-0 bg-transparent shadow-none rounded-none [&>div]:px-0";
-const INPUT = "h-[50px] rounded-xl bg-[color:var(--ink-2)] border-[color:var(--line)] text-[16px]";
+const LEDE = "m-0 text-[17px] leading-relaxed text-[color:var(--text-dim)] [overflow-wrap:anywhere]";
+const HINT = "m-0 font-ui text-[13px] leading-relaxed text-[color:var(--text-mute)]";
 
 /** Every view of this page: the castle in an arch, its line written across it, beside the form. */
 const AuthFrame: React.FC<{ language: "en" | "ro"; children: React.ReactNode }> = ({ language, children }) => (
@@ -52,10 +50,70 @@ const AuthFrame: React.FC<{ language: "en" | "ro"; children: React.ReactNode }> 
           </figcaption>
         </div>
       </figure>
-      <div className="w-full flex justify-center lg:justify-start">{children}</div>
+      <div className="w-full flex justify-center lg:justify-start">
+        <div className="max-w-md w-full grid grid-cols-1 gap-7">{children}</div>
+      </div>
     </div>
   </div>
 );
+
+const Head: React.FC<{ eyebrow: string; title: string; children?: React.ReactNode }> = ({ eyebrow, title, children }) => (
+  <header className="grid grid-cols-1 gap-3">
+    <Rosette size="sm" className="mb-1 justify-self-start" />
+    <p className="rs-eyebrow">{eyebrow}</p>
+    <h1 className="rs-display" style={{ fontSize: "clamp(36px, 4.2vw, 56px)", lineHeight: 1.02 }}>{title}</h1>
+    {children && <p className={LEDE}>{children}</p>}
+  </header>
+);
+
+type FieldProps = Omit<React.ComponentProps<"input">, "onChange"> & { id: string; label: string; icon: LucideIcon; hint?: string; onChange: (value: string) => void };
+
+/** A label, its field with an icon in it, and what the field needs, if it needs saying. */
+const Field: React.FC<FieldProps> = ({ id, label, icon: Icon, hint, className, onChange, children, ...input }) => (
+  <div className="space-y-2">
+    <Label className="rs-field-label" htmlFor={id}>{label}</Label>
+    <div className="relative">
+      <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
+      <Input id={id} required className={cn("pl-10 h-[50px]", className)} aria-describedby={hint ? `${id}-hint` : undefined} onChange={(e) => onChange(e.target.value)} {...input} />
+      {children}
+    </div>
+    {hint && <p id={`${id}-hint`} className={HINT}>{hint}</p>}
+  </div>
+);
+
+const EmailField: React.FC<{ id: string; value: string; onChange: (value: string) => void }> = (props) => (
+  <Field label="Email" icon={Mail} type="email" autoComplete="email" placeholder="email@example.com" maxLength={254} {...props} />
+);
+
+/** Each password can be shown on its own: one switch for all would reveal the others too. */
+const PasswordField: React.FC<{ id: string; label: string; isNew?: boolean; value: string; onChange: (value: string) => void }> = ({ isNew, ...props }) => {
+  const { t } = useLanguage();
+  const [shown, setShown] = useState(false);
+  return (
+    <Field icon={Lock} type={shown ? "text" : "password"} autoComplete={isNew ? "new-password" : "current-password"} className="pr-12"
+      minLength={isNew ? 8 : undefined} maxLength={72} hint={isNew ? t("auth.passwordHint") : undefined} {...props}>
+      <button
+        type="button"
+        onClick={() => setShown((s) => !s)}
+        aria-label={shown ? t("auth.hidePassword") : t("auth.showPassword")}
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 h-10 w-10 grid place-items-center rounded-full text-muted-foreground hover:text-[color:var(--gold)] transition-colors"
+      >
+        {shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </Field>
+  );
+};
+
+/** The label stays while it works, so the button never loses its name. */
+const Submit: React.FC<{ busy: boolean; children: React.ReactNode }> = ({ busy, children }) => (
+  <Button type="submit" className={PRIMARY} disabled={busy}>
+    {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
+    {children}
+  </Button>
+);
+
+const Problem: React.FC<{ children: string | null }> = ({ children }) =>
+  children ? <p role="alert" className="m-0 font-ui text-[14px] leading-relaxed" style={{ color: "var(--danger)" }}>{children}</p> : null;
 
 // Once a reader is signed in the form has nothing left to do: take them back
 // to the page that sent them here (kept by rememberReturnPath), else home.
@@ -71,6 +129,24 @@ const ReturnAfterSignIn: React.FC = () => {
   return null;
 };
 
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : "").toLowerCase();
+
+// Supabase's rate-limit errors carry exact timings ("you can only request
+// this after 47 seconds"), which both tell how the limits work and read
+// badly: the page says it in its own words.
+const isRateLimitError = (error: unknown): boolean =>
+  /security purposes|rate limit|too many/.test(messageOf(error));
+
+// Supabase refuses short passwords and ones known from leaks.
+const isWeakPasswordError = (error: unknown): boolean =>
+  (error as { code?: string } | null)?.code === "weak_password" || /weak|easy to guess|pwned|leaked/.test(messageOf(error));
+
+// It also counts bytes, not letters: "ă" is two of the 72.
+const isTooLong = (password: string): boolean => new TextEncoder().encode(password).length > 72;
+
+/** Why an email was sent, or needs to be: it decides what the "check your email" view says. */
+type Awaiting = "signup" | "unconfirmed-login" | "reset";
+
 const Auth: React.FC = () => {
   const {
     signIn,
@@ -85,6 +161,7 @@ const Auth: React.FC = () => {
     isLoading: authLoading,
   } = useAuth();
   const { t, language } = useLanguage();
+  const en = language === "en";
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -93,12 +170,10 @@ const Auth: React.FC = () => {
   const isResetMode = searchParams.get("mode") === "reset";
 
   const [isLoading, setIsLoading] = useState(false);
-  const [isVerificationSent, setIsVerificationSent] = useState(false);
-  // Tracks whether the verification screen was reached because login was
-  // attempted on an unconfirmed account, vs. a fresh signup. Affects the
-  // copy on the screen but the resend action is the same.
-  const [verificationReason, setVerificationReason] = useState<"signup" | "unconfirmed-login">("signup");
-  const [isResending, setIsResending] = useState(false);
+  // What went wrong, said in the form: a toast is gone before it is acted on.
+  const [problem, setProblem] = useState<string | null>(null);
+  const [awaiting, setAwaiting] = useState<Awaiting | null>(null);
+  const { remaining: resendIn, start: startResendWait } = useCooldown();
   const [activeTab, setActiveTab] = useState(searchParams.get("mode") === "signup" ? "signup" : "login");
   const [view, setView] = useState<"auth" | "forgot-password" | "reset-password">(
     (isResetPasswordPath || isResetMode) ? "reset-password" : "auth"
@@ -117,16 +192,13 @@ const Auth: React.FC = () => {
     if (isResetPasswordPath || isResetMode) setView("reset-password");
   }, [isResetPasswordPath, isResetMode]);
 
-  // Form states
+  // Each view starts without the last one's error.
+  useEffect(() => { setProblem(null); }, [view, activeTab, awaiting]);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
-  // One toggle per field — sharing a single boolean across login/signup
-  // would reveal both fields at once even if only one is on screen.
-  const [showLoginPwd, setShowLoginPwd] = useState(false);
-  const [showSignupPwd, setShowSignupPwd] = useState(false);
-  const [showNewPwd, setShowNewPwd] = useState(false);
 
   const leaveRecoveryMode = async (nextPath: string = "/auth") => {
     if (isRecoveryMode) {
@@ -134,176 +206,110 @@ const Auth: React.FC = () => {
     }
     navigate(nextPath, { replace: true, state: { bypassRecoveryRedirect: true } });
   };
+  const backToSignIn = () => { setAwaiting(null); setActiveTab("login"); setView("auth"); };
 
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Supabase sends one email a minute: the wait starts with each one, so
+  // "send it again" doesn't fail the moment it appears.
+  const waitForEmail = (kind: Awaiting) => {
+    setAwaiting(kind);
+    startResendWait(kind === "unconfirmed-login" ? 0 : 60);
+  };
+
+  /** Runs one form: one thing at a time, and its error said in the form. */
+  const run = async (action: () => Promise<void>, explain: (error: unknown) => string | null) => {
     setIsLoading(true);
+    setProblem(null);
     try {
+      await action();
+    } catch (error) {
+      setProblem(isRateLimitError(error) ? t("auth.rateLimited") : explain(error));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSignIn = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
       const result = await signIn(email.trim(), password);
       if (result?.error) throw result.error;
       toast.success(t("auth.welcomeBack"));
       // The sign-in sets the user; <ReturnAfterSignIn /> then takes them back.
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      // Supabase rejects sign-in on unconfirmed accounts with this error.
-      // Surface a recovery path instead of just a dead-end toast.
-      const lower = message.toLowerCase();
-      if (lower.includes("email not confirmed") || lower.includes("not confirmed")) {
-        setVerificationReason("unconfirmed-login");
-        setIsVerificationSent(true);
-        return;
-      }
-      // Map to our own copy instead of surfacing the raw Supabase message,
-      // which can leak internals (rate-limit values, account state).
-      toast.error(
-        lower.includes("invalid login credentials")
-          ? t("auth.invalidCredentials")
-          : isRateLimitError(error) ? t("auth.rateLimited") : t("auth.loginFailed")
-      );
-    } finally {
-      setIsLoading(false);
-    }
+    }, (error) => {
+      // Supabase refuses an account whose address was never confirmed: offer
+      // the way out rather than a dead end.
+      if (messageOf(error).includes("not confirmed")) { waitForEmail("unconfirmed-login"); return null; }
+      // Our own words, never the raw ones, which can tell more than they should.
+      return messageOf(error).includes("invalid login credentials") ? t("auth.invalidCredentials") : t("auth.loginFailed");
+    });
   };
 
-  const handleSignUp = async (e: React.FormEvent) => {
+  const handleSignUp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 8) {
-      toast.error(t("auth.passwordTooShort"));
-      return;
-    }
-    setIsLoading(true);
-    try {
+    if (password.length < 8) { setProblem(t("auth.passwordTooShort")); return; }
+    if (isTooLong(password)) { setProblem(t("auth.passwordTooLong")); return; }
+    void run(async () => {
       const result = await signUp({ email: email.trim(), password, displayName: displayName.trim() });
-
-      // Treat the "User already registered" error path the same as a fresh
-      // signup that needs email verification — Supabase otherwise returns a
-      // distinguishing message that lets a stranger probe whether an email
-      // is registered. Always show the verification screen and let the
-      // confirmation email do the real disambiguation.
-      if (result?.error) {
-        const message = (result.error.message || '').toLowerCase();
-        if (message.includes('registered') || message.includes('exists') || message.includes('already')) {
-          setVerificationReason("signup");
-          setIsVerificationSent(true);
-          toast.success(t("auth.signupGeneric"));
-          return;
-        }
-        throw result.error;
-      }
-
-      // Email confirmation needed: user exists but no session yet.
-      if (result?.data?.user && !result?.data?.session) {
-        setVerificationReason("signup");
-        setIsVerificationSent(true);
-        toast.success(t("auth.accountCreatedVerify"));
-      } else {
-        // Autoconfirm is on — user is immediately signed in
-        toast.success(t("auth.accountCreatedWelcome"));
-      }
-    } catch (error) {
-      // Never the underlying message, which can tell whether the email
-      // exists; only the cases the reader can do something about.
-      toast.error(
-        isWeakPasswordError(error) ? t("auth.passwordWeak")
-          : isRateLimitError(error) ? t("auth.rateLimited")
-            : t("auth.signupFailed")
-      );
-    } finally {
-      setIsLoading(false);
-    }
+      // An address that already has an account gets the same answer as a new
+      // one, word for word: anything else would let a stranger find out who
+      // has an account here. The email (or its absence) does the rest.
+      if (result?.error && !/registered|exists|already/.test(messageOf(result.error))) throw result.error;
+      if (result?.data?.session) toast.success(t("auth.accountCreatedWelcome"));
+      else waitForEmail("signup");
+    }, (error) => (isWeakPasswordError(error) ? t("auth.passwordWeak") : t("auth.signupFailed")));
   };
 
-  // Supabase's rate-limit errors carry exact timings ("you can only request
-  // this after 47 seconds"), which both leaks backend policy and reads badly.
-  // handleSignIn/handleSignUp already map provider errors to our own copy;
-  // these helpers extend the same treatment to the remaining flows.
-  const isRateLimitError = (error: unknown): boolean => {
-    const message = (error instanceof Error ? error.message : "").toLowerCase();
-    return (
-      message.includes("security purposes") ||
-      message.includes("rate limit") ||
-      message.includes("too many")
-    );
-  };
+  const handleGoogleSignIn = () => run(async () => {
+    const result = await signInWithGoogle();
+    if (result?.error) throw result.error;
+    // On success the browser leaves for Google.
+  }, () => t("auth.googleFailed"));
 
-  // Supabase refuses short passwords and ones known from leaks.
-  const isWeakPasswordError = (error: unknown): boolean =>
-    (error as { code?: string } | null)?.code === "weak_password" ||
-    /weak|easy to guess|pwned|leaked/i.test(error instanceof Error ? error.message : "");
-
-  const handleGoogleSignIn = async () => {
-    setIsLoading(true);
-    try {
-      const result = await signInWithGoogle();
-      if (result?.error) throw result.error;
-      // OAuth redirects immediately on success. No success toast needed here.
-    } catch (error) {
-      toast.error(isRateLimitError(error) ? t("auth.rateLimited") : t("auth.googleFailed"));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleForgotPassword = async (e: React.FormEvent) => {
+  const handleForgotPassword = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    try {
+    // Supabase answers the same for an address it doesn't know, so this can't
+    // be used to find out who has an account; neither can what we say.
+    void run(async () => {
       const result = await sendPasswordReset(email.trim());
       if (result?.error) throw result.error;
-      toast.success(t("auth.resetLinkSent"));
-      setView("auth");
-    } catch (error) {
-      // Never surface the raw message here: Supabase returns success for
-      // unknown addresses by design (so this endpoint can't be used to probe
-      // who has an account), and echoing its errors would undo that.
-      toast.error(isRateLimitError(error) ? t("auth.rateLimited") : t("auth.resetLinkFailed"));
-    } finally {
-      setIsLoading(false);
-    }
+      waitForEmail("reset");
+    }, () => t("auth.resetLinkFailed"));
   };
 
-  const handleResetPassword = async (e: React.FormEvent) => {
+  const handleResetPassword = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 8) {
-      toast.error(t("auth.passwordTooShort"));
-      return;
-    }
-    setIsLoading(true);
-    try {
-      // When coming from the callback, user already has a valid session
-      // from the magic link — we can directly update the password
+    if (newPassword.length < 8) { setProblem(t("auth.passwordTooShort")); return; }
+    if (isTooLong(newPassword)) { setProblem(t("auth.passwordTooLong")); return; }
+    void run(async () => {
+      // From the callback the reader already has the session the emailed link
+      // gave them, so the password can be changed directly.
       const result = await confirmPasswordReset(newPassword);
       if (result?.error) throw result.error;
       await exitRecoveryMode({ signOut: true });
       toast.success(t("auth.passwordUpdated"));
-      setView("auth");
-      setActiveTab("login");
+      backToSignIn();
       navigate("/auth", { replace: true, state: { bypassRecoveryRedirect: true } });
-    } catch (error) {
-      // Map the two cases worth explaining. In particular Supabase's own
-      // length error quotes its server-side minimum, which can contradict
-      // the 8-character rule this form enforces.
-      const raw = (error instanceof Error ? error.message : "").toLowerCase();
-      if (raw.includes("different from the old password") || raw.includes("should be different")) {
-        toast.error(t("auth.passwordSameAsOld"));
-      } else if (raw.includes("password") && raw.includes("characters")) {
-        toast.error(t("auth.passwordTooShort"));
-      } else if (isWeakPasswordError(error)) {
-        toast.error(t("auth.passwordWeak"));
-      } else {
-        toast.error(isRateLimitError(error) ? t("auth.rateLimited") : t("auth.passwordResetFailed"));
-      }
-    } finally {
-      setIsLoading(false);
-    }
+    }, (error) => {
+      if (/different from the old password|should be different/.test(messageOf(error))) return t("auth.passwordSameAsOld");
+      return isWeakPasswordError(error) ? t("auth.passwordWeak") : t("auth.passwordResetFailed");
+    });
   };
+
+  const handleResend = () => run(async () => {
+    const target = email.trim();
+    if (!target) return;
+    const result = awaiting === "reset" ? await sendPasswordReset(target) : await sendVerification(target);
+    if (result && "error" in result && result.error) throw result.error;
+    startResendWait(60);
+    toast.success(t("auth.resent"));
+  }, () => t("auth.resendFailed"));
 
   // Rendered in every branch below — without it these routes have no
   // <title> at all (the static index.html fallback is stripped at boot).
   // noindex: robots.txt already disallows /auth, this is belt-and-suspenders.
   const pageHead = (
     <PageHead
-      title={view !== "auth" ? t("auth.resetPassword") : activeTab === "signup" ? t("auth.createAccount") : t("auth.loginTab")}
+      title={awaiting ? t("auth.checkEmail") : view !== "auth" ? t("auth.resetPassword") : activeTab === "signup" ? t("auth.createAccount") : t("auth.signIn")}
       description={t("auth.continueJourney")}
       language={language}
     >
@@ -311,85 +317,45 @@ const Auth: React.FC = () => {
     </PageHead>
   );
 
-  // Already signed in and not in a recovery/verification flow — the
-  // login/signup forms are meaningless, so send the user home. (Recovery
-  // sessions render the reset-password view, which must stay reachable.)
-  if (user && view === "auth" && !isVerificationSent && !isRecoveryMode) {
+  // Already signed in and not in a recovery flow — the forms are meaningless,
+  // so send the reader on. That includes one waiting here for an email they
+  // have just confirmed in another tab. (Recovery sessions render the
+  // reset-password view, which must stay reachable.)
+  if (user && view === "auth" && !isRecoveryMode) {
     return <ReturnAfterSignIn />;
   }
 
-  if (isVerificationSent) {
-    const handleResend = async () => {
-      const target = email.trim();
-      if (!target) return;
-      setIsResending(true);
-      try {
-        const result = await sendVerification(target);
-        if (result && 'error' in result && result.error) throw result.error;
-        toast.success(t("auth.resendVerificationSuccess"));
-      } catch {
-        // Don't surface the underlying message — Supabase's resend errors
-        // can leak details (rate-limit values, account state). A generic
-        // failure toast is enough.
-        toast.error(t("auth.resendVerificationFailed"));
-      } finally {
-        setIsResending(false);
-      }
-    };
-
-    const isUnconfirmedLogin = verificationReason === "unconfirmed-login";
-
+  if (awaiting) {
+    const unconfirmed = awaiting === "unconfirmed-login";
     return (
       <AuthFrame language={language}>
         {pageHead}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="max-w-md w-full"
-        >
-          <Card className={`${CARD} text-center`}>
-            <CardHeader>
-              <div className="flex justify-center mb-4">
-                <div className="h-16 w-16 rounded-full flex items-center justify-center" style={{ border: "1px solid var(--line)", color: "var(--gold)" }}>
-                  <Mail className="h-8 w-8" />
-                </div>
-              </div>
-              <h1 className="rs-display" style={{ fontSize: 40, lineHeight: 1.05 }}>
-                {isUnconfirmedLogin ? t("auth.emailNotConfirmedTitle") : t("auth.checkEmail")}
-              </h1>
-              <CardDescription className="text-[17px] leading-relaxed text-[color:var(--text-dim)]">
-                {isUnconfirmedLogin
-                  ? t("auth.emailNotConfirmedDesc")
-                  : `${t("auth.verificationSentTo")} ${email}`}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="font-ui text-[13px] text-[color:var(--text-mute)]">
-                {t("auth.didntGetEmail")}
-              </p>
-              <Button
-                type="button"
-                className={PRIMARY}
-                onClick={handleResend}
-                disabled={isResending || !email.trim()}
-              >
-                {isResending ? (
-                  <Loader2 className="animate-spin h-5 w-5" />
-                ) : (
-                  t("auth.resendVerification")
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                type="button"
-                className={GHOST}
-                onClick={() => navigate("/")}
-              >
-                {t("auth.goHome")}
-              </Button>
-            </CardContent>
-          </Card>
-        </motion.div>
+        <div role="status" className="grid grid-cols-1 gap-3 justify-items-center text-center">
+          <span className="grid place-items-center h-16 w-16 mb-1 rounded-full" style={{ border: "1px solid var(--line)", color: "var(--gold)" }}>
+            <Mail className="h-8 w-8" aria-hidden="true" />
+          </span>
+          <h1 className="rs-display" style={{ fontSize: "clamp(34px, 4vw, 44px)", lineHeight: 1.05 }}>
+            {unconfirmed ? t("auth.emailNotConfirmedTitle") : t("auth.checkEmail")}
+          </h1>
+          <p className={LEDE}>
+            {unconfirmed ? t("auth.emailNotConfirmedDesc")
+              : awaiting === "reset"
+                ? (en ? `If ${email.trim()} has an account here, a link to choose a new password is on its way.` : `Dacă ${email.trim()} are un cont aici, linkul pentru o parolă nouă este pe drum.`)
+                : `${t("auth.verificationSentTo")} ${email.trim()}.`}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 text-center">
+          <p className={HINT}>
+            {t("auth.didntGetEmail")}
+            {awaiting === "signup" && <> {en ? "If you already have an account with this address, sign in instead." : "Dacă ai deja un cont cu această adresă, intră în el."}</>}
+          </p>
+          <Problem>{problem}</Problem>
+          <Button className={PRIMARY} onClick={handleResend} disabled={isLoading || resendIn > 0 || !email.trim()}>
+            {isLoading && <Loader2 className="animate-spin" aria-hidden="true" />}
+            {t("auth.resend")}{resendIn > 0 && <span className="tabular-nums">({resendIn} s)</span>}
+          </Button>
+          <Button variant="outline" className={GHOST} onClick={backToSignIn}>{t("auth.backToSignIn")}</Button>
+        </div>
       </AuthFrame>
     );
   }
@@ -398,109 +364,29 @@ const Auth: React.FC = () => {
     return (
       <AuthFrame language={language}>
         {pageHead}
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="max-w-md w-full"
-        >
-          <Card className={`${CARD}`}>
-            <CardHeader className="gap-2.5">
-              <Rosette size="sm" className="mb-1.5" />
-              <p className="rs-eyebrow">{language === "en" ? "Forgotten password" : "Parolă uitată"}</p>
-              <h1 className="rs-display" style={{ fontSize: "clamp(36px, 4vw, 52px)", lineHeight: 1.02 }}>
-                {t("auth.resetPassword")}
-              </h1>
-              <CardDescription className="text-[17px] leading-relaxed text-[color:var(--text-dim)]">
-                {t("auth.resetPasswordDesc")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleForgotPassword} className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="rs-field-label" htmlFor="reset-email">Email</Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
-                    <Input
-                      id="reset-email"
-                      autoComplete="email"
-                      type="email"
-                      placeholder="email@example.com"
-                      className={`pl-10 ${INPUT}`}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      maxLength={254}
-                    />
-                  </div>
-                </div>
-                <Button type="submit" className={PRIMARY} disabled={isLoading}>
-                  {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : t("auth.sendLink")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className={QUIET}
-                  onClick={() => setView("auth")}
-                >
-                  {t("auth.backToLogin")}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </motion.div>
+        <Head eyebrow={en ? "Forgotten password" : "Parolă uitată"} title={t("auth.resetPassword")}>{t("auth.resetPasswordDesc")}</Head>
+        <form onSubmit={handleForgotPassword} className="space-y-4">
+          <EmailField id="reset-email" value={email} onChange={setEmail} />
+          <Problem>{problem}</Problem>
+          <Submit busy={isLoading}>{t("auth.sendLink")}</Submit>
+          <Button variant="ghost" className={QUIET} onClick={() => setView("auth")}>{t("auth.backToSignIn")}</Button>
+        </form>
       </AuthFrame>
     );
   }
 
   if (view === "reset-password") {
-    // If user has no session and not coming from reset mode, show error state
+    // No session and nothing on its way: the link was used, or is too old.
     if (!user && (!isResetMode || !authLoading)) {
       return (
         <AuthFrame language={language}>
-        {pageHead}
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="max-w-md w-full"
-          >
-            <Card className={`${CARD}`}>
-              <CardHeader className="gap-2.5">
-                <Rosette size="sm" className="mb-1.5" />
-                <p className="rs-eyebrow">{language === "en" ? "The link has expired" : "Linkul a expirat"}</p>
-                <h1 className="rs-display" style={{ fontSize: "clamp(36px, 4vw, 52px)", lineHeight: 1.02 }}>
-                  {t("auth.invalidResetLink")}
-                </h1>
-                <CardDescription className="text-[17px] leading-relaxed text-[color:var(--text-dim)]">
-                  {t("auth.invalidResetLinkDesc")}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="font-ui text-[13px] text-[color:var(--text-mute)]">
-                  {t("auth.invalidResetLinkHelp")}
-                </p>
-                <Button
-                  className={PRIMARY}
-                  onClick={async () => {
-                    setView("forgot-password");
-                    await leaveRecoveryMode("/auth");
-                  }}
-                >
-                  {t("auth.requestNewLink")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className={QUIET}
-                  onClick={async () => {
-                    setView("auth");
-                    await leaveRecoveryMode("/auth");
-                  }}
-                >
-                  {t("auth.backToLogin")}
-                </Button>
-              </CardContent>
-            </Card>
-          </motion.div>
+          {pageHead}
+          <Head eyebrow={en ? "The link has expired" : "Linkul a expirat"} title={t("auth.invalidResetLink")}>{t("auth.invalidResetLinkDesc")}</Head>
+          <div className="space-y-4">
+            <p className={HINT}>{t("auth.invalidResetLinkHelp")}</p>
+            <Button className={PRIMARY} onClick={() => { setView("forgot-password"); void leaveRecoveryMode("/auth"); }}>{t("auth.requestNewLink")}</Button>
+            <Button variant="ghost" className={QUIET} onClick={() => { setView("auth"); void leaveRecoveryMode("/auth"); }}>{t("auth.backToSignIn")}</Button>
+          </div>
         </AuthFrame>
       );
     }
@@ -508,296 +394,85 @@ const Auth: React.FC = () => {
     return (
       <AuthFrame language={language}>
         {pageHead}
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="max-w-md w-full"
-        >
-          <Card className={`${CARD}`}>
-            <CardHeader className="gap-2.5">
-              <Rosette size="sm" className="mb-1.5" />
-              <p className="rs-eyebrow">{language === "en" ? "A new password" : "O parolă nouă"}</p>
-              <h1 className="rs-display" style={{ fontSize: "clamp(36px, 4vw, 52px)", lineHeight: 1.02 }}>
-                {t("auth.newPassword")}
-              </h1>
-              <CardDescription className="text-[17px] leading-relaxed text-[color:var(--text-dim)]">
-                {t("auth.newPasswordDesc")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleResetPassword} className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="rs-field-label" htmlFor="new-password">{t("auth.newPassword")}</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
-                    <Input
-                      id="new-password"
-                      autoComplete="new-password"
-                      type={showNewPwd ? "text" : "password"}
-                      className={`pl-10 pr-11 ${INPUT}`}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      required
-                      minLength={8}
-                      maxLength={72}
-                      aria-describedby="new-password-hint"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPwd(s => !s)}
-                      aria-label={showNewPwd ? t("auth.hidePassword") : t("auth.showPassword")}
-                      aria-pressed={showNewPwd}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 grid place-items-center rounded-full text-muted-foreground hover:text-[color:var(--gold)] transition-colors"
-                    >
-                      {showNewPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                  <p id="new-password-hint" className="font-ui text-[13px] text-[color:var(--text-mute)]">{t("auth.passwordHint")}</p>
-                </div>
-                <Button type="submit" className={PRIMARY} disabled={isLoading}>
-                  {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : t("auth.resetPassword")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className={QUIET}
-                  onClick={async () => {
-                    setView("auth");
-                    await leaveRecoveryMode("/auth");
-                  }}
-                >
-                  {t("auth.cancel")}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </motion.div>
+        <Head eyebrow={en ? "Almost there" : "Aproape gata"} title={t("auth.newPassword")}>{t("auth.newPasswordDesc")}</Head>
+        <form onSubmit={handleResetPassword} className="space-y-4">
+          <PasswordField id="new-password" label={t("auth.newPassword")} isNew value={newPassword} onChange={setNewPassword} />
+          <Problem>{problem}</Problem>
+          <Submit busy={isLoading}>{t("auth.savePassword")}</Submit>
+          <Button variant="ghost" className={QUIET} onClick={() => { setView("auth"); void leaveRecoveryMode("/auth"); }}>{t("auth.cancel")}</Button>
+        </form>
       </AuthFrame>
     );
   }
 
+  const google = (
+    <>
+      <div className="flex items-center gap-3 my-4">
+        <Thread className="flex-1" />
+        <span className="sb-meta">{t("auth.orContinueWith")}</span>
+        <Thread className="flex-1" />
+      </div>
+      <Button variant="outline" className={GHOST} onClick={handleGoogleSignIn} disabled={isLoading}>
+        <GoogleIcon />
+        {en ? "Continue with Google" : "Continuă cu Google"}
+      </Button>
+    </>
+  );
+
   return (
     <AuthFrame language={language}>
       {pageHead}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="max-w-md w-full"
-      >
-        <Card className={`${CARD}`}>
-          <CardHeader className="gap-2.5">
-            <Rosette size="sm" className="mb-1.5" />
-            <p className="rs-eyebrow">
-              {activeTab === "login"
-                ? (language === "en" ? "Welcome back" : "Bine ai revenit")
-                : (language === "en" ? "A reader's account" : "Un cont de cititor")}
-            </p>
-            <h1 className="rs-display" style={{ fontSize: "clamp(40px, 4.4vw, 60px)", lineHeight: 1 }}>
-              {activeTab === "login" ? t("auth.continueJourney") : t("auth.startStory")}
-            </h1>
-          </CardHeader>
-          <CardContent>
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-              <TabsList className="grid w-full grid-cols-2 rounded-full p-1 h-12 bg-transparent border border-[color:var(--line)]">
-                <TabsTrigger value="login" className="rounded-full font-ui font-semibold text-[14px] data-[state=active]:bg-[color:var(--gold)] data-[state=active]:text-[color:var(--on-gold)]">{t("auth.loginTab")}</TabsTrigger>
-                <TabsTrigger value="signup" className="rounded-full font-ui font-semibold text-[14px] data-[state=active]:bg-[color:var(--gold)] data-[state=active]:text-[color:var(--on-gold)]">{t("auth.signupTab")}</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="login">
-                <form onSubmit={handleSignIn} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="rs-field-label" htmlFor="email">Email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
-                      <Input
-                        id="email"
-                        autoComplete="email"
-                        type="email"
-                        placeholder="email@example.com"
-                        className={`pl-10 ${INPUT}`}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        maxLength={254}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="rs-field-label" htmlFor="password">{t("auth.password")}</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
-                      <Input
-                        id="password"
-                        autoComplete="current-password"
-                        type={showLoginPwd ? "text" : "password"}
-                        className={`pl-10 pr-11 ${INPUT}`}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        maxLength={72}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowLoginPwd(s => !s)}
-                        aria-label={showLoginPwd ? t("auth.hidePassword") : t("auth.showPassword")}
-                        aria-pressed={showLoginPwd}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 grid place-items-center rounded-full text-muted-foreground hover:text-[color:var(--gold)] transition-colors"
-                      >
-                        {showLoginPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex justify-end">
-                    <Button 
-                      variant="link" 
-                      className="px-0 h-auto font-display italic text-[16px] text-[color:var(--gold)] underline underline-offset-4"
-                      onClick={() => setView("forgot-password")}
-                      type="button"
-                    >
-                      {t("auth.forgotPassword")}
-                    </Button>
-                  </div>
-                  <Button type="submit" className={PRIMARY} disabled={isLoading}>
-                    {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : t("auth.loginTab")}
-                  </Button>
-                  
-                  <div className="flex items-center gap-3 my-4">
-                    <Thread className="flex-1" />
-                    <span className="sb-meta">{t("auth.orContinueWith")}</span>
-                    <Thread className="flex-1" />
-                  </div>
+      <Head
+        eyebrow={activeTab === "login" ? (en ? "Welcome back" : "Bine ai revenit") : (en ? "A reader's account" : "Un cont de cititor")}
+        title={activeTab === "login" ? t("auth.continueJourney") : t("auth.startStory")}
+      />
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-2 rounded-full p-1 h-12 bg-transparent border border-[color:var(--line)]">
+          <TabsTrigger value="login" className="h-full rounded-full font-ui font-semibold text-[14px] data-[state=active]:bg-[color:var(--gold)] data-[state=active]:text-[color:var(--on-gold)]">{t("auth.signIn")}</TabsTrigger>
+          <TabsTrigger value="signup" className="h-full rounded-full font-ui font-semibold text-[14px] data-[state=active]:bg-[color:var(--gold)] data-[state=active]:text-[color:var(--on-gold)]">{t("auth.signUp")}</TabsTrigger>
+        </TabsList>
 
-                  <div className="flex justify-center">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className={GHOST}
-                      onClick={handleGoogleSignIn}
-                      disabled={isLoading}
-                    >
-                      <GoogleIcon />
-                      {language === "en" ? "Continue with Google" : "Continuă cu Google"}
-                    </Button>
-                  </div>
-                </form>
-              </TabsContent>
+        <TabsContent value="login">
+          <form onSubmit={handleSignIn} className="space-y-4">
+            <EmailField id="email" value={email} onChange={setEmail} />
+            <PasswordField id="password" label={t("auth.password")} value={password} onChange={setPassword} />
+            <div className="flex justify-end">
+              <Button variant="link" className="px-0 h-8 font-display italic text-[17px] text-[color:var(--gold)] underline underline-offset-4" onClick={() => setView("forgot-password")}>
+                {t("auth.forgotPassword")}
+              </Button>
+            </div>
+            <Problem>{problem}</Problem>
+            <Submit busy={isLoading}>{t("auth.signIn")}</Submit>
+            {google}
+          </form>
+        </TabsContent>
 
-              <TabsContent value="signup">
-                <form onSubmit={handleSignUp} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="rs-field-label" htmlFor="name">{t("auth.displayName")}</Label>
-                    <div className="relative">
-                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
-                      <Input
-                        id="name"
-                        autoComplete="name"
-                        placeholder="Ion Popescu"
-                        className={`pl-10 ${INPUT}`}
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        required
-                        maxLength={100}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="rs-field-label" htmlFor="signup-email">Email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
-                      <Input
-                        id="signup-email"
-                        autoComplete="email"
-                        type="email"
-                        placeholder="email@example.com"
-                        className={`pl-10 ${INPUT}`}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        maxLength={254}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="rs-field-label" htmlFor="signup-password">{t("auth.password")}</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
-                      <Input
-                        id="signup-password"
-                        autoComplete="new-password"
-                        type={showSignupPwd ? "text" : "password"}
-                        className={`pl-10 pr-11 ${INPUT}`}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        minLength={8}
-                        maxLength={72}
-                        aria-describedby="signup-password-hint"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowSignupPwd(s => !s)}
-                        aria-label={showSignupPwd ? t("auth.hidePassword") : t("auth.showPassword")}
-                        aria-pressed={showSignupPwd}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 grid place-items-center rounded-full text-muted-foreground hover:text-[color:var(--gold)] transition-colors"
-                      >
-                        {showSignupPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                    <p id="signup-password-hint" className="font-ui text-[13px] text-[color:var(--text-mute)]">{t("auth.passwordHint")}</p>
-                  </div>
-                  <Button type="submit" className={PRIMARY} disabled={isLoading}>
-                    {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : t("auth.createAccount")}
-                  </Button>
-                  
-                  <div className="flex items-center gap-3 my-4">
-                    <Thread className="flex-1" />
-                    <span className="sb-meta">{t("auth.orContinueWith")}</span>
-                    <Thread className="flex-1" />
-                  </div>
-                  
-                  <div className="flex justify-center">
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      className={GHOST} 
-                      onClick={handleGoogleSignIn}
-                      disabled={isLoading}
-                    >
-                      <GoogleIcon />
-                      {language === "en" ? "Continue with Google" : "Continuă cu Google"}
-                    </Button>
-                  </div>
-                </form>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-          <CardFooter className="flex flex-col justify-center py-4 relative border-t-0">
-            <Thread className="absolute top-0 left-8 right-8" style={{ opacity: 0.3 }} />
-            {/* What signing up agrees to, beside the buttons that do it (both
-                the form and Google, which also creates an account). This line
-                used to read "By continuing, you agree to explore the rich
-                history and culture of Romania": no terms, no policy, no age. */}
-            <p className="sb-meta text-center px-4">
-              {language === "en" ? (
-                <>By creating an account or continuing with Google, you confirm you're at least 16 and agree to our <Link to="/terms" className="sb-link">Terms of Service</Link>. Our <Link to="/privacy" className="sb-link">Privacy Policy</Link> explains how we handle your data.</>
-              ) : (
-                <>Creând un cont sau continuând cu Google, confirmi că ai cel puțin 16 ani și ești de acord cu <Link to="/terms" className="sb-link">Termenii și condițiile</Link>. <Link to="/privacy" className="sb-link">Politica de confidențialitate</Link> explică cum îți gestionăm datele.</>
-              )}
-            </p>
-          </CardFooter>
-        </Card>
-      </motion.div>
+        <TabsContent value="signup">
+          <form onSubmit={handleSignUp} className="space-y-4">
+            <Field id="name" label={t("auth.displayName")} icon={User} autoComplete="nickname" placeholder="Ion Popescu" maxLength={60} hint={t("auth.displayNameHint")} value={displayName} onChange={setDisplayName} />
+            <EmailField id="signup-email" value={email} onChange={setEmail} />
+            <PasswordField id="signup-password" label={t("auth.password")} isNew value={password} onChange={setPassword} />
+            <Problem>{problem}</Problem>
+            <Submit busy={isLoading}>{t("auth.createAccount")}</Submit>
+            {google}
+          </form>
+        </TabsContent>
+      </Tabs>
+
+      {/* What signing up agrees to, beside the buttons that do it (both the
+          form and Google, which also creates an account). */}
+      <footer className="grid grid-cols-1 gap-5">
+        <Thread style={{ opacity: 0.3 }} />
+        <p className="sb-meta text-center m-0">
+          {en ? (
+            <>By creating an account or continuing with Google, you confirm you're at least 16 and agree to our <Link to="/terms" className="sb-link">Terms of Service</Link>. Our <Link to="/privacy" className="sb-link">Privacy Policy</Link> explains how we handle your data.</>
+          ) : (
+            <>Creând un cont sau continuând cu Google, confirmi că ai cel puțin 16 ani și ești de acord cu <Link to="/terms" className="sb-link">Termenii și condițiile</Link>. <Link to="/privacy" className="sb-link">Politica de confidențialitate</Link> explică cum îți gestionăm datele.</>
+          )}
+        </p>
+      </footer>
     </AuthFrame>
   );
 };
 
-// Wrapped at the export so framer-motion's reduced-motion handling travels
-// with this lazy chunk instead of the app entry point. See
-// components/ui/reduced-motion-config.tsx.
-const AuthPage: React.FC = () => (
-  <ReducedMotionConfig>
-    <Auth />
-  </ReducedMotionConfig>
-);
-
-export default AuthPage;
+export default Auth;

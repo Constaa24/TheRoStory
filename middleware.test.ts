@@ -32,8 +32,8 @@ describe('share cards (middleware.ts)', () => {
     expect(ro).toContain('<html lang="ro">');
     expect(ro).toContain('Povești din România');
     expect(ro).toContain('<link rel="canonical" href="https://therostory.com/ro" />');
-    expect(await (await visit('/support/'))!.text()).toContain('Become a contributor');
-    expect(await (await visit('/ro/terms'))!.text()).toContain('Termeni și Condiții');
+    expect(await (await visit('/support/'))!.text()).toContain('Become a supporter');
+    expect(await (await visit('/ro/terms'))!.text()).toContain('Termeni și condiții');
   });
 
   it('leaves people, search engines and unknown pages to the site', async () => {

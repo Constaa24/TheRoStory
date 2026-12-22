@@ -81,14 +81,7 @@ const mount = () => {
         <LanguageProvider language={language}>
           <AuthProvider>
             <FavoritesProvider>
-              {/* framer-motion is deliberately NOT imported here. Importing it
-                  at the entry point put the whole library (~41 kB gzipped) in
-                  the eager bundle for every visitor, including the many routes
-                  that never animate anything. The four pages that do use it
-                  (Auth, AuthCallback, Map, Profile) are lazy-loaded and each
-                  wrap themselves in <ReducedMotionConfig>, so the library now
-                  loads only with those chunks. CSS-driven motion honors
-                  prefers-reduced-motion via the media query in index.css. */}
+
               {/* The theme provider wraps the toaster as well as the app.
                   It used to live inside App, with <Toaster /> beside App
                   here — outside it — so useTheme() inside the toaster had

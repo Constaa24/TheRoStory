@@ -302,7 +302,7 @@ export type AdminUserSummary = {
   suspended: boolean;
 };
 
-export type AdminUsersPage = {
+type AdminUsersPage = {
   users: AdminUserSummary[];
   page: number;
   perPage: number;
@@ -434,7 +434,6 @@ const PLACE_COLUMNS =
 const ATLAS_COLUMNS =
   `id, title_en, title_ro, type, subtype, media_url, poster_url, media_urls, location, category_id, created_at, ${PLACE_COLUMNS}`;
 
-
 /**
  * Every published story with what the Atlas draws: title, format, cover,
  * county, and the exact place and dates when the story has them. Unlike the
@@ -535,7 +534,7 @@ export const JOURNEY_LIMITS = {
 } as const;
 
 /** The slug shape the journeys table enforces: lowercase words joined by hyphens. */
-export const JOURNEY_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /**
  * Creates or updates a journey and replaces its stops. `originalId` is the
@@ -545,7 +544,7 @@ export const JOURNEY_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const saveJourney = async (journey: Journey, originalId?: string): Promise<void> => {
   const titleEn = journey.titleEn.trim();
   const titleRo = journey.titleRo.trim();
-  if (!JOURNEY_ID_PATTERN.test(journey.id) || journey.id.length > JOURNEY_LIMITS.ID_MAX) {
+  if (!SLUG_PATTERN.test(journey.id) || journey.id.length > JOURNEY_LIMITS.ID_MAX) {
     throw new Error('Journey id must be lowercase words joined by hyphens');
   }
   if (!titleEn || !titleRo) throw new Error('Both titles are required');
@@ -858,7 +857,6 @@ const placeDateRow = (p: ArticlePlaceDate): Record<string, unknown> => {
   };
 };
 
-
 export const NOTE_MAX = 800;
 
 const noteRow = (note: { en: string | null; ro: string | null }): Record<string, unknown> => {
@@ -987,17 +985,23 @@ const validateArticleInput = (input: Omit<NewArticleInput, 'userId'>): void => {
   }
 };
 
-export const createArticle = async (input: NewArticleInput): Promise<{ id: string }> => {
+export const newArticleId = (): string => `art_${crypto.randomUUID()}`;
+
+/**
+ * Saves a new story. The editor keeps one id for as long as it is open: when
+ * the answer to a first try was lost on the way, the story is already there,
+ * and the second try updates it instead of making a twin.
+ */
+export const createArticle = async (input: NewArticleInput, id: string): Promise<void> => {
   if (!input.userId) throw new Error(say('Please sign in again.', 'Autentifică-te din nou.'));
   validateArticleInput(input);
 
-  const id = `art_${crypto.randomUUID()}`;
-
   const { error } = await supabase.from('articles').insert(articleRow(input, id));
+  // 23505: a row with this id exists already.
+  if (error?.code === '23505') return updateArticle({ ...input, id });
   if (error) throw error;
 
   invalidatePublicContentCache();
-  return { id };
 };
 
 /** The row a new story is saved as (createArticle), and what the editors' Preview shows. */
@@ -1438,13 +1442,14 @@ export const fetchCommentsThroughPage = async (
 };
 
 /**
- * Posts a reader's note: "ok", "rate-limited" (the database allows five a
- * minute: the insert policy's private.comment_count_last_minute check, which
- * refuses with an RLS violation), or "failed".
+ * Posts a reader's note: "ok", "refused" (the insert policy said no), or
+ * "failed". Nearly always a refusal means more than five notes in a minute
+ * (private.comment_count_last_minute); a suspended account, or a story just
+ * taken down, answers the same way.
  */
 export const postComment = async (
   comment: Pick<Comment, 'articleId' | 'userId' | 'content'>
-): Promise<'ok' | 'rate-limited' | 'failed'> => {
+): Promise<'ok' | 'refused' | 'failed'> => {
   // user_display_name is set server-side by the set_comment_display_name
   // BEFORE INSERT trigger (migrations 20260507/20260508). Sending one from
   // the client used to look meaningful but was always discarded — strip it
@@ -1455,9 +1460,7 @@ export const postComment = async (
       ...comment
     }));
     if (!error) return 'ok';
-    // A signed-in reader posting as themselves fails the insert policy only
-    // on its rate limit.
-    if (error.code === '42501') return 'rate-limited';
+    if (error.code === '42501') return 'refused';
     console.error("Error posting comment to Supabase:", error);
     return 'failed';
   } catch (error) {
@@ -1730,7 +1733,7 @@ export type OrphanedMediaReport = {
   files: OrphanedMediaFile[];
 };
 
-export type OrphanedMediaPurgeResult = {
+type OrphanedMediaPurgeResult = {
   bucket: StorageBucket;
   minAgeHours: number;
   candidates: number;
@@ -1788,7 +1791,7 @@ export const deleteOwnAccount = async (): Promise<boolean> => {
   }
 };
 
-export type UserDataExport = {
+type UserDataExport = {
   exportedAt: string;
   account: {
     id: string;
@@ -2022,7 +2025,7 @@ export const asMb = (bytes: number): number => Math.round(bytes / (1024 * 1024))
 
 type UploadKind = 'image' | 'video';
 
-export type UploadUserFileOptions = {
+type UploadUserFileOptions = {
   /** 'articles' | 'avatars' — the storage bucket to write to. */
   bucket: string;
   /** What the file must be — controls extension allowlist + MIME check. */
@@ -2038,6 +2041,8 @@ export type UploadUserFileOptions = {
   maxBytes?: number;
   /** Called with 0–100 as the file goes up. A film takes minutes: say how far along it is. */
   onProgress?: (percent: number) => void;
+  /** Stops an upload with `onProgress` on its way; it then fails with an AbortError. */
+  signal?: AbortSignal;
 };
 
 /**
@@ -2045,7 +2050,7 @@ export type UploadUserFileOptions = {
  * with XMLHttpRequest: fetch, which the library uses, can't report how much
  * of a body has gone up.
  */
-const uploadWithProgress = async (bucket: string, path: string, file: File, cacheControl: string, onProgress: (percent: number) => void): Promise<void> => {
+const uploadWithProgress = async (bucket: string, path: string, file: File, cacheControl: string, onProgress: (percent: number) => void, signal?: AbortSignal): Promise<void> => {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error(say('Please sign in again.', 'Autentifică-te din nou.'));
@@ -2066,13 +2071,16 @@ const uploadWithProgress = async (bucket: string, path: string, file: File, cach
       try { message = (JSON.parse(xhr.responseText) as { message?: string }).message ?? ''; } catch { /* not JSON */ }
       if (message) reject(new Error(message)); else failed();
     };
+    const stopped = () => reject(new DOMException('The upload was stopped', 'AbortError'));
     xhr.onerror = failed;
-    xhr.onabort = failed;
+    xhr.onabort = stopped;
+    if (signal?.aborted) { stopped(); return; }
+    signal?.addEventListener('abort', () => xhr.abort(), { once: true });
     xhr.send(form);
   });
 };
 
-export type UploadUserFileResult = {
+type UploadUserFileResult = {
   publicUrl: string;
   /** Path inside the bucket; useful for cleanup on rollback. */
   storagePath: string;
@@ -2162,7 +2170,7 @@ export const uploadUserFile = async (
   // the default, so a deleted account's picture doesn't linger in caches.
   const cacheControl = bucket === 'articles' ? '31536000' : '3600';
   if (opts.onProgress) {
-    await uploadWithProgress(bucket, path, file, cacheControl, opts.onProgress);
+    await uploadWithProgress(bucket, path, file, cacheControl, opts.onProgress, opts.signal);
   } else {
     const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, { upsert: false, cacheControl });
     if (uploadError) throw uploadError;

@@ -21,7 +21,7 @@ const Support: React.FC = () => {
   const content = {
     en: {
       title: "Help keep the\narchive open.",
-      subtitle: "Become a contributor",
+      subtitle: "Become a supporter",
       intro: "The RoStory is reader-supported. Your contribution funds field research, the pictures and films, translation, and the slow work of listening.",
       revolut: "Revolut", paypal: "PayPal", bankTransfer: "Bank transfer",
       revolutDesc: "Quickest. Direct from your Revolut wallet.",
@@ -51,7 +51,7 @@ const Support: React.FC = () => {
     },
     ro: {
       title: "Ajută să ținem\narhiva deschisă.",
-      subtitle: "Devino contribuitor",
+      subtitle: "Devino susținător",
       intro: "The RoStory este susținut de cititori. Contribuția ta finanțează cercetarea pe teren, imaginile și filmele, traducerea și munca lentă de a asculta.",
       revolut: "Revolut", paypal: "PayPal", bankTransfer: "Transfer bancar",
       revolutDesc: "Cel mai rapid. Direct din portofelul tău Revolut.",
@@ -96,61 +96,31 @@ const Support: React.FC = () => {
 
   const en = language === 'en';
 
-
-
   const tiers = [
-
     {
-
       label: t.revolut,
-
       icon: <RevolutIcon className="w-6 h-6" />,
-
       desc: t.revolutDesc,
-
       cta: en ? 'Give with Revolut' : 'Contribuie prin Revolut',
-
       href: "https://revolut.me/manu2492",
-
       // Our recommendation, and labelled as one. The badge used to say "Most
-
       // chosen" — a claim about other readers that nothing measured.
-
       recommended: true,
-
     },
-
     {
-
       label: t.paypal,
-
       icon: <CreditCard className="w-6 h-6" />,
-
       desc: t.paypalDesc,
-
       cta: en ? 'Give with PayPal' : 'Contribuie prin PayPal',
-
-      href: en ? "https://paypal.me/Constaa24?locale.x=en_US&country.x=RO" : "https://paypal.me/Constaa24?locale.x=ro_RO&country.x=RO",
-
+      href: `https://paypal.me/Constaa24?locale.x=${en ? 'en_US' : 'ro_RO'}&country.x=RO`,
     },
-
     {
-
       label: t.bankTransfer,
-
       icon: <Landmark className="w-6 h-6" />,
-
       desc: t.bankDesc,
-
       cta: en ? 'Show bank details' : 'Arată detaliile bancare',
-
-      isDialog: true,
-
     },
-
   ];
-
-
 
   return (
     <div className="rs-in">
@@ -252,7 +222,7 @@ const Support: React.FC = () => {
                   <span className="font-display" style={{ fontSize: 24, color: 'var(--gold-2)' }}>{row.pct}%</span>
                 </div>
                 <div aria-hidden="true" style={{ height: 6, borderRadius: 6, background: 'var(--line-soft)', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${row.pct}%`, borderRadius: 6, background: 'linear-gradient(90deg, var(--gold-deep), var(--gold))' }} />
+                  <div className="sb-fill" style={{ height: '100%', width: `${row.pct}%`, borderRadius: 6, background: 'linear-gradient(90deg, var(--gold-deep), var(--gold))' }} />
                 </div>
               </li>
             ))}

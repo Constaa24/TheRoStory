@@ -61,7 +61,7 @@ export const draftFromArticle = (a: Article): PlaceDateDraft => ({
   timeless: !!a.timeless,
 });
 
-export type PlaceDateError = { field: string; message: string };
+type PlaceDateError = { field: string; message: string };
 
 /** Every problem with the draft, in the editor's language. */
 export const placeDateErrors = (d: PlaceDateDraft, lang: 'en' | 'ro'): PlaceDateError[] => {

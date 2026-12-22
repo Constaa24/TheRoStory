@@ -5,9 +5,9 @@ import { Article, Category, getLocalized } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { toneFor, articleExcerpt, articleCoverUrl, countLabel, joinMeta } from "@/lib/article-utils";
 import { kindWord, placeAndTime, readPhrase } from "@/lib/story-facts";
-import { storageImage } from "@/lib/image-url";
+import { storageCrop, storageCropSet } from "@/lib/image-url";
 
-export interface StoryCardProps {
+interface StoryCardProps {
   article: Article;
   category?: Category;
   language: 'en' | 'ro';
@@ -43,12 +43,19 @@ export const StoryCard = React.memo<StoryCardProps>(({ article, category, langua
   const kind = kindWord(article, language);
   const to = `/article/${article.id}`;
 
-  const cover = (surface: 'card' | 'thumb', className: string, style?: React.CSSProperties) => {
-    const src = storageImage(articleCoverUrl(article), surface);
+  const cover = (shape: 'card' | 'thumb', className: string, style?: React.CSSProperties) => {
+    const picture = articleCoverUrl(article);
     return (
       <span className={className} style={style}>
-        {src ? (
-          <img src={src} alt="" loading="lazy" className="rs-card-img" />
+        {picture ? (
+          <img
+            src={storageCrop(picture, shape === 'card' ? 800 : 200, shape)}
+            srcSet={shape === 'card' ? storageCropSet(picture, [480, 800], 'card') : undefined}
+            sizes={shape === 'card' ? '(min-width: 1100px) 360px, (min-width: 700px) 45vw, 94vw' : undefined}
+            alt=""
+            loading="lazy"
+            className="rs-card-img"
+          />
         ) : (
           <span className="ph absolute inset-0" data-tone={toneFor(article.id)} style={{ border: 0 }} />
         )}
@@ -119,7 +126,7 @@ export const StoryCard = React.memo<StoryCardProps>(({ article, category, langua
         <span className="rs-card-title block" style={size === 'lg' ? { fontSize: 'clamp(30px, 3vw, 40px)' } : undefined}>{title}</span>
         {first && (
           <span className="rs-card-first block">
-            <span aria-hidden="true" className="rs-card-quote">“</span>{first}
+            <span aria-hidden="true" className="rs-card-quote" data-low={language === 'ro' || undefined}>{language === 'ro' ? '„' : '“'}</span>{first}
           </span>
         )}
         <span className="rs-card-meta block" style={{ marginTop: 14 }}>{joinMeta([categoryName, length])}</span>

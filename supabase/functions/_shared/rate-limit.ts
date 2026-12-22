@@ -10,7 +10,7 @@
 
 type RateLimitStore = Map<string, number[]>;
 
-export type RateLimiterOptions = {
+type RateLimiterOptions = {
   /** Unique per function, e.g. "__rostoryContactRateLimit". */
   globalKey: string;
   /** Sliding window length in milliseconds. */

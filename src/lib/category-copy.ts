@@ -1,13 +1,12 @@
 /**
  * One line per category, written for it.
  *
- * The Categories page used to give all eight the same template sentence —
- * "Stories filed under X — long reads, photo essays, and films" — which told
- * a reader nothing about where each route through the archive leads.
+ * The shelves page used to give all eight the same template sentence, which
+ * told a reader nothing about where each route through the archive leads.
  *
- * Keyed by slug, like CATEGORY_IMAGES below. A category
- * added from the dashboard has no entry until someone writes one, and falls
- * back to a neutral line rather than to nothing.
+ * Keyed by slug, like CATEGORY_IMAGES below. A shelf added from the desk
+ * has no entry until someone writes one, and falls back to a neutral line
+ * rather than to nothing.
  */
 const CATEGORY_DESCRIPTIONS: Record<string, { en: string; ro: string }> = {
   history: {

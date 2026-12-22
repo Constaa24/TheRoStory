@@ -19,7 +19,9 @@ const Privacy: React.FC = () => {
   // the offline cache were missing from the list). 2026-11-10 covers daily
   // reads, flagging a note, and the newsletter draft at the desk; 2026-11-13
   // the editors' unsaved copy of a story; 2026-11-17 the page to return
-  // to after signing in; 2026-12-20 a half-written note, kept in the tab.
+  // to after signing in; 2026-12-20 a half-written note, kept in the tab;
+  // 2026-12-22 what Google's profile details are used for, and the legal
+  // basis for messages, flagged notes and audience measurement.
   const lastUpdated = "2026-12-22";
 
   const content = {
@@ -34,7 +36,18 @@ const Privacy: React.FC = () => {
         },
         {
           heading: "What we collect",
-          body: "When you create an account, we store your email address, a display name, and an optional avatar image you upload. When you read articles, we store an anonymous view count per article, in total and per day. When you favorite an article, we store the link between your user ID and that article. When you leave a note, we store its text, the time you posted it, and the user ID it belongs to; your display name is shown publicly beside it. When you flag someone else's note for the editors, we store which note you flagged, linked to your user ID. When you write to us through the contact form, we receive your name, your email address, the subject you chose, and your message. Like any website, the servers that deliver the site see your IP address with each request: we use it for a few minutes, in memory, to stop spam and abuse (too many messages from one address, say), and never store it in our database. Our hosting providers keep short-lived technical logs, as every web host does.",
+          body: [
+            "We keep only what the site needs to do what you ask of it:",
+            { list: [
+              "When you create an account, we store your email address, a display name, and an optional profile picture you upload.",
+              "When you read stories, we store an anonymous view count per story, in total and per day.",
+              "When you save a story to your shelf, we store the link between your user ID and that story.",
+              "When you leave a note, we store its text, the time you posted it, and the user ID it belongs to; your display name is shown publicly beside it.",
+              "When you flag someone else's note for the editors, we store which note you flagged, linked to your user ID.",
+              "When you write to us through the contact form, we receive your name, your email address, the subject you chose, and your message.",
+            ] },
+            "Like any website, the servers that deliver the site see your IP address with each request: we use it for a few minutes, in memory, to stop spam and abuse (too many messages from one address, say), and never store it in our database. Our hosting providers keep short-lived technical logs, as every web host does.",
+          ],
         },
         {
           heading: "Audience measurement",
@@ -54,12 +67,25 @@ const Privacy: React.FC = () => {
         },
         {
           heading: "Where data is stored",
-          body: "Account data and content are stored with Supabase, in its data centre in Ireland (EU); uploaded images are stored there too, in Supabase Storage. The site itself is served by Vercel from servers around the world, and Vercel also provides the audience measurement described above. Emails (newsletter issues, confirmation links, and contact-form messages) are sent through Resend. Signing in with Google involves Google. Vercel, Resend, and Google are based in the United States, as is Supabase's parent company: where your personal data reaches them, the transfer is covered by the EU–US Data Privacy Framework or by the European Commission's Standard Contractual Clauses in each provider's data processing agreement.",
+          body: [
+            "Account data and content are stored with Supabase, in its data centre in Ireland (EU); uploaded images are stored there too, in Supabase Storage. The site itself is served by Vercel from servers around the world, and Vercel also provides the audience measurement described above. Emails (newsletter issues, confirmation links, and contact-form messages) are sent through Resend. Signing in with Google involves Google.",
+            "Vercel, Resend, and Google are based in the United States, as is Supabase's parent company: where your personal data reaches them, the transfer is covered by the EU–US Data Privacy Framework or by the European Commission's Standard Contractual Clauses in each provider's data processing agreement.",
+          ],
         },
         {
           id: "cookies",
           heading: "Cookies and local storage",
-          body: "The site sets no cookies. It does keep a small amount of data in your browser's own storage, none of it used to track you and none of it sent anywhere except where noted. Preferences that persist: your language, your theme (light or dark), your reading text size, the last category filter you chose, and whether you view a shelf as a grid or a list. If you write for the site, the editor also keeps an unsaved copy of the story you are working on, so a closed tab or a crash doesn't lose it, until you save or discard it, sign out, or 30 days pass; and the newsletter draft you are working on. Housekeeping that persists: if you leave a note, the time of your last one, so the form can enforce its own cooldown; and a copy of the site's files, story pictures, and typefaces, kept by your browser so pages open faster and still open offline. Cleared when you close the tab: a flag per article so a single visit is not counted twice, a short timestamp used to recover from a stale page after we publish an update, a flag marking a password-recovery session in progress, a note you have started writing under a story but not posted (it also goes when you post it or sign out), and, while you sign in, the page you were on, so you are brought back to it, and, with Google, two one-time codes that check Google's answer is meant for you. If you are signed in, your login session is also stored here — that is what keeps you signed in between visits, and clearing your browser data signs you out. Everything here is either something you asked for (staying signed in, your language, theme, and text size) or needed for the site to work, so the law requires no consent banner, and you won't see one. You can clear all of it at any time through your browser settings.",
+          body: [
+            "The site sets no cookies. It does keep a small amount of data in your browser's own storage, none of it used to track you and none of it sent anywhere except where noted.",
+            { list: [
+              "Preferences that persist: your language, your theme (light or dark), your reading text size, the last shelf you chose on the home page, and whether you view a shelf as a grid or a list.",
+              "If you write for the site: an unsaved copy of the story you are working on, so a closed tab or a crash doesn't lose it, until you save or discard it, sign out, or 30 days pass; and the newsletter draft you are working on.",
+              "Housekeeping that persists: if you leave a note, the time of your last one, so the form can enforce its own cooldown; and a copy of the site's files, story pictures, and typefaces, kept by your browser so pages open faster and still open offline.",
+              "Cleared when you close the tab: a flag per story so a single visit is not counted twice; a short timestamp used to recover from a stale page after we publish an update; a flag marking a password-recovery session in progress; a note you have started writing under a story but not posted (it also goes when you post it or sign out); and, while you sign in, the page you were on, so you are brought back to it, and, with Google, two one-time codes that check Google's answer is meant for you.",
+              "If you are signed in: your login session, which is what keeps you signed in between visits. Clearing your browser data signs you out.",
+            ] },
+            "Everything here is either something you asked for (staying signed in, your language, theme, and text size) or needed for the site to work, so the law requires no consent banner, and you won't see one. You can clear all of it at any time through your browser settings.",
+          ],
         },
         {
           heading: "Authentication providers",
@@ -67,7 +93,11 @@ const Privacy: React.FC = () => {
         },
         {
           heading: "Your rights",
-          body: "Under the GDPR you can ask to see the data we hold about you, have it corrected or erased, restrict or object to how we use it, and receive it in a portable format; where we rely on your consent, you can withdraw it at any time. Most of this is self-service. You can edit your profile at any time from the Profile page. You can permanently delete your account and all associated content (your stories, notes, saved stories) by clicking 'Delete account' on your profile. You can download a complete copy of your data with the export button on the same page. For anything else, or if something fails, email support@therostory.com; we reply within one month, as the law requires.",
+          body: [
+            "Under the GDPR you can ask to see the data we hold about you, have it corrected or erased, restrict or object to how we use it, and receive it in a portable format; where we rely on your consent, you can withdraw it at any time.",
+            "Most of this is self-service. You can edit your profile at any time from the Profile page. You can permanently delete your account and all associated content (your stories, notes, saved stories) by clicking 'Delete my account' on your profile. You can download a complete copy of your data with the 'Download my data' button on the same page.",
+            "For anything else, or if something fails, email support@therostory.com; we reply within one month, as the law requires.",
+          ],
         },
         {
           heading: "Children",
@@ -75,7 +105,7 @@ const Privacy: React.FC = () => {
         },
         {
           heading: "Legal basis",
-          body: "We process your account data and content to provide the service you signed up for (performance of a contract). We send the newsletter only with your explicit consent, which you can withdraw at any time via the unsubscribe link or by emailing us. Anonymous view counts and basic abuse prevention rely on our legitimate interest in running and protecting the site.",
+          body: "We process your account data and content to provide the service you signed up for (performance of a contract). We send the newsletter only with your explicit consent, which you can withdraw at any time via the unsubscribe link or by emailing us. Messages you send us, notes you flag, anonymous view counts, audience measurement, and basic abuse prevention rely on our legitimate interest in answering readers, keeping the notes civil, and running and protecting the site.",
         },
         {
           heading: "How long we keep your data",
@@ -96,7 +126,7 @@ const Privacy: React.FC = () => {
       ],
     },
     ro: {
-      title: "Politica de Confidențialitate",
+      title: "Politica de confidențialitate",
       subtitle: "Cum gestionăm datele tale, pe înțelesul tuturor",
 
       sections: [
@@ -106,7 +136,18 @@ const Privacy: React.FC = () => {
         },
         {
           heading: "Ce colectăm",
-          body: "Când îți creezi cont, stocăm adresa ta de email, un nume afișat și o imagine de profil opțională pe care o încarci. Când citești articole, stocăm un număr anonim de vizualizări per articol, în total și pe zile. Când adaugi un articol la favorite, stocăm legătura dintre ID-ul tău și acel articol. Când lași o notă, stocăm textul, ora postării și ID-ul utilizatorului căruia îi aparține; numele tău afișat apare public lângă ea. Când semnalezi editorilor nota altcuiva, stocăm ce notă ai semnalat, legat de ID-ul tău de utilizator. Când ne scrii prin formularul de contact, primim numele tău, adresa de email, subiectul ales și mesajul. Ca la orice site, serverele care livrează site-ul văd adresa ta IP la fiecare cerere: o folosim câteva minute, în memorie, ca să oprim spamul și abuzurile (de exemplu, prea multe mesaje de la aceeași adresă), și nu o salvăm niciodată în baza noastră de date. Furnizorii noștri de găzduire păstrează jurnale tehnice pe termen scurt, ca orice gazdă web.",
+          body: [
+            "Păstrăm doar ce îi trebuie site-ului ca să facă ce îi ceri:",
+            { list: [
+              "Când îți creezi cont, stocăm adresa ta de email, un nume afișat și o imagine de profil opțională pe care o încarci.",
+              "Când citești povești, stocăm un număr anonim de vizualizări per poveste, în total și pe zile.",
+              "Când păstrezi o poveste pe raftul tău, stocăm legătura dintre ID-ul tău de utilizator și acea poveste.",
+              "Când lași o notă, stocăm textul, ora postării și ID-ul utilizatorului căruia îi aparține; numele tău afișat apare public lângă ea.",
+              "Când semnalezi editorilor nota altcuiva, stocăm ce notă ai semnalat, legat de ID-ul tău de utilizator.",
+              "Când ne scrii prin formularul de contact, primim numele tău, adresa de email, subiectul ales și mesajul.",
+            ] },
+            "Ca la orice site, serverele care livrează site-ul văd adresa ta IP la fiecare cerere: o folosim câteva minute, în memorie, ca să oprim spamul și abuzurile (de exemplu, prea multe mesaje de la aceeași adresă), și nu o salvăm niciodată în baza noastră de date. Furnizorii noștri de găzduire păstrează jurnale tehnice pe termen scurt, ca orice gazdă web.",
+          ],
         },
         {
           heading: "Măsurarea audienței",
@@ -126,12 +167,25 @@ const Privacy: React.FC = () => {
         },
         {
           heading: "Unde se stochează datele",
-          body: "Datele de cont și conținutul sunt stocate la Supabase, în centrul său de date din Irlanda (UE); tot acolo sunt stocate și imaginile încărcate, în Supabase Storage. Site-ul în sine este servit de Vercel, de pe servere din întreaga lume, iar Vercel furnizează și măsurarea audienței descrisă mai sus. Emailurile (edițiile buletinului, linkurile de confirmare și mesajele din formularul de contact) sunt trimise prin Resend. Autentificarea cu Google implică Google. Vercel, Resend și Google au sediul în Statele Unite, la fel ca firma-mamă a Supabase: acolo unde datele tale personale ajung la ei, transferul este acoperit de Cadrul UE–SUA privind protecția datelor sau de clauzele contractuale standard ale Comisiei Europene din acordul de prelucrare a datelor al fiecărui furnizor.",
+          body: [
+            "Datele de cont și conținutul sunt stocate la Supabase, în centrul său de date din Irlanda (UE); tot acolo sunt stocate și imaginile încărcate, în Supabase Storage. Site-ul în sine este servit de Vercel, de pe servere din întreaga lume, iar Vercel furnizează și măsurarea audienței descrisă mai sus. Emailurile (edițiile buletinului, linkurile de confirmare și mesajele din formularul de contact) sunt trimise prin Resend. Autentificarea cu Google implică Google.",
+            "Vercel, Resend și Google au sediul în Statele Unite, la fel ca firma-mamă a Supabase: acolo unde datele tale personale ajung la ei, transferul este acoperit de Cadrul UE–SUA privind protecția datelor sau de clauzele contractuale standard ale Comisiei Europene din acordul de prelucrare a datelor al fiecărui furnizor.",
+          ],
         },
         {
           id: "cookies",
           heading: "Cookie-uri și stocare locală",
-          body: "Site-ul nu setează niciun cookie. Păstrează totuși o cantitate mică de date în spațiul de stocare al browserului tău, niciuna folosită pentru a te urmări și niciuna trimisă altundeva, cu excepția cazurilor menționate. Preferințe care persistă: limba, tema (deschisă sau întunecată), mărimea textului la citire, ultimul filtru de categorie ales și dacă vezi un raft ca grilă sau ca listă. Dacă scrii pentru site, editorul păstrează și o copie nesalvată a poveștii la care lucrezi, ca să nu se piardă dacă închizi fila sau browserul se blochează, până când o salvezi sau renunți la ea, te deconectezi ori trec 30 de zile; și ciorna buletinului la care lucrezi. Elemente tehnice care persistă: dacă lași o notă, ora ultimei tale note, ca formularul să își poată aplica propria pauză; și o copie a fișierelor site-ului, a imaginilor poveștilor și a fonturilor, păstrată de browser ca paginile să se deschidă mai repede și să meargă și offline. Șterse când închizi fila: un marcaj per articol, ca o singură vizită să nu fie numărată de două ori, o marcă de timp folosită pentru a recupera o pagină învechită după ce publicăm o actualizare, un marcaj care indică o sesiune de recuperare a parolei în curs, o notă pe care ai început să o scrii sub o poveste, dar nu ai publicat-o (dispare și când o publici sau te deconectezi) și, cât timp te autentifici, pagina pe care erai, ca să fii adus înapoi la ea, iar cu Google, două coduri de unică folosință care verifică dacă răspunsul Google îți este destinat. Dacă ești autentificat, sesiunea ta de autentificare este de asemenea stocată aici — asta te menține conectat între vizite, iar ștergerea datelor din browser te deconectează. Totul de aici este fie ceva ce ai cerut (să rămâi conectat, limba, tema și mărimea textului), fie necesar pentru funcționarea site-ului, așa că legea nu cere un banner de consimțământ și nu vei vedea unul. Poți șterge oricând toate acestea din setările browserului.",
+          body: [
+            "Site-ul nu setează niciun cookie. Păstrează totuși o cantitate mică de date în spațiul de stocare al browserului tău, niciuna folosită pentru a te urmări și niciuna trimisă altundeva, cu excepția cazurilor menționate.",
+            { list: [
+              "Preferințe care persistă: limba, tema (deschisă sau întunecată), mărimea textului la citire, ultimul raft ales pe pagina principală și dacă vezi un raft ca grilă sau ca listă.",
+              "Dacă scrii pentru site: o copie nesalvată a poveștii la care lucrezi, ca să nu se piardă dacă închizi fila sau browserul se blochează, până când o salvezi sau renunți la ea, te deconectezi ori trec 30 de zile; și ciorna buletinului la care lucrezi.",
+              "Elemente tehnice care persistă: dacă lași o notă, ora ultimei tale note, ca formularul să își poată aplica propria pauză; și o copie a fișierelor site-ului, a imaginilor poveștilor și a fonturilor, păstrată de browser ca paginile să se deschidă mai repede și să meargă și offline.",
+              "Șterse când închizi fila: un marcaj per poveste, ca o singură vizită să nu fie numărată de două ori; o marcă de timp folosită pentru a recupera o pagină învechită după ce publicăm o actualizare; un marcaj care indică o sesiune de recuperare a parolei în curs; o notă pe care ai început să o scrii sub o poveste, dar nu ai publicat-o (dispare și când o publici sau te deconectezi); și, cât timp te autentifici, pagina pe care erai, ca să fii adus înapoi la ea, iar cu Google, două coduri de unică folosință care verifică dacă răspunsul Google îți este destinat.",
+              "Dacă ești autentificat: sesiunea ta de autentificare, cea care te menține conectat între vizite. Ștergerea datelor din browser te deconectează.",
+            ] },
+            "Totul de aici este fie ceva ce ai cerut (să rămâi conectat, limba, tema și mărimea textului), fie necesar pentru funcționarea site-ului, așa că legea nu cere un banner de consimțământ și nu vei vedea unul. Poți șterge oricând toate acestea din setările browserului.",
+          ],
         },
         {
           heading: "Furnizori de autentificare",
@@ -139,7 +193,11 @@ const Privacy: React.FC = () => {
         },
         {
           heading: "Drepturile tale",
-          body: "Conform GDPR, poți cere să vezi datele pe care le deținem despre tine, să fie corectate sau șterse, să restricționezi sau să te opui modului în care le folosim și să le primești într-un format portabil; acolo unde ne bazăm pe consimțământul tău, îl poți retrage oricând. Cele mai multe le poți face singur. Îți poți edita profilul oricând din pagina de Profil. Îți poți șterge permanent contul și tot conținutul asociat (poveștile, notele, poveștile păstrate) apăsând pe „Șterge contul” în pagina de profil. Poți descărca o copie completă a datelor tale cu butonul de export de pe aceeași pagină. Pentru orice altceva, sau dacă ceva nu funcționează, scrie la support@therostory.com; răspundem în cel mult o lună, cum cere legea.",
+          body: [
+            "Conform GDPR, poți cere să vezi datele pe care le deținem despre tine, să fie corectate sau șterse, să restricționezi sau să te opui modului în care le folosim și să le primești într-un format portabil; acolo unde ne bazăm pe consimțământul tău, îl poți retrage oricând.",
+            "Cele mai multe le poți face singur. Îți poți edita profilul oricând din pagina de Profil. Îți poți șterge permanent contul și tot conținutul asociat (poveștile, notele, poveștile păstrate) apăsând pe „Șterge contul meu” în pagina de profil. Poți descărca o copie completă a datelor tale cu butonul „Descarcă datele mele” de pe aceeași pagină.",
+            "Pentru orice altceva, sau dacă ceva nu funcționează, scrie la support@therostory.com; răspundem în cel mult o lună, cum cere legea.",
+          ],
         },
         {
           heading: "Copii",
@@ -147,7 +205,7 @@ const Privacy: React.FC = () => {
         },
         {
           heading: "Temeiul legal",
-          body: "Prelucrăm datele contului și conținutul pentru a-ți oferi serviciul la care te-ai înscris (executarea unui contract). Trimitem buletinul informativ doar cu consimțământul tău explicit, pe care îl poți retrage oricând prin linkul de dezabonare sau scriindu-ne. Numărul anonim de vizualizări și prevenirea abuzurilor se bazează pe interesul nostru legitim de a opera și proteja site-ul.",
+          body: "Prelucrăm datele contului și conținutul pentru a-ți oferi serviciul la care te-ai înscris (executarea unui contract). Trimitem buletinul informativ doar cu consimțământul tău explicit, pe care îl poți retrage oricând prin linkul de dezabonare sau scriindu-ne. Mesajele pe care ni le trimiți, notele pe care le semnalezi, numărul anonim de vizualizări, măsurarea audienței și prevenirea abuzurilor se bazează pe interesul nostru legitim de a le răspunde cititorilor, de a păstra un ton civilizat în note și de a opera și proteja site-ul.",
         },
         {
           heading: "Cât timp păstrăm datele tale",

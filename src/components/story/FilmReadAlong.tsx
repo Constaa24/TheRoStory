@@ -6,7 +6,7 @@ import { scrollBehavior } from "@/lib/utils";
 type Lang = "en" | "ro";
 
 /** A loaded subtitle file: its cues, and a blob: URL for the <track>. */
-export type LoadedSubtitles = { cues: Cue[]; src: string };
+type LoadedSubtitles = { cues: Cue[]; src: string };
 
 /**
  * Fetches a film's subtitle files and parses them. The page draws captions
@@ -103,7 +103,7 @@ export const chapterTitle = (c: FilmChapter | undefined, language: Lang): string
 /** Captions drawn by the page, above the controls when they're showing. */
 export const CaptionOverlay: React.FC<{ cue: Cue | undefined; lifted: boolean; lang: Lang }> = ({ cue, lifted, lang }) =>
   cue ? (
-    <div className="sb-caption" style={{ bottom: lifted ? 78 : 22 }} lang={lang} aria-hidden="true">
+    <div className={lifted ? "sb-caption is-lifted" : "sb-caption"} lang={lang} aria-hidden="true">
       <span>{cue.text}</span>
     </div>
   ) : null;

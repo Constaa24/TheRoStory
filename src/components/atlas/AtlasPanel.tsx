@@ -279,10 +279,10 @@ const AtlasPanel: React.FC<Props> = ({
     return (
       <div className="at-unw">
         <h3 className="at-count">{copy.unwTitle}</h3>
-        <p>{countLabel(unwritten.length, 'county', lang)} {unwritten.length === 1 ? copy.unwCount1 : copy.unwCountN}</p>
+        <p>{countLabel(unwritten.length, 'county', lang)} {unwritten.length === 1 ? copy.unwCount1 : copy.unwCountN}{listView ? '' : ` ${copy.unwPick}`}</p>
         <div className="at-county-chips">
           {unwritten.map((c) => (
-            <button key={c} type="button" className="at-county-chip" aria-pressed={selectedCounty === c} onClick={() => onSelectCounty(c)}>{countyName(c, lang)}</button>
+            <button key={c} type="button" className="at-county-chip" data-back={c} aria-pressed={selectedCounty === c} onClick={() => onSelectCounty(c)}>{countyName(c, lang)}</button>
           ))}
         </div>
       </div>
@@ -293,7 +293,7 @@ const AtlasPanel: React.FC<Props> = ({
 
   return (
     <aside className="at-panel">
-      <div className="at-tabs" role="tablist" onKeyDown={onTabKey}>
+      <div className="at-tabs" role="tablist" aria-label={copy.panelLabel} onKeyDown={onTabKey}>
         {tabs.map((t) => (
           <button
             key={t.id}

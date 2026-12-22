@@ -11,7 +11,7 @@ import {
   updateComment,
 } from "@/lib/supabase";
 import { isAbortError } from "@/lib/utils";
-import { formatArticleDate, countLabel } from "@/lib/article-utils";
+import { countLabel } from "@/lib/article-utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,8 +23,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { Send, Pencil, Trash2, Check, X, Flag } from "lucide-react";
+import { Send } from "lucide-react";
 import { fetchMyFlags, flagNote } from "@/lib/desk";
+import { NOTE_MAX, ReaderNote } from "@/components/organisms/ReaderNote";
 
 interface Props {
   articleId: string;
@@ -62,8 +63,6 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
     } catch { /* storage blocked */ }
   }, [draftKey, newComment]);
   const [isPosting, setIsPosting] = useState(false);
-  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
-  const [editContent, setEditContent] = useState("");
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   // One mis-tap on the trash icon used to delete permanently — route the
   // action through a confirmation dialog instead.
@@ -71,6 +70,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
   // Notes this reader has flagged for the editors (migration 20261110120000).
   const [flaggedIds, setFlaggedIds] = useState<Set<string>>(new Set());
 
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const mountedRef = useRef(true);
   const currentArticleIdRef = useRef(articleId);
   // Read language via a ref inside the load effect so toggling locale
@@ -92,8 +92,6 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
     let cancelled = false;
     setLoadError(null);
     setLoaded(false);
-    setEditingCommentId(null);
-    setEditContent("");
 
     fetchComments(articleId, 0)
       .then((data) => {
@@ -119,7 +117,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
   }, [articleId, reloadKey]);
 
   /**
-   * Refreshes the comment list after a post / edit / delete.
+   * Refreshes the comment list after a post or a delete.
    *
    * Keeps every page the reader had already loaded rather than collapsing
    * back to page 0 — someone who had paged through three batches lost them
@@ -176,18 +174,6 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
     }
     const trimmed = newComment.trim();
     if (!trimmed) return;
-    // Aligned with the DB CHECK constraint (`comments_content_length` ≤ 2000
-    // in migration 20260507000000_audit_hardening.sql). Anything larger
-    // would be rejected server-side anyway — fail fast with a friendly toast.
-    if (trimmed.length > 2000) {
-      toast.error(
-        language === "en"
-          ? "A note can be at most 2,000 characters"
-          : "O notă poate avea cel mult 2.000 de caractere"
-      );
-      return;
-    }
-
     // The cooldown is a client-side courtesy — the real limit is the RLS
     // CHECK (private.comment_count_last_minute < 5). Reading localStorage
     // throws a SecurityError where site data is blocked, and this read sits
@@ -219,11 +205,11 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
         userId: user.id,
         content: trimmed,
       });
-      if (result === "rate-limited") {
+      if (result === "refused") {
         toast.error(
           language === "en"
-            ? "You've left several notes in the last minute. Wait a moment, then try again."
-            : "Ai lăsat mai multe note în ultimul minut. Așteaptă puțin, apoi încearcă din nou."
+            ? "Your note was not accepted. If you've left several in the last minute, wait a moment and try again."
+            : "Nota nu a fost acceptată. Dacă ai lăsat mai multe în ultimul minut, așteaptă puțin și încearcă din nou."
         );
       } else if (result === "ok") {
         // Inside the try, so an unguarded throw here would be caught below and
@@ -285,7 +271,13 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
     try {
       const success = await deleteComment(commentId, user.id);
       if (success) {
-        await reloadComments();
+        // Gone from the page even if the list can't be read again just now.
+        if (!await reloadComments() && mountedRef.current) {
+          setComments((prev) => prev.filter((c) => c.id !== commentId));
+          setCommentsTotal((n) => Math.max(0, n - 1));
+        }
+        // Its delete button went with it: carry on from the list's heading.
+        headingRef.current?.focus();
         toast.success(language === "en" ? "Your note is deleted" : "Nota ta a fost ștearsă");
       } else {
         toast.error(
@@ -305,52 +297,17 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
     }
   };
 
-  const handleStartEdit = (comment: Comment) => {
-    setEditingCommentId(comment.id);
-    setEditContent(comment.content);
-  };
-
-  const handleCancelEdit = () => {
-    setEditingCommentId(null);
-    setEditContent("");
-  };
-
-  const handleSaveEdit = async (commentId: string) => {
-    if (!user) return;
-    const trimmed = editContent.trim();
-    if (!trimmed) return;
-    if (trimmed.length > 2000) {
-      toast.error(
-        language === "en"
-          ? "A note can be at most 2,000 characters"
-          : "O notă poate avea cel mult 2.000 de caractere"
-      );
-      return;
+  const saveEdit = async (commentId: string, content: string): Promise<boolean> => {
+    if (!user) return false;
+    const saved = await updateComment(commentId, user.id, content).catch(() => false);
+    if (!mountedRef.current) return saved;
+    if (saved) {
+      setComments((prev) => prev.map((c) => (c.id === commentId ? { ...c, content } : c)));
+      toast.success(language === "en" ? "Your note is updated" : "Nota ta a fost actualizată");
+    } else {
+      toast.error(language === "en" ? "The note could not be updated. Try again." : "Nota nu a putut fi actualizată. Încearcă din nou.");
     }
-    setIsPosting(true);
-    try {
-      const success = await updateComment(commentId, user.id, trimmed);
-      if (success) {
-        setEditingCommentId(null);
-        setEditContent("");
-        await reloadComments();
-        toast.success(language === "en" ? "Your note is updated" : "Nota ta a fost actualizată");
-      } else {
-        toast.error(
-          language === "en"
-            ? "The note could not be updated. Try again."
-            : "Nota nu a putut fi actualizată. Încearcă din nou."
-        );
-      }
-    } catch {
-      toast.error(
-        language === "en"
-          ? "The note could not be updated. Try again."
-          : "Nota nu a putut fi actualizată. Încearcă din nou."
-      );
-    } finally {
-      if (mountedRef.current) setIsPosting(false);
-    }
+    return saved;
   };
 
   const en = language === "en";
@@ -359,7 +316,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
   return (
     <section aria-labelledby={`${composeId}-h`} className="no-print" style={{ maxWidth: 680 }}>
         <div className="flex flex-col">
-          <h2 id={`${composeId}-h`} className="rs-display" style={{ margin: "0 0 6px", fontSize: 36, lineHeight: 1.1, letterSpacing: 0 }}>
+          <h2 id={`${composeId}-h`} ref={headingRef} tabIndex={-1} className="rs-display" style={{ margin: "0 0 6px", fontSize: 36, lineHeight: 1.1, letterSpacing: 0, outline: "none" }}>
             {en ? "Notes from readers" : "Note de la cititori"}
           </h2>
           <p className="m-0" style={{ marginBottom: 24, fontFamily: "var(--ui)", fontSize: 13, color: "var(--text-mute)" }}>
@@ -383,13 +340,13 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
                 style={{ minHeight: 110, borderRadius: 14, background: "var(--ink-2)", fontSize: 17, lineHeight: 1.55 }}
-                maxLength={2000}
+                maxLength={NOTE_MAX}
               />
               <div className="flex flex-wrap items-center justify-between gap-3.5">
                 <p className="m-0" style={{ fontFamily: "var(--ui)", fontSize: 12, color: "var(--text-mute)" }}>
                   {en ? "Signed in as " : "Autentificat ca "}{user.displayName || user.email}
                   {en ? " · notes are public" : " · notele sunt publice"}
-                  {" · "}{newComment.length}/2000
+                  {" · "}{newComment.length}/{NOTE_MAX}
                 </p>
                 <button type="button" className="rs-btn" style={{ minHeight: 44 }} onClick={handlePost} disabled={isPosting || !newComment.trim()}>
                   {isPosting ? (en ? "Leaving it…" : "Se lasă…") : (en ? "Post the note" : "Publică nota")}
@@ -423,136 +380,20 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
                 </button>
               </p>
             )}
-            {comments.map((comment) => {
-              const isOwn = user?.id === comment.userId;
-              const isEditing = editingCommentId === comment.id;
-              const displayName =
-                comment.userDisplayName?.trim() ||
-                (en ? "Anonymous" : "Anonim");
-              const initial = displayName.charAt(0).toUpperCase();
-              return (
-                <article
-                  key={comment.id}
-                  className="group"
-                  style={{ padding: "18px 0", borderTop: "1px solid var(--line-soft)" }}
-                >
-                  <div className="flex items-start gap-3.5">
-                    <div
-                      className="grid place-items-center font-display italic shrink-0"
-                      style={{ width: 40, height: 48, borderRadius: "50% 50% 9px 9px / 36% 36% 9px 9px", border: "1px solid var(--line)", background: "var(--paper)", color: "var(--gold)", fontSize: 19 }}
-                      aria-hidden="true"
-                    >
-                      {initial}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between flex-wrap gap-2">
-                        <span style={{ fontFamily: "var(--ui)", fontSize: 13, fontWeight: 700, color: "var(--parchment)" }}>
-                          {displayName}
-                          {comment.byStaff && (
-                            <span className="sb-tag" style={{ marginLeft: 8, padding: "2px 9px", fontSize: 11, background: "transparent", color: "var(--gold)" }}>
-                              {en ? "The RoStory" : "Echipa The RoStory"}
-                            </span>
-                          )}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          {isOwn && !isEditing && (
-                            // focus-within keeps the actions visible while a
-                            // keyboard user tabs onto them — group-hover alone
-                            // left focused-but-invisible buttons.
-                            <div className="flex items-center gap-1 [@media(hover:hover)]:md:opacity-0 [@media(hover:hover)]:md:group-hover:opacity-100 [@media(hover:hover)]:md:focus-within:opacity-100 transition-opacity">
-                              <button
-                                type="button"
-                                onClick={() => handleStartEdit(comment)}
-                                aria-label={en ? "Edit" : "Editează"}
-                                className="p-1.5 rounded-full transition-colors hover:text-gold"
-                                style={{ color: "var(--text-mute)" }}
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(comment.id)}
-                                disabled={isDeleting === comment.id}
-                                aria-label={en ? "Delete" : "Șterge"}
-                                className="p-1.5 rounded-full transition-colors disabled:opacity-50 hover:text-gold"
-                                style={{ color: "var(--text-mute)" }}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          )}
-                          {user && !isOwn && (
-                            flaggedIds.has(comment.id) ? (
-                              <span style={{ fontFamily: "var(--ui)", fontSize: 12, fontWeight: 600, color: "var(--text-mute)" }}>
-                                {en ? "Flagged" : "Semnalată"}
-                              </span>
-                            ) : (
-                              <div className="flex items-center [@media(hover:hover)]:md:opacity-0 [@media(hover:hover)]:md:group-hover:opacity-100 [@media(hover:hover)]:md:focus-within:opacity-100 transition-opacity">
-                                <button
-                                  type="button"
-                                  onClick={() => handleFlag(comment.id)}
-                                  aria-label={en ? `Flag ${displayName}'s note for the editors` : `Semnalează editorilor nota lui ${displayName}`}
-                                  title={en ? "Flag for the editors" : "Semnalează editorilor"}
-                                  className="p-1.5 rounded-full transition-colors hover:text-gold"
-                                  style={{ color: "var(--text-mute)" }}
-                                >
-                                  <Flag className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            )
-                          )}
-                          <span style={{ fontFamily: "var(--ui)", fontSize: 12, fontWeight: 500, color: "var(--text-mute)" }}>
-                            {formatArticleDate(comment.createdAt, language, "short")}
-                          </span>
-                        </div>
-                      </div>
-                      {comment.hiddenAt && (
-                        <p className="m-0 mt-1.5" style={{ fontFamily: "var(--ui)", fontSize: 12, fontWeight: 600, color: "var(--danger)" }}>
-                          {isOwn
-                            ? (en ? "Hidden by the editors. Only you can see this note." : "Ascunsă de editori. Doar tu vezi această notă.")
-                            : (en ? "Hidden. Readers don't see this note." : "Ascunsă. Cititorii nu văd această notă.")}
-                        </p>
-                      )}
-                      {isEditing ? (
-                        <div className="mt-3 grid gap-2.5">
-                          <textarea
-                            value={editContent}
-                            onChange={(e) => setEditContent(e.target.value)}
-                            className="sb-input"
-                            style={{ minHeight: 96 }}
-                            maxLength={2000}
-                            aria-label={en ? "Edit your note" : "Editează nota"}
-                          />
-                          <div className="flex items-center gap-2 justify-end">
-                            <button type="button" onClick={handleCancelEdit} className="sb-btn sb-btn-ghost" style={{ minHeight: 38, padding: "8px 16px" }}>
-                              <X className="h-3.5 w-3.5" aria-hidden="true" />
-                              {en ? "Cancel" : "Anulează"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleSaveEdit(comment.id)}
-                              disabled={isPosting || !editContent.trim()}
-                              className="sb-btn"
-                              style={{ minHeight: 38, padding: "8px 16px" }}
-                            >
-                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              {isPosting ? "…" : en ? "Save" : "Salvează"}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <p
-                          className="m-0 mt-1"
-                          style={{ fontSize: 17, lineHeight: 1.6, color: "var(--text)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-                        >
-                          {comment.content}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {comments.map((comment) => (
+              <ReaderNote
+                key={comment.id}
+                note={comment}
+                language={language}
+                isOwn={user?.id === comment.userId}
+                canFlag={!!user && user.id !== comment.userId}
+                flagged={flaggedIds.has(comment.id)}
+                deleting={isDeleting === comment.id}
+                onSave={(text) => saveEdit(comment.id, text)}
+                onDelete={() => setConfirmDeleteId(comment.id)}
+                onFlag={() => void handleFlag(comment.id)}
+              />
+            ))}
 
             {comments.length > 0 && comments.length < commentsTotal && (
               <div className="flex justify-start pt-4">
@@ -578,8 +419,8 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {language === "en"
-                    ? "This will permanently remove your note. This action cannot be undone."
-                    : "Aceasta va elimina permanent nota ta. Acțiunea nu poate fi anulată."}
+                    ? "It is removed for good, and can't be brought back."
+                    : "Este eliminată definitiv și nu mai poate fi recuperată."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

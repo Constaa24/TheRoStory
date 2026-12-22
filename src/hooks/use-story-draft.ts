@@ -20,7 +20,8 @@ export type DraftOffer = { savedAt: string; savedSince: boolean };
  * an answer nothing is written, so the older copy is never lost unasked.
  *
  * The editor calls `clear()` after a save or a deliberate "leave without
- * saving", and `flush()` as it unmounts: true means a copy was kept, so the
+ * saving" (an older copy still waiting for its answer stays, to be offered
+ * again), and `flush()` as it unmounts: true means a copy was kept, so the
  * files it points to must stay.
  */
 export function useStoryDraft<F>(o: {
@@ -184,7 +185,7 @@ export function useStoryDraft<F>(o: {
 
   const clear = useCallback(() => {
     cleared.current = true;
-    if (keyRef.current) removeDraft(keyRef.current);
+    if (keyRef.current && !offerRef.current) removeDraft(keyRef.current);
   }, []);
 
   return {

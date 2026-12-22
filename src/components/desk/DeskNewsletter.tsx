@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getLocalized, type Article } from "@/lib/supabase";
 import { articleCoverUrl, countLabel, formatArticleDate } from "@/lib/article-utils";
-import { storageImage } from "@/lib/image-url";
+import { storageCrop } from "@/lib/image-url";
 import { fetchDeskArticles, fetchDeskStats, fetchDispatches, sendDispatch, DISPATCH_LIMITS, type Dispatch } from "@/lib/desk";
 import { DISPATCH_DRAFT_KEY } from "@/lib/story-draft";
 import type { DeskConfirm } from "./types";
@@ -39,8 +39,8 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
   const [storiesFailed, setStoriesFailed] = useState(false);
   const [find, setFind] = useState("");
   const [subscribers, setSubscribers] = useState<number | null>(null);
-  const [history, setHistory] = useState<Dispatch[]>([]);
-  // "Nothing sent yet" is only true when the list was actually read.
+  // "Nothing sent yet" is only true when the list was actually read (null: not yet).
+  const [history, setHistory] = useState<Dispatch[] | null>(null);
   const [historyFailed, setHistoryFailed] = useState(false);
   const [busy, setBusy] = useState<"test" | "send" | null>(null);
 
@@ -53,13 +53,22 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
     }
   }, []);
 
+  const loadHistory = useCallback(async () => {
+    setHistoryFailed(false);
+    try {
+      setHistory(await fetchDispatches());
+    } catch {
+      setHistoryFailed(true);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     void loadStories();
+    void loadHistory();
     fetchDeskStats().then((s) => { if (!cancelled) setSubscribers(s?.subscribers ?? null); }).catch(() => {});
-    fetchDispatches().then((d) => { if (!cancelled) setHistory(d); }).catch(() => { if (!cancelled) setHistoryFailed(true); });
     return () => { cancelled = true; };
-  }, [loadStories]);
+  }, [loadStories, loadHistory]);
 
   useEffect(() => {
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* storage blocked: the draft lives for this visit */ }
@@ -112,14 +121,14 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
           : `${countLabel(r.missing, "subscriber", "ro")} ${r.missing === 1 ? "lipsește" : "lipsesc"} din Resend și nu ${r.missing === 1 ? "l-a primit" : "l-au primit"}.`);
       }
       setDraft({ subject: "", body: "", storyIds: [] });
-      fetchDispatches().then(setHistory).catch(() => {});
+      void loadHistory();
     },
   });
 
   return (
     <div className="grid grid-cols-1 gap-5 min-[1100px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start">
       <section className="rs-desk-card grid grid-cols-1 gap-4">
-        <h2 className="rs-display" style={{ fontSize: 26, letterSpacing: 0 }}>{en ? "Compose the dispatch" : "Scrie buletinul"}</h2>
+        <h3 className="rs-display" style={{ fontSize: 26, letterSpacing: 0 }}>{en ? "Compose the dispatch" : "Scrie buletinul"}</h3>
         <label className="rs-field-label grid grid-cols-1 gap-1.5">
           {en ? "Subject" : "Subiect"}
           <input type="text" maxLength={DISPATCH_LIMITS.SUBJECT_MAX} value={draft.subject} onChange={(e) => setDraft((d) => ({ ...d, subject: e.target.value }))} className="rs-desk-input" style={{ fontFamily: "var(--serif)", fontSize: 17 }} />
@@ -176,27 +185,32 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
       <div className="grid grid-cols-1 gap-5">
         <section style={{ padding: 24, border: "1.5px dashed var(--gold-deep)", borderRadius: 22, background: "var(--paper)" }} aria-label={en ? "Preview" : "Previzualizare"}>
           <p className="rs-eyebrow" style={{ marginBottom: 6 }}>{en ? "Preview" : "Previzualizare"}</p>
-          <h3 className="rs-display" style={{ fontSize: 28, lineHeight: 1.1, letterSpacing: 0, marginBottom: 10 }}>{draft.subject || (en ? "Your subject" : "Subiectul tău")}</h3>
+          <p className="rs-display" style={{ fontSize: 28, lineHeight: 1.1, letterSpacing: 0, marginBottom: 10, overflowWrap: "anywhere" }}>{draft.subject || (en ? "Your subject" : "Subiectul tău")}</p>
           <p className="m-0 mb-3.5" style={{ fontSize: 15, lineHeight: 1.6, color: "var(--text)", whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{draft.body || (en ? "Your letter appears here as you write it." : "Scrisoarea ta apare aici pe măsură ce o scrii.")}</p>
           {picked.map((s) => {
             const cover = articleCoverUrl(s);
             return (
               <div key={s.id} className="flex items-center gap-3" style={{ padding: "8px 0", borderTop: "1px solid var(--line-soft)" }}>
-                <span className="rs-desk-thumb">{cover && <img src={storageImage(cover, "thumb")} alt="" loading="lazy" className="rs-desk-thumb-img" />}</span>
+                <span className="rs-desk-thumb">{cover && <img src={storageCrop(cover, 100, "thumb")} alt="" loading="lazy" className="rs-desk-thumb-img" />}</span>
                 <span className="font-display" style={{ fontSize: 18, lineHeight: 1.2, color: "var(--parchment)" }}>{getLocalized(s, "title", language)}</span>
               </div>
             );
           })}
         </section>
         <section className="rs-desk-card">
-          <h2 className="rs-display" style={{ fontSize: 26, letterSpacing: 0, marginBottom: 10 }}>{en ? "Sent" : "Trimise"}</h2>
+          <h3 className="rs-display" style={{ fontSize: 26, letterSpacing: 0, marginBottom: 10 }}>{en ? "Sent" : "Trimise"}</h3>
           {historyFailed ? (
-            <p role="alert" className="m-0" style={{ color: "var(--danger)" }}>{en ? "The list of sent letters could not be loaded." : "Lista buletinelor trimise nu a putut fi încărcată."}</p>
+            <p role="alert" className="m-0" style={{ color: "var(--danger)", fontFamily: "var(--ui)", fontSize: 14 }}>
+              {en ? "The list of sent letters could not be loaded." : "Lista buletinelor trimise nu a putut fi încărcată."}{" "}
+              <button type="button" className="underline" style={{ color: "var(--gold)", minHeight: 36 }} onClick={() => { void loadHistory(); }}>{en ? "Try again" : "Încearcă din nou"}</button>
+            </p>
+          ) : history === null ? (
+            <p className="m-0" style={{ color: "var(--text-dim)" }}>{en ? "Gathering the letters…" : "Adunăm scrisorile…"}</p>
           ) : history.length === 0 ? (
             <p className="m-0" style={{ color: "var(--text-dim)" }}>{en ? "Nothing sent from the desk yet." : "Încă nimic trimis de la birou."}</p>
           ) : history.map((h) => (
             <div key={h.id} className="flex justify-between gap-3" style={{ padding: "10px 0", borderBottom: "1px solid var(--line-soft)", fontFamily: "var(--ui)", fontSize: 13 }}>
-              <span style={{ color: "var(--text)" }}>{h.subject}</span>
+              <span className="min-w-0" style={{ color: "var(--text)", overflowWrap: "anywhere" }}>{h.subject}</span>
               <span className="shrink-0" style={{ color: "var(--text-mute)" }}>
                 {formatArticleDate(h.sentAt, language, "short")} · {countLabel(h.recipients, "reader", language)}
               </span>

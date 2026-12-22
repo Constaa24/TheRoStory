@@ -1,7 +1,7 @@
 // The rules for a newsletter confirmation link, shared by newsletter-subscribe
 // (which issues it) and newsletter-confirm (which accepts it).
 
-export const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export type SubscriberRow = {
   status: string;

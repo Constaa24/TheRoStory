@@ -51,7 +51,7 @@ export const EssayChapters: React.FC<{ chapters: StoryChapter[]; ids: string[]; 
       const firstText = blocks.findIndex((b) => !b.quote);
       const label = language === "en" ? "Chapter" : "Capitolul";
       return (
-        <section key={ids[i]} id={ids[i]} className="scroll-mt-40" aria-label={chapters.length > 1 ? `${label} ${toRoman(i + 1)}` : undefined}>
+        <section key={ids[i]} id={ids[i]} className="scroll-mt-8" aria-label={chapters.length > 1 ? `${label} ${toRoman(i + 1)}` : undefined}>
           {i > 0 || chapter.title ? (
             <div className="sb-chapter-head" style={{ margin: i === 0 ? "0 0 28px" : "64px 0 28px", gap: 10 }}>
               {i > 0 && <Divider style={{ width: 220 }} />}
@@ -90,7 +90,7 @@ export const StoryScenes: React.FC<{ chapters: StoryChapter[]; ids: string[]; la
       const blocks = blocksOf(chapter.body);
       const firstText = blocks.findIndex((b) => !b.quote);
       return (
-        <section key={ids[i]} id={ids[i]} className="scroll-mt-40">
+        <section key={ids[i]} id={ids[i]} className="scroll-mt-8">
           {i > 0 && <Motif className="mx-auto" style={{ width: 200, margin: "56px auto 40px" }} />}
           {(chapters.length > 1 || chapter.title) && (
             <h2 className="sb-kicker-sm text-center" style={{ marginBottom: 26 }}>
@@ -188,7 +188,7 @@ const SideBySide: React.FC<{ pairs: StanzaPair[]; roTitle: string; enTitle: stri
  * A poem on its own page, in either language or both side by side — the
  * Romanian original and its English reading, stanza by stanza.
  */
-export const PoemPage: React.FC<{ article: Article; language: Lang; footer?: React.ReactNode }> = ({ article, language, footer }) => {
+export const PoemPage: React.FC<{ article: Article; language: Lang }> = ({ article, language }) => {
   const en = language === "en";
   const roRaw = stanzasOf(article.contentRo || "");
   const enRaw = stanzasOf(article.contentEn || "");
@@ -256,7 +256,6 @@ export const PoemPage: React.FC<{ article: Article; language: Lang; footer?: Rea
 
       <div className="sb-chapter-head mt-3" style={{ gap: 10 }}>
         <Rosette />
-        {footer}
       </div>
     </div>
   );

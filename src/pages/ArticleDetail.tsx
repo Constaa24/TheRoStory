@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { EditorialArticle } from "@/components/organisms/EditorialArticle";
 import { logError, toJsonLd } from "@/lib/utils";
 import { articleCoverUrl, articleExcerpt } from "@/lib/article-utils";
+import { storageImage } from "@/lib/image-url";
 import { PageHead } from "@/components/layout/PageHead";
 import { LoadError } from "@/components/ui/load-error";
 import NotFound from "@/pages/NotFound";
@@ -108,7 +109,7 @@ const ArticleDetailPage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="h-screen flex items-center justify-center">
-        <div className="font-display italic text-2xl" style={{ color: 'var(--gold)' }}>
+        <div role="status" className="font-display italic text-2xl" style={{ color: 'var(--gold)' }}>
           {language === 'en' ? 'Opening the page…' : 'Se deschide pagina…'}
         </div>
       </div>
@@ -142,6 +143,9 @@ const ArticleDetailPage: React.FC = () => {
   // it into the meta description of multi-chapter stories.
   const description = articleExcerpt(article, language, 160);
   const imageUrl = articleCoverUrl(article) || `${SITE_URL}/og-image.jpg`;
+  // The rendition the page itself shows, not the writer's multi-megabyte
+  // original (api/sitemap.ts lists the same one).
+  const pictureUrl = storageImage(imageUrl, "feature");
   // Locale-prefixed: the Romanian rendering of a story is its own indexable
   // URL and must be self-canonical, not point at the English one.
   const articlePath = `/article/${article.id}`;
@@ -152,14 +156,15 @@ const ArticleDetailPage: React.FC = () => {
     "@type": "Article",
     headline: title,
     description,
-    image: imageUrl,
+    image: pictureUrl,
     datePublished: article.createdAt,
     dateModified: article.updatedAt || article.createdAt,
     inLanguage: language === "en" ? "en" : "ro",
     mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
-    // Stories are published by the archive itself; naming an author keeps
-    // search engines from showing the Article as author-less.
-    author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+    // Stories are written by the archive itself; naming an author keeps
+    // search engines from showing the Article as author-less. A poem is its
+    // poet's, who is named on the page but not in a column of its own.
+    ...(article.subtype === "poetry" ? {} : { author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL } }),
     publisher: {
       "@type": "Organization",
       name: SITE_NAME,
@@ -174,7 +179,7 @@ const ArticleDetailPage: React.FC = () => {
     "@type": "VideoObject",
     name: title,
     description: description || title,
-    thumbnailUrl: article.posterUrl || imageUrl,
+    thumbnailUrl: article.posterUrl ? storageImage(article.posterUrl, "feature") : pictureUrl,
     uploadDate: article.createdAt,
     contentUrl: videoUrl,
     // ISO 8601, e.g. PT2M7S.
