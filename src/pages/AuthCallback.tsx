@@ -65,7 +65,7 @@ const authErrorMessage = (code: string | null, language: "en" | "ro"): string =>
     default:
       return en
         ? "The verification link is invalid or has expired."
-        : "Link-ul de verificare este invalid sau a expirat.";
+        : "Linkul de verificare este invalid sau a expirat.";
   }
 };
 
@@ -435,11 +435,11 @@ const AuthCallback: React.FC = () => {
                 : (isEmailVerificationFlow
                   ? (language === "en"
                     ? "Please wait while we verify your email..."
-                    : "Te rugăm să aștepți verificarea email-ului...")
+                    : "Te rugăm să aștepți verificarea emailului...")
                   : (language === "en"
                     ? "Please wait while we complete sign-in..."
                     : "Te rugăm să aștepți finalizarea autentificării...")))}
-              {status === "success" && !isPasswordRecovery && isEmailVerificationFlow && (language === "en" ? "Your email has been confirmed. Redirecting..." : "Email-ul tău a fost confirmat. Redirecționare...")}
+              {status === "success" && !isPasswordRecovery && isEmailVerificationFlow && (language === "en" ? "Your email has been confirmed. Redirecting..." : "Emailul tău a fost confirmat. Redirecționare...")}
               {status === "success" && !isPasswordRecovery && !isEmailVerificationFlow && (language === "en" ? "Authentication successful. Redirecting..." : "Autentificare reușită. Redirecționare...")}
               {status === "success" && isPasswordRecovery && (language === "en" ? "Redirecting to set new password..." : "Redirecționare pentru parola nouă...")}
               {status === "error" && errorMessage}

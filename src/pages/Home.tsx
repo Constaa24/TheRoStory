@@ -3,7 +3,7 @@ import { Category, Article, ArchiveEntry, getLocalized, fetchCategories, fetchAr
 import { useLanguage, glueHyphens } from "@/hooks/use-language";
 import { useFavorites } from "@/hooks/use-favorites";
 import { ArrowRight, Pause, Play } from "lucide-react";
-import { isAbortError, toJsonLd } from "@/lib/utils";
+import { isAbortError, scrollBehavior, toJsonLd } from "@/lib/utils";
 import { toast } from "sonner";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHead } from "@/components/layout/PageHead";
@@ -13,7 +13,7 @@ import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { localizedPath } from "@/lib/locale";
 import { storageImage, storageSrcSet } from "@/lib/image-url";
 import { toneFor, articleExcerpt, articleCoverUrl } from "@/lib/article-utils";
-import { kindWord, placeAndTime } from "@/lib/story-facts";
+import { countyName, kindWord, placeAndTime } from "@/lib/story-facts";
 import { Knot, Motif, Thread } from "@/components/story/Ornaments";
 
 const PAGE_SIZE = 9;
@@ -131,19 +131,26 @@ const Home: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [front, setFront] = useState<Article[] | null>(null);
   const [articles, setArticles] = useState<Article[]>([]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // A link to a page of the archive says which shelf it means (?shelf=), or
+  // means all of it; only a plain visit brings back the reader's last shelf.
   const [selectedCategory, setSelectedCategory] = useState<string | null>(() => {
+    if (searchParams.has('page') || searchParams.has('shelf')) return searchParams.get('shelf');
     try { return localStorage.getItem('rostory_selected_category'); } catch { return null; }
   });
-  const [searchParams, setSearchParams] = useSearchParams();
   const currentPage = (() => {
     const raw = parseInt(searchParams.get('page') || '1', 10);
     return Number.isFinite(raw) && raw > 0 ? raw : 1;
   })();
-  const setCurrentPage = useCallback((nextPage: number, replace = false) => {
+  const setCurrentPage = useCallback((nextPage: number, shelf: string | null, replace = false) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      if (nextPage <= 1) next.delete('page');
-      else next.set('page', String(nextPage));
+      next.delete('page');
+      next.delete('shelf');
+      if (nextPage > 1) {
+        next.set('page', String(nextPage));
+        if (shelf) next.set('shelf', shelf);
+      }
       return next;
     }, { replace });
   }, [setSearchParams]);
@@ -172,21 +179,21 @@ const Home: React.FC = () => {
 
   const toArchive = () => {
     window.requestAnimationFrame(() => {
-      document.getElementById('explore')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('explore')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
     });
   };
 
   const handleCategoryChange = (catId: string | null) => {
     setSelectedCategory(catId);
     // Choosing a shelf is not a place to come back to: no extra Back step.
-    setCurrentPage(1, true);
+    setCurrentPage(1, catId, true);
     toArchive();
   };
 
   // Paging the grid swaps the content above the pager; bring the reader back to
   // the top of the results instead of leaving them stranded at the controls.
   const goToPage = (next: number) => {
-    setCurrentPage(next);
+    setCurrentPage(next, selectedCategory);
     toArchive();
   };
 
@@ -299,7 +306,8 @@ const Home: React.FC = () => {
     return { total: archiveIndex.length, byCategory };
   }, [archiveIndex]);
 
-  const pageTitle = en ? 'Stories of Romania' : 'Povești din România';
+  const pageTitle = (en ? 'Stories of Romania' : 'Povești din România')
+    + (currentPage > 1 ? ` · ${en ? 'page' : 'pagina'} ${currentPage}` : '');
   const pageDescription = en
     ? 'Discover the culture, history, and traditions of Romania through visual stories — articles, films, and picture galleries from many corners of the country.'
     : 'Descoperă cultura, istoria și tradițiile României prin povești vizuale — articole, filme și galerii de imagini din multe colțuri ale țării.';
@@ -494,7 +502,7 @@ const Home: React.FC = () => {
                                 className="transition-opacity hover:opacity-75"
                                 style={{ color: 'var(--gold)' }}
                               >
-                                {story.location && <span style={{ color: 'var(--text-mute)' }}>{story.location} · </span>}
+                                {story.location && <span style={{ color: 'var(--text-mute)' }}>{countyName(story.location, language)} · </span>}
                                 {getLocalized(story, 'title', language)}
                               </Link>
                               <Knot small style={{ opacity: 0.7 }} />

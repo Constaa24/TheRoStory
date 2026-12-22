@@ -5,10 +5,8 @@ import {
   draftFromArticle,
   draftToPlaceDate,
   formatCoords,
-  isDraftEmpty,
   parseCoords,
   placeDateErrors,
-  shouldSendPlaceDate,
   type PlaceDateDraft,
 } from './place-date';
 
@@ -82,20 +80,8 @@ describe('round trip and sending', () => {
   });
 
   it('loads an article into the form and back', () => {
-    const { draft: d, supported } = draftFromArticle(article({ lat: 45.3599, lng: 25.5426, yearStart: 1873, yearEnd: 1914, timeless: false, placeNameEn: 'Peleș Castle, Sinaia' }));
-    expect(supported).toBe(true);
+    const d = draftFromArticle(article({ lat: 45.3599, lng: 25.5426, yearStart: 1873, yearEnd: 1914, timeless: false, placeNameEn: 'Peleș Castle, Sinaia' }));
     expect(d.coords).toBe(formatCoords(45.3599, 25.5426));
     expect(draftToPlaceDate(d)).toMatchObject({ lat: 45.3599, lng: 25.5426, yearStart: 1873, yearEnd: 1914 });
-  });
-
-  it('knows a row read before the migration', () => {
-    expect(draftFromArticle(article({})).supported).toBe(false);
-  });
-
-  it('sends nothing for an untouched form on an old database', () => {
-    expect(isDraftEmpty(draft({ placeNameEn: '   ' }))).toBe(true);
-    expect(shouldSendPlaceDate(draft(), false)).toBe(false);
-    expect(shouldSendPlaceDate(draft({ yearStart: '1900' }), false)).toBe(true);
-    expect(shouldSendPlaceDate(draft(), true)).toBe(true);
   });
 });

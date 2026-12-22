@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Category, CHAPTER_DELIMITER, ARTICLE_LIMITS, parseChapters, ArticleSubtype, MAX_IMAGE_BYTES, asMb, MOMENT_LIMITS, type Article, type StoryMoment } from "@/lib/supabase";
-import { fetchCategories, uploadUserFile, createArticle, updateArticle, fetchAnyArticle, deleteStorageFile, deleteStorageFileIfUnused, extractStoragePath, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage } from "@/lib/supabase";
+import { fetchCategories, uploadUserFile, createArticle, fetchAnyArticle, deleteStorageFile, deleteStorageFileIfUnused, extractStoragePath, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
 import { useAuth } from "@/hooks/use-auth";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes";
@@ -32,8 +32,9 @@ import { isAbortError } from "@/lib/utils";
 import { COUNTIES, LOCATION_NONE } from "@/lib/constants";
 import { getArticleKindLabel } from "@/lib/article-utils";
 import { PlaceTimeFields } from "@/components/organisms/PlaceTimeFields";
-import { StoryNoteFields, EMPTY_NOTE, shouldSendNote, type StoryNoteDraft } from "@/components/organisms/StoryNoteFields";
-import { EMPTY_PLACE_DATE, draftFromArticle, draftToPlaceDate, placeDateErrors, shouldSendPlaceDate, type PlaceDateDraft } from "@/lib/atlas/place-date";
+import { saveStoryChanges } from "@/lib/save-story";
+import { StoryNoteFields, EMPTY_NOTE, type StoryNoteDraft } from "@/components/organisms/StoryNoteFields";
+import { EMPTY_PLACE_DATE, draftFromArticle, draftToPlaceDate, placeDateErrors, type PlaceDateDraft } from "@/lib/atlas/place-date";
 
 const MIN_CHAPTERS = 1;
 const MAX_CHAPTERS = 10;
@@ -61,16 +62,14 @@ const momentsFromArticle = (article: Article, chapters: number): MomentDraft[] =
 
 /**
  * The moments to save: those with a date, for chapters that survive the
- * trailing-empty-chapter trim. Sent when the database has the column (the
- * story was read with it) or the author has written one, like the note.
+ * trailing-empty-chapter trim.
  */
-const momentsPayload = (drafts: MomentDraft[], chapterCount: number, supported: boolean): { moments?: StoryMoment[] | null } => {
+const momentsToSave = (drafts: MomentDraft[], chapterCount: number): StoryMoment[] | null => {
   const list = drafts
     .slice(0, chapterCount)
     .map((m, chapter) => ({ chapter, ...m }))
     .filter((m) => m.when_en.trim() || m.when_ro.trim());
-  if (!supported && list.length === 0) return {};
-  return { moments: list.length ? list : null };
+  return list.length ? list : null;
 };
 
 const TextStoryCreate: React.FC = () => {
@@ -133,16 +132,11 @@ const TextStoryCreate: React.FC = () => {
   // One optional dated moment per chapter, kept in step with the chapters
   // (migration 20261102140000). Two or more draw the strip under the title.
   const [moments, setMoments] = useState<MomentDraft[]>([EMPTY_MOMENT]);
-  const momentsSupportedRef = useRef(false);
   const [subtype, setSubtype] = useState<ArticleSubtype>("essay");
   const [publishImmediately, setPublishImmediately] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [placeDate, setPlaceDate] = useState<PlaceDateDraft>(EMPTY_PLACE_DATE);
-  // Whether the story was read with the place/date columns; see
-  // shouldSendPlaceDate().
-  const placeDateSupportedRef = useRef(false);
   const [note, setNote] = useState<StoryNoteDraft>(EMPTY_NOTE);
-  const noteSupportedRef = useRef(false);
   // Publishing: a schedule (a datetime-local value, "" when there is none)
   // and what the loaded story's state was.
   const [publishAt, setPublishAt] = useState("");
@@ -228,6 +222,11 @@ const TextStoryCreate: React.FC = () => {
             navigate('/admin', { replace: true });
             return;
           }
+          if (!isAdmin && article.isPublished) {
+            toast.info(language === 'en' ? 'This story is published, so only an editor can change it.' : 'Povestea este publicată, așa că doar un editor o poate modifica.');
+            navigate('/admin', { replace: true });
+            return;
+          }
           setTitleEn(article.titleEn || '');
           setTitleRo(article.titleRo || '');
           setCategoryId(article.categoryId || '');
@@ -244,11 +243,9 @@ const TextStoryCreate: React.FC = () => {
           setLoadedUpdatedAt(article.updatedAt ?? article.createdAt ?? null);
           setLoadedCreatedAt(publicationDate(article));
           const loadedPlaceDate = draftFromArticle(article);
-          setPlaceDate(loadedPlaceDate.draft);
-          placeDateSupportedRef.current = loadedPlaceDate.supported;
+          setPlaceDate(loadedPlaceDate);
           const loadedNote = { en: article.noteEn ?? '', ro: article.noteRo ?? '' };
           setNote(loadedNote);
-          noteSupportedRef.current = 'noteEn' in article;
           const trimTrailing = (arr: string[]): string[] => {
             const out = [...arr];
             while (out.length > 1 && !out[out.length - 1].trim()) out.pop();
@@ -263,7 +260,6 @@ const TextStoryCreate: React.FC = () => {
           setChaptersRo(ro);
           const loadedMoments = momentsFromArticle(article, len);
           setMoments(loadedMoments);
-          momentsSupportedRef.current = 'moments' in article;
           initialSnapshotRef.current = JSON.stringify({
             titleEn: article.titleEn || '',
             titleRo: article.titleRo || '',
@@ -273,7 +269,7 @@ const TextStoryCreate: React.FC = () => {
             subtype: (article.subtype as ArticleSubtype | null) || 'essay',
             chaptersEn: en,
             chaptersRo: ro,
-            placeDate: loadedPlaceDate.draft,
+            placeDate: loadedPlaceDate,
             note: loadedNote,
             moments: loadedMoments,
             published: !!article.isPublished,
@@ -404,7 +400,7 @@ const TextStoryCreate: React.FC = () => {
     const errs: { field: string; message: string }[] = [];
     if (!titleEn.trim()) errs.push({ field: "titleEn", message: language === "en" ? "English title is required" : "Titlul în engleză este obligatoriu" });
     if (!titleRo.trim()) errs.push({ field: "titleRo", message: language === "en" ? "Romanian title is required" : "Titlul în română este obligatoriu" });
-    if (!categoryId) errs.push({ field: "category", message: language === "en" ? "Please choose a category" : "Alege o categorie" });
+    if (!categoryId) errs.push({ field: "category", message: language === "en" ? "Please choose a shelf" : "Alege un raft" });
     const hasContent = chaptersEn.some(c => c.trim() !== "") || chaptersRo.some(c => c.trim() !== "");
     if (!hasContent) errs.push({ field: "content", message: language === "en" ? "Write at least one chapter" : "Scrie cel puțin un capitol" });
     if (!isArchiveMediaUrl(mediaUrl)) errs.push({ field: "mediaUrl", message: foreignMediaMessage(language) });
@@ -436,9 +432,9 @@ const TextStoryCreate: React.FC = () => {
       categoryId,
       location: location || undefined,
       mediaUrl: mediaUrl || null,
-      ...(shouldSendPlaceDate(placeDate, placeDateSupportedRef.current) ? { placeDate: draftToPlaceDate(placeDate) } : {}),
-      ...(shouldSendNote(note, noteSupportedRef.current) ? { note: { en: note.en, ro: note.ro } } : {}),
-      ...momentsPayload(moments, filledEn.length, momentsSupportedRef.current),
+      placeDate: draftToPlaceDate(placeDate),
+      note: { en: note.en, ro: note.ro },
+      moments: momentsToSave(moments, filledEn.length),
     };
   };
 
@@ -498,7 +494,8 @@ const TextStoryCreate: React.FC = () => {
       if (isEditing && editingId) {
         // Only an editor schedules; a writer's save leaves the schedule alone.
         const at = isAdmin ? publishAtToSave(publishImmediately, publishAt, hadSchedule) : undefined;
-        await updateArticle({ ...payload, id: editingId, isPublished: publishImmediately, ...(at !== undefined ? { publishAt: at } : {}) });
+        const saved = await saveStoryChanges({ ...payload, id: editingId, isPublished: publishImmediately, ...(at !== undefined ? { publishAt: at } : {}) }, loadedUpdatedAt, language);
+        if (!saved) return;
         toast.success(language === "en" ? "Story updated!" : "Povestea a fost actualizată!");
       } else {
         const at = isAdmin ? publishAtToSave(publishImmediately, publishAt, false) : undefined;
@@ -634,7 +631,7 @@ const TextStoryCreate: React.FC = () => {
             {/* LEFT — meta */}
             <div className="flex flex-col gap-7 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1 lg:-m-1">
               <FormBlock title={language === 'en' ? 'Story details' : 'Detalii poveste'}>
-                <Field label={language === 'en' ? 'Title (English)' : 'Titlu (Engleză)'} required error={showErrors ? errorFor('titleEn')?.message : undefined}>
+                <Field label={language === 'en' ? 'Title (English)' : 'Titlu (engleză)'} required error={showErrors ? errorFor('titleEn')?.message : undefined}>
                   <input
                     type="text"
                     value={titleEn}
@@ -644,7 +641,7 @@ const TextStoryCreate: React.FC = () => {
                     style={showErrors && errorFor('titleEn') ? { borderColor: 'var(--oxblood-2)' } : undefined}
                   />
                 </Field>
-                <Field label={language === 'en' ? 'Title (Romanian)' : 'Titlu (Română)'} required error={showErrors ? errorFor('titleRo')?.message : undefined}>
+                <Field label={language === 'en' ? 'Title (Romanian)' : 'Titlu (română)'} required error={showErrors ? errorFor('titleRo')?.message : undefined}>
                   <input
                     type="text"
                     value={titleRo}
@@ -654,10 +651,10 @@ const TextStoryCreate: React.FC = () => {
                     style={showErrors && errorFor('titleRo') ? { borderColor: 'var(--oxblood-2)' } : undefined}
                   />
                 </Field>
-                <Field label={language === 'en' ? 'Category' : 'Categorie'} required error={showErrors ? errorFor('category')?.message : undefined}>
+                <Field label={language === 'en' ? 'Shelf' : 'Raft'} required error={showErrors ? errorFor('category')?.message : undefined}>
                   <Select value={categoryId} onValueChange={setCategoryId}>
                     <SelectTrigger className="rounded-xl border-line bg-[color:var(--ink-2)]" style={showErrors && errorFor('category') ? { borderColor: 'var(--oxblood-2)' } : undefined}>
-                      <SelectValue placeholder={language === 'en' ? 'Select a category' : 'Selectează o categorie'} />
+                      <SelectValue placeholder={language === 'en' ? 'Choose a shelf' : 'Alege un raft'} />
                     </SelectTrigger>
                     <SelectContent>
                       {categories.map(cat => (

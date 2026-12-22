@@ -22,9 +22,13 @@ const pickLang = (en: string | null | undefined, ro: string | null | undefined, 
 export const formatYear = (year: number, lang: Lang): string =>
   year < 0 ? `${-year} ${lang === 'ro' ? 'î.Hr.' : 'BC'}` : String(year);
 
+/** A county as each language calls it: only Bucharest has an English name. */
+export const countyName = (county: string, lang: Lang): string =>
+  lang === 'en' && county === 'București' ? 'Bucharest' : county;
+
 /** "University Square, Bucharest" — the author's place name, else the county. */
 export const placeOf = (a: PlaceFields, lang: Lang): string | null =>
-  pickLang(a.placeNameEn, a.placeNameRo, lang) || a.location?.trim() || null;
+  pickLang(a.placeNameEn, a.placeNameRo, lang) || (a.location?.trim() ? countyName(a.location.trim(), lang) : null);
 
 /** "1873–1914", "15th century", "timeless" — or null for an undated story. */
 export const whenOf = (a: TimeFields, lang: Lang): string | null => {

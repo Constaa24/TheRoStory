@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Category } from "@/lib/supabase";
-import { fetchCategories, uploadUserFile, uploadSubtitleFile, createArticle, updateArticle, deleteStorageFile, deleteStorageFileIfUnused, fetchAnyArticle, extractStoragePath, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage, type Article } from "@/lib/supabase";
+import { fetchCategories, uploadUserFile, uploadSubtitleFile, createArticle, deleteStorageFile, deleteStorageFileIfUnused, fetchAnyArticle, extractStoragePath, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage, type Article } from "@/lib/supabase";
 import { ARTICLE_LIMITS, MAX_VIDEO_BYTES, asMb } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
 import { useAuth } from "@/hooks/use-auth";
@@ -25,11 +25,12 @@ import { isAbortError } from "@/lib/utils";
 import { COUNTIES, LOCATION_NONE } from "@/lib/constants";
 import { createVideoPosterImageFile } from "@/lib/video-poster";
 import { PlaceTimeFields } from "@/components/organisms/PlaceTimeFields";
-import { StoryNoteFields, EMPTY_NOTE, shouldSendNote, type StoryNoteDraft } from "@/components/organisms/StoryNoteFields";
-import { EMPTY_PLACE_DATE, draftFromArticle, draftToPlaceDate, placeDateErrors, shouldSendPlaceDate, type PlaceDateDraft } from "@/lib/atlas/place-date";
+import { saveStoryChanges } from "@/lib/save-story";
+import { StoryNoteFields, EMPTY_NOTE, type StoryNoteDraft } from "@/components/organisms/StoryNoteFields";
+import { EMPTY_PLACE_DATE, draftFromArticle, draftToPlaceDate, placeDateErrors, type PlaceDateDraft } from "@/lib/atlas/place-date";
 import {
   FilmExtrasFields, EMPTY_FILM_EXTRAS, filmExtrasFromArticle, filmExtrasSnapshot, filmExtrasErrors,
-  shouldSendFilmExtras, draftToFilm, type FilmExtrasDraft,
+  draftToFilm, type FilmExtrasDraft,
 } from "@/components/organisms/FilmExtrasFields";
 import { prepareSubtitleFile, decodeSubtitleBytes } from "@/lib/subtitles";
 
@@ -50,6 +51,8 @@ const VideoStoryCreate: React.FC = () => {
   // replaced or removed must not land on the new one.
   const filmTokenRef = useRef(0);
   const [isUploading, setIsUploading] = useState(false);
+  /** How much of the film has gone up, 0–100. */
+  const [videoProgress, setVideoProgress] = useState(0);
   const [isGeneratingPoster, setIsGeneratingPoster] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublished, setIsPublished] = useState(false);
@@ -95,14 +98,9 @@ const VideoStoryCreate: React.FC = () => {
   const [posterUrl, setPosterUrl] = useState("");
   const [posterStoragePath, setPosterStoragePath] = useState<string | null>(null);
   const [placeDate, setPlaceDate] = useState<PlaceDateDraft>(EMPTY_PLACE_DATE);
-  // Whether the story was read with the place/date columns; see
-  // shouldSendPlaceDate().
-  const placeDateSupportedRef = useRef(false);
   const [note, setNote] = useState<StoryNoteDraft>(EMPTY_NOTE);
-  const noteSupportedRef = useRef(false);
   // Subtitles and chapters (migration 20261102140000).
   const [film, setFilm] = useState<FilmExtrasDraft>(EMPTY_FILM_EXTRAS);
-  const filmSupportedRef = useRef(false);
   const [subtitleUploading, setSubtitleUploading] = useState<'en' | 'ro' | null>(null);
   const [showFilmErrors, setShowFilmErrors] = useState(false);
   const [showPlaceErrors, setShowPlaceErrors] = useState(false);
@@ -191,6 +189,11 @@ const VideoStoryCreate: React.FC = () => {
             navigate('/admin', { replace: true });
             return;
           }
+          if (!isAdmin && article.isPublished) {
+            toast.info(language === 'en' ? 'This story is published, so only an editor can change it.' : 'Povestea este publicată, așa că doar un editor o poate modifica.');
+            navigate('/admin', { replace: true });
+            return;
+          }
           setTitleEn(article.titleEn || '');
           setTitleRo(article.titleRo || '');
           setDescriptionEn(article.contentEn || '');
@@ -211,14 +214,11 @@ const VideoStoryCreate: React.FC = () => {
           setLoadedUpdatedAt(article.updatedAt ?? article.createdAt ?? null);
           setLoadedCreatedAt(publicationDate(article));
           const loadedPlaceDate = draftFromArticle(article);
-          setPlaceDate(loadedPlaceDate.draft);
-          placeDateSupportedRef.current = loadedPlaceDate.supported;
+          setPlaceDate(loadedPlaceDate);
           const loadedNote = { en: article.noteEn ?? '', ro: article.noteRo ?? '' };
           setNote(loadedNote);
-          noteSupportedRef.current = 'noteEn' in article;
           const loadedFilm = filmExtrasFromArticle(article, (url) => extractStoragePath(url, 'articles'));
-          setFilm(loadedFilm.draft);
-          filmSupportedRef.current = loadedFilm.supported;
+          setFilm(loadedFilm);
           initialSnapshotRef.current = JSON.stringify({
             titleEn: article.titleEn || '',
             titleRo: article.titleRo || '',
@@ -228,9 +228,9 @@ const VideoStoryCreate: React.FC = () => {
             location: article.location || '',
             videoUrl: article.mediaUrl || '',
             posterUrl: article.posterUrl || '',
-            placeDate: loadedPlaceDate.draft,
+            placeDate: loadedPlaceDate,
             note: loadedNote,
-            film: filmExtrasSnapshot(loadedFilm.draft),
+            film: filmExtrasSnapshot(loadedFilm),
             published: !!article.isPublished,
             publishAt: article.isPublished ? "" : toLocalInput(article.publishAt),
           });
@@ -280,6 +280,7 @@ const VideoStoryCreate: React.FC = () => {
     }
     if (event.target) event.target.value = "";
 
+    setVideoProgress(0);
     setIsUploading(true);
     try {
       // Upload the replacement FIRST. The previous flow deleted the current
@@ -299,6 +300,7 @@ const VideoStoryCreate: React.FC = () => {
         kind: 'video',
         userId: user.id,
         subfolder: 'stories/videos',
+        onProgress: setVideoProgress,
       });
 
       // Only now discard the replaced files (session uploads immediately,
@@ -317,7 +319,12 @@ const VideoStoryCreate: React.FC = () => {
       setIsGeneratingPoster(true);
       createVideoPosterImageFile(file, `${crypto.randomUUID()}-poster.jpg`)
         .then(async (posterFile) => {
-          if (!posterFile) return;
+          if (!posterFile) {
+            if (token === filmTokenRef.current) {
+              toast.warning(language === 'en' ? "No poster could be made from this film. Please upload one." : "Nu am putut face un poster din acest film. Te rugăm să încarci unul.");
+            }
+            return;
+          }
           const posterRes = await uploadUserFile(posterFile, {
             bucket: 'articles',
             kind: 'image',
@@ -368,6 +375,9 @@ const VideoStoryCreate: React.FC = () => {
       if (previousPosterPath !== storagePath) {
         discardStoredFile(previousPosterPath);
       }
+      // A poster still being made from the film must not replace this one.
+      filmTokenRef.current++;
+      setIsGeneratingPoster(false);
       setPosterUrl(publicUrl);
       setPosterStoragePath(storagePath);
       sessionUploadsRef.current.add(storagePath);
@@ -428,9 +438,9 @@ const VideoStoryCreate: React.FC = () => {
     location: location || undefined,
     mediaUrl: videoUrl,
     posterUrl: posterUrl || null,
-    ...(shouldSendPlaceDate(placeDate, placeDateSupportedRef.current) ? { placeDate: draftToPlaceDate(placeDate) } : {}),
-    ...(shouldSendNote(note, noteSupportedRef.current) ? { note: { en: note.en, ro: note.ro } } : {}),
-    ...(shouldSendFilmExtras(film, filmSupportedRef.current) ? { film: draftToFilm(film) } : {}),
+    placeDate: draftToPlaceDate(placeDate),
+    note: { en: note.en, ro: note.ro },
+    film: draftToFilm(film),
   });
 
   /** The film as readers would see it once saved: the Preview tab's page. */
@@ -507,7 +517,8 @@ const VideoStoryCreate: React.FC = () => {
       if (isEditing && editingId) {
         // Only an editor schedules; a writer's save leaves the schedule alone.
         const at = isAdmin ? publishAtToSave(isPublished, publishAt, hadSchedule) : undefined;
-        await updateArticle({ ...payload, id: editingId, isPublished: isPublished, ...(at !== undefined ? { publishAt: at } : {}) });
+        const saved = await saveStoryChanges({ ...payload, id: editingId, isPublished: isPublished, ...(at !== undefined ? { publishAt: at } : {}) }, loadedUpdatedAt, language);
+        if (!saved) return;
         toast.success(language === 'en' ? "Film updated!" : "Filmul a fost actualizat!");
       } else {
         const at = isAdmin ? publishAtToSave(isPublished, publishAt, false) : undefined;
@@ -615,7 +626,7 @@ const VideoStoryCreate: React.FC = () => {
             {/* LEFT — meta */}
             <div className="flex flex-col gap-7">
               <FormBlock title={language === 'en' ? 'Story details' : 'Detalii poveste'}>
-                <Field label={language === 'en' ? 'Title (English)' : 'Titlu (Engleză)'} required>
+                <Field label={language === 'en' ? 'Title (English)' : 'Titlu (engleză)'} required>
                   <input
                     type="text"
                     value={titleEn}
@@ -624,7 +635,7 @@ const VideoStoryCreate: React.FC = () => {
                     maxLength={ARTICLE_LIMITS.TITLE_MAX}
                   />
                 </Field>
-                <Field label={language === 'en' ? 'Title (Romanian)' : 'Titlu (Română)'} required>
+                <Field label={language === 'en' ? 'Title (Romanian)' : 'Titlu (română)'} required>
                   <input
                     type="text"
                     value={titleRo}
@@ -633,10 +644,10 @@ const VideoStoryCreate: React.FC = () => {
                     maxLength={ARTICLE_LIMITS.TITLE_MAX}
                   />
                 </Field>
-                <Field label={language === 'en' ? 'Category' : 'Categorie'} required>
+                <Field label={language === 'en' ? 'Shelf' : 'Raft'} required>
                   <Select value={categoryId} onValueChange={setCategoryId}>
                     <SelectTrigger className="rounded-xl border-line bg-[color:var(--ink-2)]">
-                      <SelectValue placeholder={language === 'en' ? 'Select a category' : 'Selectează o categorie'} />
+                      <SelectValue placeholder={language === 'en' ? 'Choose a shelf' : 'Alege un raft'} />
                     </SelectTrigger>
                     <SelectContent>
                       {categories.map(cat => (
@@ -679,7 +690,7 @@ const VideoStoryCreate: React.FC = () => {
 
               <FormBlock title={language === 'en' ? 'Synopsis' : 'Sinopsis'}>
                 <p className="font-ui text-[13px] mb-2" style={{ color: 'var(--text-mute)' }}>
-                  {language === 'en' ? 'Shown beside the video on the article page.' : 'Afișat lângă video pe pagina articolului.'}
+                  {language === 'en' ? 'Shown under the film. The first paragraph opens it, in larger letters; a long text folds after a few lines.' : 'Afișat sub film. Primul paragraf îl deschide, cu litere mai mari; un text lung se pliază după câteva rânduri.'}
                 </p>
                 <Field label={language === 'en' ? 'English' : 'Engleză'}>
                   <textarea
@@ -776,8 +787,17 @@ const VideoStoryCreate: React.FC = () => {
                   {isUploading ? (
                     <>
                       <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'var(--gold)' }} />
-                      <span className="font-ui text-[13px]">
-                        {language === 'en' ? 'Uploading…' : 'Se încarcă…'}
+                      <span className="font-ui text-[13px] tabular-nums">
+                        {language === 'en' ? 'Uploading…' : 'Se încarcă…'}{videoProgress > 0 ? ` ${videoProgress}%` : ''}
+                      </span>
+                      <span
+                        role="progressbar"
+                        aria-label={language === 'en' ? 'Film upload' : 'Încărcarea filmului'}
+                        aria-valuemin={0} aria-valuemax={100} aria-valuenow={videoProgress}
+                        className="block w-full max-w-[260px] overflow-hidden rounded-full"
+                        style={{ height: 4, background: 'var(--line-soft)' }}
+                      >
+                        <span className="block h-full" style={{ width: `${videoProgress}%`, background: 'var(--gold)', transition: 'width .2s linear' }} />
                       </span>
                     </>
                   ) : (

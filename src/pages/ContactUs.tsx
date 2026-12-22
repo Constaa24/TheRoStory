@@ -190,7 +190,7 @@ const ContactUs: React.FC = () => {
                 <img src="/logo-128.png" alt="" width={46} height={46} className="w-[46px] h-[46px] object-contain" style={{ opacity: 0.9 }} />
               </picture>
             </div>
-            <p className="font-display italic m-0" style={{ fontSize: 34, lineHeight: 1.2, color: 'var(--parchment)' }}>
+            <p className="font-display italic m-0 pr-[72px] sm:pr-20" style={{ fontSize: 'clamp(28px, 8vw, 34px)', lineHeight: 1.2, color: 'var(--parchment)' }}>
               {en ? 'Dear RoStory,' : 'Dragă RoStory,'}
             </p>
 

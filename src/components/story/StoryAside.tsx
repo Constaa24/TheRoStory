@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Article, JourneyStop, fetchJourneyStop, fetchNearbyArticles, getLocalized } from "@/lib/supabase";
 import { articleCoverUrl, joinMeta, toneFor } from "@/lib/article-utils";
-import { kindPhrase, pinOf, placeOf, whenOf } from "@/lib/story-facts";
+import { countyName, kindPhrase, pinOf, placeOf, whenOf } from "@/lib/story-facts";
 import { storageImage } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { Divider } from "@/components/story/Ornaments";
@@ -59,7 +59,8 @@ export const PlaceCard: React.FC<{
   const when = whenOf(article, language);
   if (!place && !when) return null;
 
-  const county = article.location && article.location !== place ? article.location : null;
+  const inCounty = article.location ? countyName(article.location, language) : null;
+  const county = inCounty !== place ? inCounty : null;
   const meta = !pin && article.timeless
     ? (en ? "No single place, no single year — a legend." : "Niciun loc anume, niciun an anume — o legendă.")
     : joinMeta([county, when]);
@@ -102,8 +103,7 @@ const StoryLine: React.FC<{ story: Article; language: Lang; meta?: string; from:
 /** Other stories from the same county. */
 export const NearbyCard: React.FC<{ county: string; stories: Article[]; language: Lang; from: string }> = ({ county, stories, language, from }) => {
   if (!stories.length) return null;
-  // The one county whose English name is not its Romanian one.
-  const shown = language === "en" && county === "București" ? "Bucharest" : county;
+  const shown = countyName(county, language);
   return (
     <div className="sb-place-card" style={{ gap: 12 }}>
       <p className="sb-kicker-sm">{language === "en" ? `Also in ${shown}` : `Tot în ${shown}`}</p>

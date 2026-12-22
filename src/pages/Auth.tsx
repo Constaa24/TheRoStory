@@ -158,7 +158,7 @@ const Auth: React.FC = () => {
       toast.error(
         lower.includes("invalid login credentials")
           ? t("auth.invalidCredentials")
-          : t("auth.loginFailed")
+          : isRateLimitError(error) ? t("auth.rateLimited") : t("auth.loginFailed")
       );
     } finally {
       setIsLoading(false);
@@ -200,10 +200,14 @@ const Auth: React.FC = () => {
         // Autoconfirm is on — user is immediately signed in
         toast.success(t("auth.accountCreatedWelcome"));
       }
-    } catch {
-      // Don't surface the underlying error message — generic toast only,
-      // to avoid leaking whether the email exists.
-      toast.error(t("auth.signupFailed"));
+    } catch (error) {
+      // Never the underlying message, which can tell whether the email
+      // exists; only the cases the reader can do something about.
+      toast.error(
+        isWeakPasswordError(error) ? t("auth.passwordWeak")
+          : isRateLimitError(error) ? t("auth.rateLimited")
+            : t("auth.signupFailed")
+      );
     } finally {
       setIsLoading(false);
     }
@@ -221,6 +225,11 @@ const Auth: React.FC = () => {
       message.includes("too many")
     );
   };
+
+  // Supabase refuses short passwords and ones known from leaks.
+  const isWeakPasswordError = (error: unknown): boolean =>
+    (error as { code?: string } | null)?.code === "weak_password" ||
+    /weak|easy to guess|pwned|leaked/i.test(error instanceof Error ? error.message : "");
 
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
@@ -279,6 +288,8 @@ const Auth: React.FC = () => {
         toast.error(t("auth.passwordSameAsOld"));
       } else if (raw.includes("password") && raw.includes("characters")) {
         toast.error(t("auth.passwordTooShort"));
+      } else if (isWeakPasswordError(error)) {
+        toast.error(t("auth.passwordWeak"));
       } else {
         toast.error(isRateLimitError(error) ? t("auth.rateLimited") : t("auth.passwordResetFailed"));
       }
@@ -292,7 +303,7 @@ const Auth: React.FC = () => {
   // noindex: robots.txt already disallows /auth, this is belt-and-suspenders.
   const pageHead = (
     <PageHead
-      title={view === "reset-password" ? t("auth.resetPassword") : t("auth.loginTab")}
+      title={view !== "auth" ? t("auth.resetPassword") : activeTab === "signup" ? t("auth.createAccount") : t("auth.loginTab")}
       description={t("auth.continueJourney")}
       language={language}
     >
@@ -529,6 +540,7 @@ const Auth: React.FC = () => {
                       required
                       minLength={8}
                       maxLength={72}
+                      aria-describedby="new-password-hint"
                     />
                     <button
                       type="button"
@@ -540,6 +552,7 @@ const Auth: React.FC = () => {
                       {showNewPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  <p id="new-password-hint" className="font-ui text-[13px] text-[color:var(--text-mute)]">{t("auth.passwordHint")}</p>
                 </div>
                 <Button type="submit" className={PRIMARY} disabled={isLoading}>
                   {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : t("auth.resetPassword")}
@@ -718,6 +731,7 @@ const Auth: React.FC = () => {
                         required
                         minLength={8}
                         maxLength={72}
+                        aria-describedby="signup-password-hint"
                       />
                       <button
                         type="button"
@@ -729,6 +743,7 @@ const Auth: React.FC = () => {
                         {showSignupPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
+                    <p id="signup-password-hint" className="font-ui text-[13px] text-[color:var(--text-mute)]">{t("auth.passwordHint")}</p>
                   </div>
                   <Button type="submit" className={PRIMARY} disabled={isLoading}>
                     {isLoading ? <Loader2 className="animate-spin h-5 w-5" /> : t("auth.createAccount")}

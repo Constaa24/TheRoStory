@@ -15,6 +15,8 @@ import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { isAbortError } from "@/lib/utils";
+import { countLabel } from "@/lib/article-utils";
+import { useDiscardGuard } from "@/hooks/use-discard-guard";
 
 const EMPTY: Journey = { id: "", titleEn: "", titleRo: "", introEn: "", introRo: "", sortOrder: 0, isPublished: false, stops: [] };
 
@@ -32,7 +34,7 @@ const label = "font-ui text-[13px] font-bold text-[color:var(--text-dim)]";
 export const JourneysManager: React.FC = () => {
   const { language } = useLanguage();
   const en = language === "en";
-  const [journeys, setJourneys] = useState<Journey[] | null | undefined>(undefined);
+  const [journeys, setJourneys] = useState<Journey[] | undefined>(undefined);
   const [stories, setStories] = useState<Article[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [draft, setDraft] = useState<Journey | null>(null);
@@ -43,11 +45,14 @@ export const JourneysManager: React.FC = () => {
   const [addStop, setAddStop] = useState("");
   // The journey as it was when the form opened, to tell whether Cancel would lose anything.
   const openedAs = useRef("");
+  const dirty = draft !== null && JSON.stringify(draft) !== openedAs.current;
+  const mayDiscard = useDiscardGuard(dirty, en ? "Discard your changes to this journey?" : "Renunți la modificările făcute acestui traseu?");
+  const close = () => { if (mayDiscard()) setDraft(null); };
 
   const load = useCallback(async () => {
     setLoadFailed(false);
     try {
-      const [js, { articles }] = await Promise.all([fetchAdminJourneys(), fetchAtlasArticles()]);
+      const [js, articles] = await Promise.all([fetchAdminJourneys(), fetchAtlasArticles()]);
       setJourneys(js);
       setStories(articles.slice().sort((a, b) => a.titleEn.localeCompare(b.titleEn)));
     } catch (e) {
@@ -66,6 +71,7 @@ export const JourneysManager: React.FC = () => {
   };
 
   const startNew = () => {
+    if (!mayDiscard()) return;
     const fresh = { ...EMPTY, sortOrder: (journeys?.length ?? 0) + 1 };
     openedAs.current = JSON.stringify(fresh);
     setDraft(fresh);
@@ -74,6 +80,7 @@ export const JourneysManager: React.FC = () => {
     setAddStop("");
   };
   const startEdit = (j: Journey) => {
+    if (!mayDiscard()) return;
     const copy = { ...j, stops: j.stops.slice() };
     openedAs.current = JSON.stringify(copy);
     setDraft(copy);
@@ -129,17 +136,7 @@ export const JourneysManager: React.FC = () => {
   if (journeys === undefined) {
     return <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin" style={{ color: "var(--gold)" }} /></div>;
   }
-  if (journeys === null) {
-    return (
-      <Card className="rs-desk-card shadow-none">
-        <p className="m-0" style={{ fontSize: 16, lineHeight: 1.6, color: "var(--text-dim)" }}>
-          {en
-            ? "Journeys need the Atlas database update. Apply migration 20261031120000_atlas_places_dates_and_journeys.sql, then reload this tab."
-            : "Traseele au nevoie de actualizarea bazei de date pentru Atlas. Aplică migrarea 20261031120000_atlas_places_dates_and_journeys.sql, apoi reîncarcă această filă."}
-        </p>
-      </Card>
-    );
-  }
+
 
   const idValid = !!draft && JOURNEY_ID_PATTERN.test(draft.id);
   const available = stories.filter((s) => !draft?.stops.includes(s.id));
@@ -163,7 +160,7 @@ export const JourneysManager: React.FC = () => {
               <div className="min-w-0">
                 <p className="font-display text-[20px] leading-tight truncate" style={{ color: "var(--parchment)" }}>{en ? j.titleEn : j.titleRo}</p>
                 <p className="font-ui text-[12px] mt-1.5" style={{ color: "var(--text-mute)" }}>
-                  <span className="font-mono">{j.id}</span> · {j.stops.length} {en ? (j.stops.length === 1 ? "stop" : "stops") : (j.stops.length === 1 ? "oprire" : "opriri")} · {j.isPublished ? (en ? "Published" : "Publicat") : (en ? "Draft" : "Ciornă")}
+                  <span className="font-mono">{j.id}</span> · {countLabel(j.stops.length, "stop", language)} · {j.isPublished ? (en ? "Published" : "Publicat") : (en ? "Draft" : "Ciornă")}
                 </p>
               </div>
               <div className="flex gap-1 shrink-0">
@@ -179,7 +176,7 @@ export const JourneysManager: React.FC = () => {
         <Card className="rs-desk-card shadow-none space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="rs-display" style={{ fontSize: 26, letterSpacing: 0 }}>{originalId ? (en ? "Edit journey" : "Editează traseul") : (en ? "New journey" : "Traseu nou")}</h3>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDraft(null)} aria-label={en ? "Close" : "Închide"}><X className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={close} disabled={saving} aria-label={en ? "Close" : "Închide"}><X className="h-4 w-4" /></Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -238,7 +235,7 @@ export const JourneysManager: React.FC = () => {
                 id="jr-add"
                 value={addStop}
                 onChange={(e) => setAddStop(e.target.value)}
-                className="flex-1 min-w-0 h-10 rounded-xl px-3 font-serif text-[15px]"
+                className="rs-select flex-1 min-w-0"
               >
                 <option value="">{en ? "Choose a published story…" : "Alege o poveste publicată…"}</option>
                 {available.map((s) => <option key={s.id} value={s.id}>{en ? s.titleEn : s.titleRo}</option>)}
@@ -263,10 +260,7 @@ export const JourneysManager: React.FC = () => {
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => {
-              if (JSON.stringify(draft) !== openedAs.current && !window.confirm(en ? "Discard your changes to this journey?" : "Renunți la modificările făcute acestui traseu?")) return;
-              setDraft(null);
-            }} disabled={saving}>{en ? "Cancel" : "Anulează"}</Button>
+            <Button variant="ghost" onClick={close} disabled={saving}>{en ? "Cancel" : "Anulează"}</Button>
             <Button onClick={save} className="rounded-full" disabled={saving || !idValid || !draft.titleEn.trim() || !draft.titleRo.trim() || draft.stops.length < 2}>
               {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
               {en ? "Save journey" : "Salvează traseul"}

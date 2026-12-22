@@ -5,13 +5,6 @@ import { FormBlock, Field } from "@/components/ui/form-field";
 export type StoryNoteDraft = { en: string; ro: string };
 export const EMPTY_NOTE: StoryNoteDraft = { en: "", ro: "" };
 
-/**
- * Whether a save should include the note: always for a story read with the
- * note columns (so clearing it clears it), otherwise only once something has
- * been written — the same rule as shouldSendPlaceDate.
- */
-export const shouldSendNote = (note: StoryNoteDraft, supported: boolean): boolean =>
-  supported || !!note.en.trim() || !!note.ro.trim();
 
 const hint: React.CSSProperties = { color: "var(--text-mute)" };
 

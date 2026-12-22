@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { countLabel } from '@/lib/article-utils';
+import { countyName } from '@/lib/story-facts';
 import type { Journey } from '@/lib/supabase';
 import {
   eraName, eraOf, formatYear, kindName, pick, whenOf, ACROSS_ROMANIA,
@@ -184,7 +185,7 @@ const AtlasPanel: React.FC<Props> = ({
                     >
                       <Thumb src={s.thumb} />
                       <span>
-                        <span className="at-row-meta">{whenOf(s, lang)} · {s.county || pick(ACROSS_ROMANIA, lang)}</span>
+                        <span className="at-row-meta">{whenOf(s, lang)} · {s.county ? countyName(s.county, lang) : pick(ACROSS_ROMANIA, lang)}</span>
                         <span className="at-row-title">{pick(s.title, lang)}</span>
                       </span>
                     </button>
@@ -271,7 +272,7 @@ const AtlasPanel: React.FC<Props> = ({
       return (
         <>
           <button type="button" className="at-back" onClick={onBack}><BackIcon />{copy.backCounties}</button>
-          <CountyCard name={selectedCounty} copy={copy} />
+          <CountyCard name={countyName(selectedCounty, lang)} copy={copy} />
         </>
       );
     }
@@ -281,7 +282,7 @@ const AtlasPanel: React.FC<Props> = ({
         <p>{countLabel(unwritten.length, 'county', lang)} {unwritten.length === 1 ? copy.unwCount1 : copy.unwCountN}</p>
         <div className="at-county-chips">
           {unwritten.map((c) => (
-            <button key={c} type="button" className="at-county-chip" aria-pressed={selectedCounty === c} onClick={() => onSelectCounty(c)}>{c}</button>
+            <button key={c} type="button" className="at-county-chip" aria-pressed={selectedCounty === c} onClick={() => onSelectCounty(c)}>{countyName(c, lang)}</button>
           ))}
         </div>
       </div>

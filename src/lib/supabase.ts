@@ -61,7 +61,7 @@ export class NoRowChangedError extends Error {
     super(
       say(
         `Nothing was saved: this ${what === 'stories' ? 'selection' : what} no longer exists, or you are no longer allowed to change it.`,
-        `Nu s-a salvat nimic: această ${what === 'story' ? 'poveste' : what === 'note' ? 'notă' : what === 'journey' ? 'traseu' : what === 'shelf' ? 'secțiune' : 'selecție'} nu mai există sau nu mai ai dreptul să o modifici.`,
+        `Nu s-a salvat nimic: ${what === 'story' ? 'această poveste' : what === 'note' ? 'această notă' : what === 'journey' ? 'acest traseu' : what === 'shelf' ? 'acest raft' : 'această selecție'} nu mai există sau nu mai ai dreptul să ${what === 'journey' || what === 'shelf' ? 'îl' : 'o'} modifici.`,
       ),
     );
     this.name = 'NoRowChangedError';
@@ -286,6 +286,8 @@ export type Comment = {
   createdAt: string;
   /** Hidden by the editors: then only its writer and admins see it. */
   hiddenAt?: string | null;
+  /** Written by the site's own people; the database decides. */
+  byStaff?: boolean;
 };
 
 export type AdminUserSummary = {
@@ -334,7 +336,7 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 // Lightweight cache for the categories list. The footer mounts on every
 // navigation and used to fire a fresh categories query each time; this caps
 // it to one query per TTL window. Populated by fetchCategories().
-let _categoriesCache: { data: Category[]; time: number } | null = null;
+let _categoriesCache: { time: number; request: Promise<Category[]> } | null = null;
 
 // Lightweight cache for category article counts (category_id column only)
 let _categoryCountsCache: { data: Record<string, number>; time: number } | null = null;
@@ -427,20 +429,11 @@ export const fetchArchiveIndex = async (): Promise<ArchiveEntry[]> => {
   return data;
 };
 
-const ATLAS_BASE_COLUMNS =
-  'id, title_en, title_ro, type, subtype, media_url, poster_url, media_urls, location, category_id, created_at';
-const ATLAS_PLACE_COLUMNS =
+const PLACE_COLUMNS =
   'lat, lng, place_name_en, place_name_ro, year_start, year_end, era_label_en, era_label_ro, timeless';
+const ATLAS_COLUMNS =
+  `id, title_en, title_ro, type, subtype, media_url, poster_url, media_urls, location, category_id, created_at, ${PLACE_COLUMNS}`;
 
-/** Postgres "undefined column": the select named a column the table lacks. */
-const isMissingColumn = (error: unknown): boolean =>
-  (error as { code?: string } | null)?.code === '42703';
-
-/** PostgREST / Postgres "no such table". */
-const isMissingTable = (error: unknown): boolean => {
-  const code = (error as { code?: string } | null)?.code;
-  return code === 'PGRST205' || code === '42P01';
-};
 
 /**
  * Every published story with what the Atlas draws: title, format, cover,
@@ -449,43 +442,30 @@ const isMissingTable = (error: unknown): boolean => {
  * across the country belongs on the timeline and in the list even with no
  * pin. `content_en` / `content_ro` are never selected; the card fetches one
  * story's excerpt on demand (fetchArticleExcerptSource).
- *
- * `hasPlaceData` is false when the place/date columns do not exist yet (the
- * code shipped before migration 20261031120000 ran). The Atlas then pins
- * every story to its county instead of failing.
  */
-export const fetchAtlasArticles = async (): Promise<{ articles: Article[]; hasPlaceData: boolean }> => {
+export const fetchAtlasArticles = async (): Promise<Article[]> => {
   // Paged: PostgREST caps unbounded selects at `max-rows` (1000 by default)
   // and truncates silently, which would quietly drop pins from the map.
   const PAGE = 1000;
   const MAX_PAGES = 50; // 50k stories; a guard, not a real limit
 
-  const fetchAll = async (columns: string) => {
-    const rows: Record<string, unknown>[] = [];
-    for (let page = 0; page < MAX_PAGES; page++) {
-      const from = page * PAGE;
-      const { data, error } = await supabase
-        .from('articles')
-        .select(columns)
-        .eq('is_published', true)
-        .order('created_at', { ascending: false })
-        // See PAGINATION_TIEBREAKER note above fetchArticlesPage.
-        .order('id', { ascending: true })
-        .range(from, from + PAGE - 1);
-      if (error) throw error;
-      const batch = (data || []) as unknown as Record<string, unknown>[];
-      rows.push(...batch);
-      if (batch.length < PAGE) break;
-    }
-    return toCamelCaseArray<Article>(rows);
-  };
-
-  try {
-    return { articles: await fetchAll(`${ATLAS_BASE_COLUMNS}, ${ATLAS_PLACE_COLUMNS}`), hasPlaceData: true };
-  } catch (error) {
-    if (!isMissingColumn(error)) throw error;
-    return { articles: await fetchAll(ATLAS_BASE_COLUMNS), hasPlaceData: false };
+  const rows: Record<string, unknown>[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const from = page * PAGE;
+    const { data, error } = await supabase
+      .from('articles')
+      .select(ATLAS_COLUMNS)
+      .eq('is_published', true)
+      .order('created_at', { ascending: false })
+      // See PAGINATION_TIEBREAKER note above fetchArticlesPage.
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    const batch = (data || []) as unknown as Record<string, unknown>[];
+    rows.push(...batch);
+    if (batch.length < PAGE) break;
   }
+  return toCamelCaseArray<Article>(rows);
 };
 
 /**
@@ -524,7 +504,6 @@ const JOURNEY_COLUMNS =
 /**
  * Published journeys with their stops in order. RLS only returns stops whose
  * story is published, so a draft never shows up as a gap mid-journey.
- * Returns [] when the journeys table does not exist yet.
  */
 export const fetchJourneys = async (): Promise<Journey[]> => {
   const { data, error } = await supabase
@@ -533,28 +512,18 @@ export const fetchJourneys = async (): Promise<Journey[]> => {
     .eq('is_published', true)
     .order('sort_order', { ascending: true })
     .order('id', { ascending: true });
-  if (error) {
-    if (isMissingTable(error)) return [];
-    throw error;
-  }
+  if (error) throw error;
   return ((data || []) as unknown as JourneyRow[]).map(toJourney);
 };
 
-/**
- * Every journey, drafts included, for the dashboard. Admin-only by RLS.
- * Null — not [] — when the journeys table does not exist yet, so the
- * dashboard can say the migration is missing rather than show an empty list.
- */
-export const fetchAdminJourneys = async (): Promise<Journey[] | null> => {
+/** Every journey, drafts included, for the dashboard. Admin-only by RLS. */
+export const fetchAdminJourneys = async (): Promise<Journey[]> => {
   const { data, error } = await supabase
     .from('journeys')
     .select(JOURNEY_COLUMNS)
     .order('sort_order', { ascending: true })
     .order('id', { ascending: true });
-  if (error) {
-    if (isMissingTable(error)) return null;
-    throw error;
-  }
+  if (error) throw error;
   return ((data || []) as unknown as JourneyRow[]).map(toJourney);
 };
 
@@ -633,14 +602,8 @@ export const deleteJourney = async (id: string): Promise<void> => {
 const ARTICLE_CARD_COLUMNS =
   'id, title_en, title_ro, type, subtype, media_url, poster_url, media_urls, location, category_id, user_id, is_published, created_at';
 
-/**
- * Card columns, with the Atlas place and date (migration 20261031120000).
- * These used to be added only after a probe query had confirmed the
- * columns existed, so the site could run before that migration: one extra
- * request, ahead of the related and nearby stories, on every story page.
- * The migration has long been applied, so the columns are named directly.
- */
-const CARD_COLUMNS = `${ARTICLE_CARD_COLUMNS}, ${ATLAS_PLACE_COLUMNS}`;
+/** Card columns, with the place and date. */
+const CARD_COLUMNS = `${ARTICLE_CARD_COLUMNS}, ${PLACE_COLUMNS}`;
 
 /**
  * The same, with the text. The story page's small strips (nearby, journey
@@ -693,10 +656,7 @@ const fetchJourneysWithCards = () => {
       .eq('is_published', true)
       .order('sort_order', { ascending: true })
       .order('id', { ascending: true });
-    if (error) {
-      if (isMissingTable(error)) return [];
-      throw error;
-    }
+    if (error) throw error;
     type StopRow = { article_id: string; articles: Record<string, unknown> | null };
     return ((data || []) as unknown as JourneyRow[]).map((row) => ({
       journey: toJourney(row),
@@ -898,24 +858,6 @@ const placeDateRow = (p: ArticlePlaceDate): Record<string, unknown> => {
   };
 };
 
-/**
- * PostgREST answers a write naming an unknown column with PGRST204. Before
- * the Atlas migration has run that is the only way a place/date save can
- * fail, so say what is actually wrong.
- */
-const explainPlaceDateError = (error: unknown): unknown => {
-  const e = error as { code?: string; message?: string } | null;
-  if (e?.code === 'PGRST204' && /lat|lng|place_name|year_|era_label|timeless/.test(e.message || '')) {
-    return new Error(say('The archive could not save the place and date.', 'Arhiva nu a putut salva locul și data.'));
-  }
-  if (e?.code === 'PGRST204' && /note_/.test(e.message || '')) {
-    return new Error(say('The archive could not save “About this story”.', 'Arhiva nu a putut salva „Despre această poveste”.'));
-  }
-  if (e?.code === 'PGRST204' && /subtitles_|film_chapters|moments/.test(e.message || '')) {
-    return new Error(say('The archive could not save the subtitles, chapters or moments.', 'Arhiva nu a putut salva subtitrările, capitolele sau momentele.'));
-  }
-  return error;
-};
 
 export const NOTE_MAX = 800;
 
@@ -1052,7 +994,7 @@ export const createArticle = async (input: NewArticleInput): Promise<{ id: strin
   const id = `art_${crypto.randomUUID()}`;
 
   const { error } = await supabase.from('articles').insert(articleRow(input, id));
-  if (error) throw explainPlaceDateError(error);
+  if (error) throw error;
 
   invalidatePublicContentCache();
   return { id };
@@ -1101,7 +1043,19 @@ export const previewArticle = (input: NewArticleInput, at: { id: string; created
 
 export type UpdateArticleInput = Omit<NewArticleInput, 'userId'> & { id: string };
 
-export const updateArticle = async (input: UpdateArticleInput): Promise<void> => {
+/** The story was saved elsewhere after the editor read it. */
+export class StoryChangedError extends Error {
+  constructor() {
+    super(say('This story was changed after you opened it.', 'Povestea a fost modificată după ce ai deschis-o.'));
+    this.name = 'StoryChangedError';
+  }
+}
+
+/**
+ * Saves a story. With `ifUnchangedSince` (the updated_at the editor read),
+ * only when nobody saved it in the meantime: see lib/save-story.
+ */
+export const updateArticle = async (input: UpdateArticleInput, ifUnchangedSince?: string | null): Promise<void> => {
   if (!input.id) throw new Error('Article id is required');
   validateArticleInput(input);
 
@@ -1126,50 +1080,51 @@ export const updateArticle = async (input: UpdateArticleInput): Promise<void> =>
     ...(input.publishAt !== undefined ? { publish_at: input.isPublished ? null : input.publishAt } : {}),
   };
 
-  const { data, error } = await supabase.from('articles').update(updates).eq('id', input.id).select('id');
-  if (error) throw explainPlaceDateError(error);
+  let query = supabase.from('articles').update(updates).eq('id', input.id);
+  if (ifUnchangedSince) query = query.eq('updated_at', ifUnchangedSince);
+  const { data, error } = await query.select('id');
+  if (error) throw error;
+  if (ifUnchangedSince && !data?.length) {
+    // Nothing matched: changed since, or gone, or no longer this author's.
+    const { data: now } = await supabase.from('articles').select('updated_at').eq('id', input.id).maybeSingle();
+    if (now && now.updated_at !== ifUnchangedSince) throw new StoryChangedError();
+  }
   requireRows(data, 'story');
 
   invalidatePublicContentCache();
 };
 
-export const fetchCategories = async (): Promise<Category[]> => {
-  // The footer mounts on every navigation and used to fire a fresh categories
-  // query each time even though the home/categories pages had just fetched the
-  // same rows seconds earlier. Serve from a short-lived cache instead.
-  if (_categoriesCache && Date.now() - _categoriesCache.time < CACHE_TTL) {
-    return _categoriesCache.data;
-  }
-
-  // The order the desk sets (sort_order), then by name for any ties. A
-  // database that predates the column (migration 20261110120000) answers
-  // "undefined column"; then it is by name alone, as it always was, so the
-  // site reads the same before and after the migration runs.
-  let { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .order('sort_order', { ascending: true })
-    .order('name_en', { ascending: true });
-  if (error && isMissingColumn(error)) {
-    ({ data, error } = await supabase.from('categories').select('*').order('name_en', { ascending: true }));
-  }
-  if (error) throw error;
-  const categories = toCamelCaseArray<Category>(data || []);
-  _categoriesCache = { data: categories, time: Date.now() };
-  return categories;
+/**
+ * Every shelf, in the order the desk sets, then by name for any ties. The
+ * footer and the page ask at the same moment on every visit, so the request
+ * itself is shared, not only its answer.
+ */
+export const fetchCategories = (): Promise<Category[]> => {
+  if (_categoriesCache && Date.now() - _categoriesCache.time < CACHE_TTL) return _categoriesCache.request;
+  const request = (async () => {
+    const { data, error } = await supabase
+      .from('categories')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('name_en', { ascending: true });
+    if (error) throw error;
+    return toCamelCaseArray<Category>(data || []);
+  })();
+  const entry = { time: Date.now(), request };
+  _categoriesCache = entry;
+  // A failure is not worth remembering: the next page asks again.
+  request.catch(() => { if (_categoriesCache === entry) _categoriesCache = null; });
+  return request;
 };
 
 /**
  * Shortest query `searchArticles` will run.
  *
- * Not arbitrary: the article search runs on pg_trgm GIN indexes, and a
- * trigram index can only serve patterns with at least three characters
- * between the wildcards — `%a%` and `%ab%` fall back to a sequential scan
- * across both full content columns of every published article. The search
- * box fires on a 300ms debounce, which means a single keystroke was enough
- * to trigger one. Exported so the UI can explain the threshold instead of
- * showing an inaccurate "no results". search_articles() enforces the same
- * floor server-side.
+ * One or two letters match nearly every story, and every search reads the
+ * full text of the archive. The search box fires on a 300ms debounce, so
+ * without a floor a single keystroke was enough to start one. Exported so
+ * the UI can explain the threshold instead of showing an inaccurate "no
+ * results". search_articles() enforces the same floor server-side.
  */
 export const SEARCH_MIN_LENGTH = 3;
 
@@ -1488,7 +1443,7 @@ export const fetchCommentsThroughPage = async (
  * refuses with an RLS violation), or "failed".
  */
 export const postComment = async (
-  comment: Omit<Comment, 'id' | 'createdAt' | 'userDisplayName'>
+  comment: Pick<Comment, 'articleId' | 'userId' | 'content'>
 ): Promise<'ok' | 'rate-limited' | 'failed'> => {
   // user_display_name is set server-side by the set_comment_display_name
   // BEFORE INSERT trigger (migrations 20260507/20260508). Sending one from
@@ -1592,15 +1547,16 @@ export const fetchUserFavorites = async (userId: string): Promise<Article[]> => 
     // would 404 via fetchPublicArticle. (Previously two sequential queries.)
     const { data, error } = await supabase
       .from('favorites')
-      .select('articles!inner(*)')
+      .select('created_at, articles!inner(*)')
       .eq('user_id', userId)
-      .eq('articles.is_published', true);
+      .eq('articles.is_published', true)
+      // Last saved first, as a shelf is filled.
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true });
 
     if (error) throw error;
     const rows = (data ?? []) as unknown as { articles: Record<string, unknown> }[];
-    // Newest story first: the query itself comes back in no particular order.
-    return toCamelCaseArray<Article>(rows.map((r) => r.articles))
-      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+    return toCamelCaseArray<Article>(rows.map((r) => r.articles));
   } catch (error) {
     if (!isAbortError(error)) {
       console.error("Error fetching user favorites from Supabase:", error);
@@ -1755,7 +1711,7 @@ export const deleteUser = async (id: string) => {
  * grace period (`minAgeHours`, default 24) so an in-progress draft's
  * upload is never a candidate.
  */
-export type OrphanedMediaFile = {
+type OrphanedMediaFile = {
   name: string;
   bytes: number;
   lastModified: string;
@@ -2064,7 +2020,7 @@ export const MAX_VIDEO_BYTES = 150 * 1024 * 1024; // 150 MB
 /** Megabytes, for rendering a cap in the UI. */
 export const asMb = (bytes: number): number => Math.round(bytes / (1024 * 1024));
 
-export type UploadKind = 'image' | 'video';
+type UploadKind = 'image' | 'video';
 
 export type UploadUserFileOptions = {
   /** 'articles' | 'avatars' — the storage bucket to write to. */
@@ -2080,6 +2036,40 @@ export type UploadUserFileOptions = {
   subfolder?: string;
   /** Max bytes — falls back to a kind-specific default if omitted. */
   maxBytes?: number;
+  /** Called with 0–100 as the file goes up. A film takes minutes: say how far along it is. */
+  onProgress?: (percent: number) => void;
+};
+
+/**
+ * supabase-js's own upload request (same address, headers and form), sent
+ * with XMLHttpRequest: fetch, which the library uses, can't report how much
+ * of a body has gone up.
+ */
+const uploadWithProgress = async (bucket: string, path: string, file: File, cacheControl: string, onProgress: (percent: number) => void): Promise<void> => {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error(say('Please sign in again.', 'Autentifică-te din nou.'));
+  const form = new FormData();
+  form.append('cacheControl', cacheControl);
+  form.append('', file);
+  await new Promise<void>((resolve, reject) => {
+    const failed = () => reject(new Error(say('The upload was interrupted. Please check your connection and try again.', 'Încărcarea s-a întrerupt. Verifică-ți conexiunea și încearcă din nou.')));
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${supabaseUrl}/storage/v1/object/${bucket}/${path}`);
+    xhr.setRequestHeader('apikey', supabaseAnonKey);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.setRequestHeader('x-upsert', 'false');
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable && e.total) onProgress(Math.min(99, Math.floor((e.loaded / e.total) * 100))); };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) { onProgress(100); resolve(); return; }
+      let message = '';
+      try { message = (JSON.parse(xhr.responseText) as { message?: string }).message ?? ''; } catch { /* not JSON */ }
+      if (message) reject(new Error(message)); else failed();
+    };
+    xhr.onerror = failed;
+    xhr.onabort = failed;
+    xhr.send(form);
+  });
 };
 
 export type UploadUserFileResult = {
@@ -2167,14 +2157,16 @@ export const uploadUserFile = async (
     ? `${subfolder}/${userId}/${id}.${rawExtension}`
     : `${userId}/${id}.${rawExtension}`;
 
-  const { error: uploadError } = await supabase.storage
-    .from(bucket)
-    // Story media are stored under random ids and never overwritten in
-    // place, so a year's cache is safe; Supabase's default is an hour.
-    // Avatars keep the default, so a deleted account's picture doesn't
-    // linger in caches.
-    .upload(path, file, { upsert: false, ...(bucket === 'articles' ? { cacheControl: '31536000' } : {}) });
-  if (uploadError) throw uploadError;
+  // Story media are stored under random ids and never overwritten in place,
+  // so a year's cache is safe; Supabase's default is an hour. Avatars keep
+  // the default, so a deleted account's picture doesn't linger in caches.
+  const cacheControl = bucket === 'articles' ? '31536000' : '3600';
+  if (opts.onProgress) {
+    await uploadWithProgress(bucket, path, file, cacheControl, opts.onProgress);
+  } else {
+    const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, { upsert: false, cacheControl });
+    if (uploadError) throw uploadError;
+  }
 
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   return { publicUrl: data.publicUrl, storagePath: path };

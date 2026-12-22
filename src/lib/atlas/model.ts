@@ -177,7 +177,7 @@ export const whenOf = (s: AtlasStory, lang: Lang): string => {
     : formatYear(s.y0, lang);
 };
 
-export type Era = { id: string; from: number; to: number; long: Pair; short: Pair };
+type Era = { id: string; from: number; to: number; long: Pair; short: Pair };
 
 export type TimeScale = {
   start: number;
@@ -344,8 +344,6 @@ export const centuriesSpanned = (stories: readonly AtlasStory[], lang: Lang): st
   if (lang === 'ro') return `${word}${n >= 20 ? ' de' : ''} secole`;
   return `${word} centuries`;
 };
-
-export const capitalise = (s: string): string => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
 /**
  * A plain-text opening for the story card: chapters joined, markup marks

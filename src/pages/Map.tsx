@@ -11,7 +11,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { isAbortError } from "@/lib/utils";
 import { countLabel } from "@/lib/article-utils";
 import {
-  buildTimeScale, capitalise, centuriesSpanned, compareStories, excerpt as makeExcerpt, filtersActive, formatYear,
+  buildTimeScale, centuriesSpanned, compareStories, excerpt as makeExcerpt, filtersActive, formatYear,
   matches, pick, toAtlasStory, xOf, yearOf, COUNTY_GEO, FORMATS, PLAY_DONE,
   type AtlasFilters, type AtlasKind, type AtlasStory,
 } from "@/lib/atlas/model";
@@ -20,6 +20,7 @@ import AtlasTimeline from "@/components/atlas/AtlasTimeline";
 import AtlasToolbar, { type FilterKind } from "@/components/atlas/AtlasToolbar";
 import AtlasPanel, { CountyCard, StoryCard, CARD_TITLE_ID, type AtlasTab } from "@/components/atlas/AtlasPanel";
 import AtlasList from "@/components/atlas/AtlasList";
+import { countyName } from "@/lib/story-facts";
 import { ATLAS_COPY, fill } from "@/components/atlas/copy";
 import { useMediaQuery, useReducedMotion } from "@/components/atlas/hooks";
 import "@/components/atlas/atlas.css";
@@ -63,7 +64,7 @@ const MapPage: React.FC = () => {
     setLoadFailed(false);
     setData(null);
     try {
-      const [{ articles }, journeys, categories] = await Promise.all([
+      const [articles, journeys, categories] = await Promise.all([
         fetchAtlasArticles(),
         // A failure in either of these costs a feature, not the page.
         fetchJourneys().catch((e) => { if (!isAbortError(e)) console.error("Error fetching journeys:", e); return [] as Journey[]; }),
@@ -461,7 +462,7 @@ const MapPage: React.FC = () => {
   }, [stories]);
 
   const span = centuriesSpanned(stories, lang);
-  const headline = span ? capitalise(fill(copy.headline, { span })) : copy.headlinePlain;
+
   const playLabel = play.playing
     ? copy.pause
     : play.year != null && play.year !== PLAY_DONE
@@ -480,7 +481,7 @@ const MapPage: React.FC = () => {
   const sheetCard = !wide && (selected || selectedCounty)
     ? (selected && byId.has(selected)
         ? renderStoryCard(byId.get(selected)!, false)
-        : selectedCounty ? <CountyCard name={selectedCounty} onClose={closeCard} copy={copy} /> : null)
+        : selectedCounty ? <CountyCard name={countyName(selectedCounty, lang)} onClose={closeCard} copy={copy} /> : null)
     : null;
 
   return (
@@ -490,7 +491,7 @@ const MapPage: React.FC = () => {
         <header className="at-intro">
           <div>
             <p className="rs-eyebrow">{copy.eyebrow}</p>
-            <h1 className="rs-display">{headline}</h1>
+            <h1 className="rs-display">{copy.headline}</h1>
           </div>
           {/* Map or list: the same stories under the same filters. */}
           {data && (

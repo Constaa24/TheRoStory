@@ -1,9 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.112.4";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { getCorsHeaders, isAllowedOrigin } from "../_shared/cors.ts";
 import { createRateLimiter, getClientIp } from "../_shared/rate-limit.ts";
 import { jsonResponse } from "../_shared/http.ts";
 import { addToNewsletterSegment } from "../_shared/resend-segment.ts";
+import { isExpired, isWaiting } from "../_shared/newsletter-request.ts";
 
 const json = (body: unknown, corsHeaders: Record<string, string>) =>
   // Always HTTP 200: supabase.functions.invoke() treats non-2xx as a thrown
@@ -12,7 +13,7 @@ const json = (body: unknown, corsHeaders: Record<string, string>) =>
   jsonResponse(200, body, corsHeaders);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
 
 // Per-IP rate limiter (shared implementation in _shared/rate-limit.ts).
 // Tokens are unguessable UUIDs, so this is mainly to blunt brute-force/flood
@@ -98,7 +99,7 @@ Deno.serve(async (req) => {
 
     const { data: row, error: lookupError } = await admin
       .from("newsletter_subscribers")
-      .select("id, email, status, confirm_sent_at")
+      .select("id, email, status, confirm_token, confirm_sent_at, unsubscribed_at")
       .eq("confirm_token", token)
       .maybeSingle();
     if (lookupError) throw lookupError;
@@ -110,10 +111,8 @@ Deno.serve(async (req) => {
     if (row.status === "confirmed") return json({ ok: true, already: true }, corsHeaders);
     // A link from before an unsubscribe never signs anyone back up: that
     // takes a new subscription, which issues a new token.
-    if (row.status !== "pending") return json({ ok: false, error: "invalid" }, corsHeaders);
-    if (Date.now() - new Date(row.confirm_sent_at).getTime() > TOKEN_TTL_MS) {
-      return json({ ok: false, error: "expired" }, corsHeaders);
-    }
+    if (!isWaiting(row)) return json({ ok: false, error: "invalid" }, corsHeaders);
+    if (isExpired(row)) return json({ ok: false, error: "expired" }, corsHeaders);
 
     // Sync to Resend BEFORE marking confirmed in our DB. If it fails, leave
     // the row pending so the user (or a retry of the link, within its 7-day
@@ -143,10 +142,7 @@ Deno.serve(async (req) => {
         // second click — or a mail scanner opening the link before the
         // reader did — report the reader's own link as invalid.
       })
-      .eq("id", row.id)
-      // Only a row still pending: a concurrent click that already confirmed
-      // it leaves nothing for this one to do.
-      .eq("status", "pending");
+      .eq("id", row.id);
     if (updateError) throw updateError;
 
     return json({ ok: true }, corsHeaders);

@@ -259,7 +259,7 @@ export const NewStoryMenu: React.FC<{ language: Lang; onPick: (path: string) => 
   }, [open]);
   const kinds = [
     { path: "/admin/text-story/create", label: en ? "Written story" : "Poveste scrisă", sub: en ? "An essay, a short story or a poem" : "Un eseu, o povestire sau un poem" },
-    { path: "/admin/video-story/create", label: en ? "Film" : "Film", sub: en ? "A video with subtitles and chapters" : "Un video cu subtitrare și capitole" },
+    { path: "/admin/video-story/create", label: "Film", sub: en ? "A video with subtitles and chapters" : "Un video cu subtitrare și capitole" },
     { path: "/admin/carousel-story/create", label: en ? "Visual essay" : "Eseu vizual", sub: en ? "Frames with captions" : "Cadre cu legende" },
   ];
   return (
@@ -268,7 +268,7 @@ export const NewStoryMenu: React.FC<{ language: Lang; onPick: (path: string) => 
         + {en ? "New story" : "Poveste nouă"}
       </button>
       {open && (
-        <ul id="new-story-kinds" className="rs-pop rs-in list-none m-0 p-2 absolute right-0 z-30" style={{ top: "calc(100% + 10px)", width: 300 }}>
+        <ul id="new-story-kinds" className="rs-pop rs-in list-none m-0 p-2 absolute left-0 min-[640px]:left-auto min-[640px]:right-0 z-30" style={{ top: "calc(100% + 10px)", width: "min(300px, calc(100vw - 40px))" }}>
           {kinds.map((k) => (
             <li key={k.path}>
               <button type="button" className="rs-desk-kind" onClick={() => { setOpen(false); onPick(k.path); }}>

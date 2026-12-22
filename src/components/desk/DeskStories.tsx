@@ -4,6 +4,7 @@ import { Check, Eye, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { fetchCategories, getLocalized, type Article, type Category } from "@/lib/supabase";
 import { articleCoverUrl, countLabel, formatArticleDate, joinMeta } from "@/lib/article-utils";
+import { placeOf } from "@/lib/story-facts";
 import { storageImage } from "@/lib/image-url";
 import { FORMATS, kindName, kindOf, type AtlasKind } from "@/lib/atlas/model";
 import { isAbortError } from "@/lib/utils";
@@ -26,7 +27,7 @@ const STATUS_ONE: Record<Lang, Record<StoryStatus, string>> = {
 };
 
 /** Lowercase and without diacritics, so "brasov" finds "Brașov". */
-const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[‘’]/g, "'").toLowerCase();
 
 /**
  * The desk's Stories (the redesign's AdminApp): every story, searched by
@@ -89,7 +90,11 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
     });
   }, [list]);
 
-  const allOn = list.length > 0 && list.every((r) => selected.has(r.id));
+  // Once an editor has published a story, only an editor changes it (the
+  // database refuses anyone else): a writer reads it on the site instead.
+  const locked = (r: Article) => !isAdmin && statusOf(r) === "published";
+  const open = list.filter((r) => !locked(r));
+  const allOn = open.length > 0 && open.every((r) => selected.has(r.id));
   const toggle = (id: string) => setSelected((prev) => {
     const next = new Set(prev);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -114,7 +119,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
 
   // Taking a story off the site is one click away from being a mistake: ask.
   const unpublish = (ids: string[]) => confirm({
-    title: en ? (ids.length === 1 ? "Move this story to drafts?" : `Move ${ids.length} stories to drafts?`) : (ids.length === 1 ? "Muți această poveste la ciorne?" : `Muți ${ids.length} povești la ciorne?`),
+    title: en ? (ids.length === 1 ? "Move this story to drafts?" : `Move ${ids.length} stories to drafts?`) : (ids.length === 1 ? "Muți această poveste la ciorne?" : `Muți ${countLabel(ids.length, "story", "ro")} la ciorne?`),
     description: en
       ? "Readers can no longer open it or find it in search until you publish it again. Notes and favourites are kept."
       : "Cititorii nu o mai pot deschide sau găsi în căutare până o publici din nou. Notele și favoritele rămân.",
@@ -124,7 +129,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
   });
 
   const remove = (ids: string[]) => confirm({
-    title: en ? (ids.length === 1 ? "Delete this story?" : `Delete ${ids.length} stories?`) : (ids.length === 1 ? "Ștergi această poveste?" : `Ștergi ${ids.length} povești?`),
+    title: en ? (ids.length === 1 ? "Delete this story?" : `Delete ${ids.length} stories?`) : (ids.length === 1 ? "Ștergi această poveste?" : `Ștergi ${countLabel(ids.length, "story", "ro")}?`),
     description: en
       ? "Readers' notes and favourites for these stories are removed too, and their pictures and films. This cannot be undone."
       : "Notele și favoritele cititorilor pentru aceste povești sunt șterse și ele, împreună cu imaginile și filmele lor. Nu poate fi anulat.",
@@ -135,7 +140,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
         try { await deleteArticleWithMedia(id); } catch { failedN += 1; }
       }
       if (failedN) toast.error(en ? `${failedN} could not be deleted.` : `${failedN} nu au putut fi șterse.`);
-      else toast.success(en ? (ids.length === 1 ? "Deleted." : `${ids.length} stories deleted.`) : (ids.length === 1 ? "Ștearsă." : `${ids.length} povești șterse.`));
+      else toast.success(en ? (ids.length === 1 ? "Deleted." : `${ids.length} stories deleted.`) : (ids.length === 1 ? "Ștearsă." : `${countLabel(ids.length, "story", "ro")} șterse.`));
       setSelected(new Set());
       await load();
     },
@@ -150,7 +155,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
   // What a row shows, in the table and in the phone's cards alike.
   const factsOf = (r: Article) => {
     const st = statusOf(r);
-    const where = (language === "ro" ? r.placeNameRo || r.placeNameEn : r.placeNameEn || r.placeNameRo) || r.location;
+    const where = placeOf(r, language);
     const date = st === "scheduled" && r.publishAt ? r.publishAt : r.createdAt;
     const shelf = shelves.get(r.categoryId);
     return {
@@ -170,7 +175,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
       {st === "published" && (
         <Link to={`/article/${r.id}`} className="rs-icon-act" aria-label={en ? `View ${title}` : `Vezi ${title}`} title={en ? "View" : "Vezi"}><Eye className="w-4 h-4" /></Link>
       )}
-      <Link to={editorPath(r)} className="rs-icon-act" aria-label={en ? `Edit ${title}` : `Editează ${title}`} title={en ? "Edit" : "Editează"}><Pencil className="w-4 h-4" /></Link>
+      {!locked(r) && <Link to={editorPath(r)} className="rs-icon-act" aria-label={en ? `Edit ${title}` : `Editează ${title}`} title={en ? "Edit" : "Editează"}><Pencil className="w-4 h-4" /></Link>}
       {isAdmin && (
         <button type="button" className="rs-icon-act" disabled={busy} onClick={() => (r.isPublished ? unpublish([r.id]) : publish([r.id], true))}
           aria-label={r.isPublished ? (en ? `Move ${title} to drafts` : `Mută ${title} la ciorne`) : (en ? `Publish ${title}` : `Publică ${title}`)}
@@ -178,10 +183,10 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
           {r.isPublished ? <X className="w-4 h-4" /> : <Check className="w-4 h-4" />}
         </button>
       )}
-      <button type="button" className="rs-icon-act is-danger" onClick={() => remove([r.id])} aria-label={en ? `Delete ${title}` : `Șterge ${title}`} title={en ? "Delete" : "Șterge"}><Trash2 className="w-4 h-4" /></button>
+      {!locked(r) && <button type="button" className="rs-icon-act is-danger" onClick={() => remove([r.id])} aria-label={en ? `Delete ${title}` : `Șterge ${title}`} title={en ? "Delete" : "Șterge"}><Trash2 className="w-4 h-4" /></button>}
     </div>
   );
-  const selectAll = (on: boolean) => setSelected(on ? new Set(list.map((r) => r.id)) : new Set());
+  const selectAll = (on: boolean) => setSelected(on ? new Set(open.map((r) => r.id)) : new Set());
   const none = (
     <p className="m-0 text-center font-display italic" style={{ padding: 36, fontSize: 20, color: "var(--text-dim)" }}>{en ? "No stories match." : "Nicio poveste nu se potrivește."}</p>
   );
@@ -229,10 +234,10 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
           sideways scroll. The table below needs about 1320 px (the desk's own
           menu takes a share of it) and takes over from there. */}
       <div className="min-[1320px]:hidden grid grid-cols-1 gap-2.5">
-        {list.length > 0 && (
+        {open.length > 0 && (
           <label className="flex items-center gap-2.5 m-0" style={{ fontFamily: "var(--ui)", fontSize: 13, fontWeight: 700, color: "var(--text-dim)" }}>
             <input type="checkbox" checked={allOn} onChange={(e) => selectAll(e.target.checked)} className="rs-check" />
-            {en ? `Select all ${list.length}` : `Selectează toate ${list.length}`}
+            {en ? `Select all ${open.length}` : `Selectează toate ${open.length}`}
           </label>
         )}
         {list.map((r) => {
@@ -240,8 +245,8 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
           return (
             <article key={r.id} className={selected.has(r.id) ? "rs-desk-card is-selected" : "rs-desk-card"} style={{ padding: 14 }}>
               <div className="flex items-start gap-3">
-                <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={f.title} className="rs-check shrink-0" style={{ marginTop: 14 }} />
-                <Link to={editorPath(r)} className="flex items-start gap-3 min-w-0 flex-1">
+                <input type="checkbox" disabled={locked(r)} checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={f.title} className="rs-check shrink-0" style={{ marginTop: 14 }} />
+                <Link to={locked(r) ? `/article/${r.id}` : editorPath(r)} className="flex items-start gap-3 min-w-0 flex-1">
                   {thumb(f.cover)}
                   <span className="min-w-0">
                     <span className="block font-display" style={{ fontSize: 18, lineHeight: 1.2, color: "var(--parchment)", overflowWrap: "anywhere" }}>{f.title}</span>
@@ -274,6 +279,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
                   <input
                     type="checkbox"
                     checked={allOn}
+                    disabled={open.length === 0}
                     onChange={(e) => selectAll(e.target.checked)}
                     aria-label={en ? "Select all" : "Selectează tot"}
                     className="rs-check"
@@ -292,9 +298,9 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
                 const f = factsOf(r);
                 return (
                   <tr key={r.id} className={selected.has(r.id) ? "is-selected" : undefined}>
-                    <td><input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={f.title} className="rs-check" /></td>
+                    <td><input type="checkbox" disabled={locked(r)} checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={f.title} className="rs-check" /></td>
                     <td>
-                      <Link to={editorPath(r)} className="flex items-center gap-3 min-w-0">
+                      <Link to={locked(r) ? `/article/${r.id}` : editorPath(r)} className="flex items-center gap-3 min-w-0">
                         {thumb(f.cover)}
                         <span className="min-w-0">
                           <span className="block font-display truncate" title={f.title} style={{ fontSize: 18, lineHeight: 1.2, color: "var(--parchment)", maxWidth: 340 }}>{f.title}</span>

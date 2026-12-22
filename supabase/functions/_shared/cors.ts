@@ -21,7 +21,7 @@ const DEV_ORIGINS = [
 const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
 const IS_LOCAL = supabaseUrl.includes("localhost") || supabaseUrl.includes("127.0.0.1");
 
-export const ALLOWED_ORIGINS = IS_LOCAL ? [...PROD_ORIGINS, ...DEV_ORIGINS] : PROD_ORIGINS;
+const ALLOWED_ORIGINS = IS_LOCAL ? [...PROD_ORIGINS, ...DEV_ORIGINS] : PROD_ORIGINS;
 
 export function isAllowedOrigin(origin: string): boolean {
   return ALLOWED_ORIGINS.includes(origin);

@@ -2,12 +2,13 @@ import React, { useRef } from "react";
 import { Check, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
 import { FormBlock } from "@/components/ui/form-field";
 import { FILM_LIMITS, type Article, type FilmChapter } from "@/lib/supabase";
+import { countLabel } from "@/lib/article-utils";
 import { formatClock, parseClock } from "@/lib/subtitles";
 
 type Lang = "en" | "ro";
 
 /** An uploaded subtitle file: its public URL and, when ours, its storage path. */
-export type SubtitleDraft = { url: string; path: string | null; lines?: number };
+type SubtitleDraft = { url: string; path: string | null; lines?: number };
 export type FilmChapterDraft = { time: string; en: string; ro: string };
 export type FilmExtrasDraft = {
   subtitles: Record<Lang, SubtitleDraft | null>;
@@ -19,16 +20,11 @@ export const EMPTY_FILM_EXTRAS: FilmExtrasDraft = { subtitles: { en: null, ro: n
 export const filmExtrasFromArticle = (
   article: Article,
   pathOf: (url: string) => string | null,
-): { draft: FilmExtrasDraft; supported: boolean } => {
+): FilmExtrasDraft => {
   const sub = (url?: string | null): SubtitleDraft | null => (url ? { url, path: pathOf(url) } : null);
   return {
-    draft: {
-      subtitles: { en: sub(article.subtitlesEnUrl), ro: sub(article.subtitlesRoUrl) },
-      chapters: (article.filmChapters ?? []).map((c) => ({ time: formatClock(c.t), en: c.en ?? "", ro: c.ro ?? "" })),
-    },
-    // The columns came back with the row, so the database has them
-    // (migration 20261102140000) and a save may write them, even to clear.
-    supported: "subtitlesEnUrl" in article,
+    subtitles: { en: sub(article.subtitlesEnUrl), ro: sub(article.subtitlesRoUrl) },
+    chapters: (article.filmChapters ?? []).map((c) => ({ time: formatClock(c.t), en: c.en ?? "", ro: c.ro ?? "" })),
   };
 };
 
@@ -106,7 +102,7 @@ export const FilmExtrasFields: React.FC<{
                 <span className="font-ui text-[14px] font-semibold">{languageName(l)}</span>
                 <span className="font-ui text-[13px] truncate" style={{ color: "var(--text-mute)" }}>
                   {sub
-                    ? (sub.lines ? (en ? `${sub.lines} lines` : `${sub.lines} replici`) : (en ? "uploaded" : "încărcată"))
+                    ? (sub.lines ? countLabel(sub.lines, "subtitleLine", language) : (en ? "uploaded" : "încărcată"))
                     : (en ? "no subtitles yet" : "fără subtitrare încă")}
                 </span>
               </div>

@@ -24,6 +24,10 @@ export function logError(context: string, error: unknown): void {
   console.error(`[${context}]`, error);
 }
 
+/** For scrolling done from code: CSS can't switch that off for readers who ask for less motion. */
+export const scrollBehavior = (): ScrollBehavior =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
 /**
  * Serializes a value for safe embedding inside a
  * <script type="application/ld+json"> tag. Escapes `<` so a stray

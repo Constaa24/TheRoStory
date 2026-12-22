@@ -41,20 +41,11 @@
 
     /* Semi-transparent overlays (theme-aware) */
     --overlay-dark: rgba(13, 11, 8, 0.7);
-    --overlay-medium: rgba(13, 11, 8, 0.55);
     --overlay-deep: rgba(13, 11, 8, 0.85);
-    --overlay-panel: rgba(20, 17, 12, 0.6);
-    --overlay-panel-soft: rgba(20, 17, 12, 0.4);
-    --overlay-ticker: rgba(20, 17, 12, 0.5);
     --overlay-nav: rgba(13, 11, 8, 0.96);
     --shadow-dropdown: 0 24px 60px rgba(0, 0, 0, 0.55);
     --hover-subtle: rgba(255, 255, 255, 0.05);
-    --hover-subtle-strong: rgba(255, 255, 255, 0.03);
     --logo-gradient: linear-gradient(180deg, #f0e3c2 0%, #c9a96e 100%);
-    --scrim-card: linear-gradient(180deg, rgba(13,11,8,0.0) 40%, rgba(13,11,8,0.55) 100%);
-    --scrim-hero: linear-gradient(180deg, rgba(13,11,8,0.35) 0%, rgba(13,11,8,0.2) 40%, rgba(13,11,8,0.95) 100%);
-    --scrim-hero-short: linear-gradient(180deg, rgba(13,11,8,0.45) 0%, rgba(13,11,8,0.3) 40%, rgba(13,11,8,0.95) 100%);
-    --scrim-cinematic: linear-gradient(180deg, rgba(13,11,8,0.55) 0%, rgba(13,11,8,0.2) 30%, rgba(13,11,8,0.85) 100%);
 
     /* Storybook surfaces (styles/storybook.css). Derived from the palette
        above, not new colours: --paper is the page a card or letter sits on,
@@ -124,15 +115,10 @@
 
     /* Light-mode overlays */
     --overlay-dark: rgba(246, 241, 230, 0.88);
-    --overlay-medium: rgba(246, 241, 230, 0.75);
     --overlay-deep: rgba(237, 226, 203, 0.92);
-    --overlay-panel: rgba(237, 226, 203, 0.85);
-    --overlay-panel-soft: rgba(237, 226, 203, 0.7);
-    --overlay-ticker: rgba(237, 226, 203, 0.6);
     --overlay-nav: rgba(246, 241, 230, 0.97);
     --shadow-dropdown: 0 24px 60px rgba(80, 60, 30, 0.18);
     --hover-subtle: rgba(80, 60, 30, 0.06);
-    --hover-subtle-strong: rgba(80, 60, 30, 0.04);
     /* Re-based on the corrected golds above. Left at the old #6b5020 → #a07a35
        the wordmark would have read visibly lighter than every other gold
        element on the page. It clears AA-large either way (it is 23px+ display
@@ -143,10 +129,6 @@
     --glow: rgba(110, 80, 26, 0.10);
     --on-gold: #f6f1e6;
     --shadow-soft: 0 30px 60px rgba(80, 60, 30, 0.18);
-    --scrim-card: linear-gradient(180deg, rgba(246,241,230,0.0) 40%, rgba(42,31,16,0.5) 100%);
-    --scrim-hero: linear-gradient(180deg, rgba(42,31,16,0.3) 0%, rgba(42,31,16,0.15) 40%, rgba(42,31,16,0.85) 100%);
-    --scrim-hero-short: linear-gradient(180deg, rgba(42,31,16,0.35) 0%, rgba(42,31,16,0.2) 40%, rgba(42,31,16,0.85) 100%);
-    --scrim-cinematic: linear-gradient(180deg, rgba(42,31,16,0.45) 0%, rgba(42,31,16,0.15) 30%, rgba(42,31,16,0.8) 100%);
 
     --background: 42 51% 93%;
     --foreground: 36 25% 9%;
@@ -302,20 +284,6 @@ main:focus-visible {
   outline: none;
 }
 
-/* Keyboard focus for the map's county shapes. SVG elements don't render
-   `outline` reliably (Safari in particular), so the global :focus-visible
-   rule alone left keyboard users unable to see where they were. Draw the
-   ring on the child <path>'s stroke instead, which every engine honors. */
-.county-hit:focus-visible {
-  outline: none;
-}
-
-.county-hit:focus-visible path {
-  stroke: var(--gold);
-  stroke-width: 2.5;
-  paint-order: stroke;
-}
-
 /* Back-to-top button. Kept mounted and toggled with a class so it can
    transition both in and out without framer-motion — see ScrollToTop.tsx.
    The reduced-motion block above flattens the transition automatically. */
@@ -340,11 +308,8 @@ main:focus-visible {
 /* Container & gutters */
 .ed-container { max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter); }
 
-/* Eyebrow / small caps label */
-/* Since the storybook redesign: an italic caption, not tracked capitals.
-   Only the dashboard and the story editors still use this class. */
-/* The redesign's eyebrow: letter-spaced capitals in the UI face (it was an
-   italic display line in the storybook). Used by the editors and the Atlas. */
+/* The eyebrow: letter-spaced capitals in the UI face. Used by the editors
+   and the Atlas. */
 .eyebrow {
   font-family: var(--ui);
   font-style: normal;
@@ -358,7 +323,6 @@ main:focus-visible {
 
 /* Hairline rules */
 .rule       { height: 1px; background: var(--line); width: 100%; }
-.rule-gold  { height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
 
 /* Pills + buttons (editorial) */
 .pill {
@@ -477,33 +441,6 @@ main:focus-visible {
 }
 .light .ed-nav { background: rgba(246, 241, 230, 0.88); }
 
-/* Drop cap (text articles) */
-.dropcap::first-letter {
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: 500;
-  font-size: 5.6em;
-  line-height: 0.9;
-  float: left;
-  padding: 8px 14px 0 0;
-  color: var(--gold);
-}
-
-/* Poem versal — smaller, inline initial letter. We can't use a floated
-   drop cap here because poetry preserves single newlines (pre-line) and
-   a floated letter would wrap the second line under it instead of beside,
-   breaking the poem's intended line shape. */
-.poem-initial::first-letter {
-  font-family: var(--display);
-  font-style: italic;
-  font-weight: 500;
-  font-size: 1.8em;
-  line-height: 1;
-  color: var(--gold);
-  padding-right: 0.04em;
-  letter-spacing: -0.01em;
-}
-
 /* Pull quote — long-form articles */
 .pull {
   font-family: var(--display);
@@ -529,21 +466,6 @@ main:focus-visible {
   font-style: normal;
 }
 
-/* Reading-progress bar (article).
-   Width is driven by the --read-progress custom property, which
-   EditorialArticle writes straight to this element's style from a
-   requestAnimationFrame callback. It used to be React state updated from the
-   scroll handler, which re-rendered the whole article — every PhotoScene of a
-   30-frame photo essay — on essentially every scroll event, to move a 2px bar.
-   No transition: the value now lands once per frame, so easing it would only
-   make the bar trail 100ms behind the scroll. */
-.read-progress {
-  position: fixed; top: 0; left: 0;
-  height: 2px; width: var(--read-progress, 0);
-  background: var(--gold);
-  z-index: 99;
-}
-
 /* Ticker */
 @keyframes ticker {
   from { transform: translateX(0); }
@@ -567,25 +489,6 @@ main:focus-visible {
   border: 1px solid var(--line);
   overflow: hidden;
 }
-.video-frame .play {
-  position: absolute; inset: 0;
-  display: grid; place-items: center;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.55) 100%);
-  transition: background 0.3s;
-  cursor: pointer;
-}
-.video-frame .play:hover { background: rgba(0, 0, 0, 0.3); }
-.video-frame .play-btn {
-  width: 92px; height: 92px;
-  border-radius: 50%;
-  background: rgba(13, 11, 8, 0.6);
-  border: 1px solid var(--gold);
-  display: grid; place-items: center;
-  backdrop-filter: blur(10px);
-  transition: transform 0.3s, background 0.3s;
-}
-.video-frame .play:hover .play-btn { transform: scale(1.08); background: var(--gold); }
-.video-frame .play:hover .play-btn svg { fill: var(--ink); }
 
 /* Editorial form fields — used inside .ed-form to override Tailwind defaults */
 .ed-form input[type="text"],
@@ -652,21 +555,9 @@ main:focus-visible {
 
 /* Helpers */
 .font-display { font-family: var(--display); }
-.font-serif-ed { font-family: var(--serif); }
 .font-ui { font-family: var(--ui); }
 .text-gold { color: var(--gold); }
-.text-ink-dim { color: var(--text-dim); }
-.text-ink-mute { color: var(--text-mute); }
 .border-line { border-color: var(--line); }
-
-.animate-fade-in {
-  animation: fade-in-soft 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes fade-in-soft {
-  from { opacity: 0; transform: translateY(20px); filter: blur(10px); }
-  to   { opacity: 1; transform: translateY(0); filter: blur(0); }
-}
 
 /* ============================================================
    Print — the article footer offers a Print button, and without
@@ -713,13 +604,6 @@ main:focus-visible {
     display: none !important;
   }
 
-  /* A visual essay's cover: its words over the photograph read as black on
-     a dark picture once inked. On paper the words stand alone. */
-  .sb-cover-art { display: none !important; }
-  .sb-cover > div { min-height: 0 !important; }
-  .sb-cover,
-  .sb-cover * { color: #000 !important; }
-
   html, body {
     background: #fff !important;
     color: #000 !important;
@@ -730,7 +614,6 @@ main:focus-visible {
   /* Site chrome, controls, and everything after the article body. */
   .ed-nav,
   .grain-overlay,
-  .read-progress,
   .scroll-to-top,
   .no-print {
     display: none !important;

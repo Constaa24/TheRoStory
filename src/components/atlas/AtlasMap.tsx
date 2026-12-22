@@ -663,7 +663,8 @@ const AtlasMap: React.FC<Props> = ({
               <svg className="at-ico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.2" /><circle cx="6" cy="6" r="1.6" fill="currentColor" /></svg>
               {copy.key}
             </button>
-            <div className="at-pop" id="at-pop-key" ref={key.popRef} hidden={!key.open}>
+            {/* Focusable: on a small phone the key is taller than its box. */}
+            <div className="at-pop" id="at-pop-key" ref={key.popRef} hidden={!key.open} role="region" aria-label={copy.key} tabIndex={0}>
               <Legend copy={copy} />
             </div>
           </div>

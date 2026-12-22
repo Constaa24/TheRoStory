@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getLocalized, type Article } from "@/lib/supabase";
 import { articleCoverUrl, countLabel, formatArticleDate } from "@/lib/article-utils";
@@ -9,6 +9,9 @@ import type { DeskConfirm } from "./types";
 
 type Lang = "en" | "ro";
 const DRAFT_KEY = DISPATCH_DRAFT_KEY;
+
+/** Lower case without accents, so "tepes" finds "Țepeș". */
+const searchable = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 type Draft = { subject: string; body: string; storyIds: string[] };
 const loadDraft = (): Draft => {
@@ -31,31 +34,53 @@ const loadDraft = (): Draft => {
 export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> = ({ language, confirm }) => {
   const en = language === "en";
   const [draft, setDraft] = useState<Draft>(loadDraft);
-  const [stories, setStories] = useState<Article[]>([]);
+  // null: still loading, or could not be read (storiesFailed tells which).
+  const [stories, setStories] = useState<Article[] | null>(null);
+  const [storiesFailed, setStoriesFailed] = useState(false);
+  const [find, setFind] = useState("");
   const [subscribers, setSubscribers] = useState<number | null>(null);
   const [history, setHistory] = useState<Dispatch[]>([]);
   // "Nothing sent yet" is only true when the list was actually read.
   const [historyFailed, setHistoryFailed] = useState(false);
   const [busy, setBusy] = useState<"test" | "send" | null>(null);
 
+  const loadStories = useCallback(async () => {
+    setStoriesFailed(false);
+    try {
+      setStories((await fetchDeskArticles()).filter((r) => r.isPublished));
+    } catch {
+      setStoriesFailed(true);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    fetchDeskArticles().then((rows) => { if (!cancelled) setStories(rows.filter((r) => r.isPublished).slice(0, 40)); }).catch(() => {});
+    void loadStories();
     fetchDeskStats().then((s) => { if (!cancelled) setSubscribers(s?.subscribers ?? null); }).catch(() => {});
     fetchDispatches().then((d) => { if (!cancelled) setHistory(d); }).catch(() => { if (!cancelled) setHistoryFailed(true); });
     return () => { cancelled = true; };
-  }, []);
+  }, [loadStories]);
 
   useEffect(() => {
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* storage blocked: the draft lives for this visit */ }
   }, [draft]);
 
-  const ready = draft.subject.trim().length > 0 && draft.body.trim().length > 0;
-  const picked = draft.storyIds.map((id) => stories.find((s) => s.id === id)).filter((s): s is Article => !!s);
-  const toggle = (id: string) => setDraft((d) => ({
-    ...d,
-    storyIds: d.storyIds.includes(id) ? d.storyIds.filter((x) => x !== id) : d.storyIds.length < DISPATCH_LIMITS.STORIES_MAX ? [...d.storyIds, id] : d.storyIds,
-  }));
+  // Until the list is here, the stories picked in the draft can't be matched
+  // to anything, and the letter would leave without them.
+  const ready = draft.subject.trim().length > 0 && draft.body.trim().length > 0 && stories !== null;
+  const picked = draft.storyIds.map((id) => stories?.find((s) => s.id === id)).filter((s): s is Article => !!s);
+  const full = picked.length >= DISPATCH_LIMITS.STORIES_MAX;
+  // Picks no longer on the site (unpublished, deleted) drop out here, so they
+  // don't use up the places of stories that can still be sent.
+  const toggle = (id: string) => setDraft((d) => {
+    const ids = d.storyIds.filter((x) => stories?.some((s) => s.id === x));
+    return { ...d, storyIds: ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < DISPATCH_LIMITS.STORIES_MAX ? [...ids, id] : ids };
+  });
+  // The newest first, and any other by name: every picked story stays in view.
+  const NEWEST = 40;
+  const wanted = searchable(find);
+  const offered = (stories ?? []).filter((s, i) => draft.storyIds.includes(s.id)
+    || (wanted ? searchable(`${s.titleEn} ${s.titleRo}`).includes(wanted) : i < NEWEST));
   const letter = { subject: draft.subject.trim(), body: draft.body, storyIds: picked.map((s) => s.id) };
   const fallback = en ? "It could not be sent. Try again in a minute." : "Nu a putut fi trimis. Încearcă din nou peste un minut.";
 
@@ -71,7 +96,7 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
     title: en ? "Send the dispatch?" : "Trimiți buletinul?",
     description: en
       ? `It goes to ${subscribers ?? "all"} confirmed ${subscribers === 1 ? "subscriber" : "subscribers"} right away, and cannot be called back.`
-      : `Pleacă imediat la ${subscribers ?? "toți"} ${subscribers === 1 ? "abonat confirmat" : "abonații confirmați"} și nu mai poate fi oprit.`,
+      : `Pleacă imediat la ${subscribers == null ? "toți abonații confirmați" : countLabel(subscribers, "subscriber", "ro")} și nu mai poate fi oprit.`,
     confirmLabel: en ? "Send now" : "Trimite acum",
     tone: "gold",
     onConfirm: async () => {
@@ -84,7 +109,7 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
       if (r.missing) {
         toast.warning(en
           ? `${r.missing} confirmed ${r.missing === 1 ? "subscriber is" : "subscribers are"} missing from Resend and did not get it.`
-          : `${r.missing} ${r.missing === 1 ? "abonat confirmat lipsește" : "abonați confirmați lipsesc"} din Resend și nu ${r.missing === 1 ? "l-a primit" : "l-au primit"}.`);
+          : `${countLabel(r.missing, "subscriber", "ro")} ${r.missing === 1 ? "lipsește" : "lipsesc"} din Resend și nu ${r.missing === 1 ? "l-a primit" : "l-au primit"}.`);
       }
       setDraft({ subject: "", body: "", storyIds: [] });
       fetchDispatches().then(setHistory).catch(() => {});
@@ -106,14 +131,29 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
             className="rs-desk-input" style={{ minHeight: 220, padding: 12, fontFamily: "var(--serif)", fontSize: 16, lineHeight: 1.6, resize: "vertical" }} />
         </label>
         <div>
-          <p className="rs-field-label m-0 mb-2">{en ? "Stories to include" : "Povești incluse"}</p>
+          <p className="rs-field-label m-0 mb-2" aria-live="polite">
+            {en ? "Stories to include" : "Povești incluse"}
+            {picked.length > 0 && ` · ${picked.length} / ${DISPATCH_LIMITS.STORIES_MAX}`}
+            {full && (en ? " (the most a letter can hold)" : " (maximul pentru o scrisoare)")}
+          </p>
+          {storiesFailed && (
+            <p role="alert" className="m-0 mb-2" style={{ color: "var(--danger)", fontFamily: "var(--ui)", fontSize: 14 }}>
+              {en ? "The stories could not be loaded, so the letter can't be sent yet." : "Poveștile nu au putut fi încărcate, așa că scrisoarea nu poate fi trimisă încă."}{" "}
+              <button type="button" className="underline" style={{ color: "var(--gold)", minHeight: 36 }} onClick={() => { void loadStories(); }}>{en ? "Try again" : "Încearcă din nou"}</button>
+            </p>
+          )}
+          {!stories && !storiesFailed && <p className="m-0" style={{ color: "var(--text-dim)" }}>{en ? "Gathering the stories…" : "Adunăm poveștile…"}</p>}
+          {(stories?.length ?? 0) > NEWEST && (
+            <input type="search" value={find} onChange={(e) => setFind(e.target.value)} className="rs-desk-input mb-2.5"
+              aria-label={en ? "Find a story by title" : "Caută o poveste după titlu"} placeholder={en ? "Find an older story by title" : "Caută o poveste mai veche după titlu"} />
+          )}
           <div className="flex flex-wrap gap-2">
-            {stories.map((s) => {
+            {offered.map((s) => {
               const title = getLocalized(s, "title", language);
               // A long title is cut short on a narrow screen rather than
               // pushing the page wider than it; the tooltip has it whole.
               return (
-                <button key={s.id} type="button" className="rs-chip" style={{ minHeight: 34, fontSize: 12.5, maxWidth: "100%" }} title={title} aria-pressed={draft.storyIds.includes(s.id)} onClick={() => toggle(s.id)}>
+                <button key={s.id} type="button" className="rs-chip" style={{ minHeight: 34, fontSize: 12.5, maxWidth: "100%" }} title={title} aria-pressed={draft.storyIds.includes(s.id)} disabled={full && !draft.storyIds.includes(s.id)} onClick={() => toggle(s.id)}>
                   <span className="truncate min-w-0">{title}</span>
                 </button>
               );

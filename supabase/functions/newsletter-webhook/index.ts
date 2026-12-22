@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.112.4";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { jsonResponse } from "../_shared/http.ts";
 
 // Resend → Supabase contact-state sync.

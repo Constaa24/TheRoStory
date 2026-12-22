@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Article, FilmChapter } from "@/lib/supabase";
 import { cueAt, formatClock, parseVtt, type Cue } from "@/lib/subtitles";
+import { scrollBehavior } from "@/lib/utils";
 
 type Lang = "en" | "ro";
 
@@ -162,10 +163,32 @@ export const ReadAlong: React.FC<{
     const line = list.querySelector<HTMLElement>(`[data-cue="${active}"]`);
     if (!line) return;
     const target = line.offsetTop - list.clientHeight / 3;
-    list.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
+    list.scrollTo({ top: Math.max(0, target), behavior: scrollBehavior() });
   }, [active, playing]);
 
   const markManual = () => { lastManualScroll.current = Date.now(); };
+
+  // One stop for the Tab key among hundreds of lines: the arrows move from
+  // line to line from there, Home and End go to the first and last, and
+  // Enter or Space plays from the line, as clicking it does.
+  const [cursor, setCursor] = useState(0);
+  const tabLine = Math.min(cursor, cues.length - 1);
+  const onLineKey = (e: React.KeyboardEvent, index: number) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onSeek(cues[index].start);
+      return;
+    }
+    const next = e.key === "ArrowDown" || e.key === "ArrowRight" ? index + 1
+      : e.key === "ArrowUp" || e.key === "ArrowLeft" ? index - 1
+        : e.key === "Home" ? 0 : e.key === "End" ? cues.length - 1 : null;
+    if (next === null) return;
+    e.preventDefault();
+    if (next < 0 || next >= cues.length) return;
+    setCursor(next);
+    listRef.current?.querySelector<HTMLElement>(`[data-cue="${next}"]`)?.focus();
+  };
 
   return (
     <div className={hasWords && chapters.length ? "rs-film-extras has-both" : "rs-film-extras"}>
@@ -227,6 +250,10 @@ export const ReadAlong: React.FC<{
                         <span
                           data-cue={index}
                           className={index === active ? "sb-cue is-active" : "sb-cue"}
+                          role="button"
+                          tabIndex={index === tabLine ? 0 : -1}
+                          onFocus={() => setCursor(index)}
+                          onKeyDown={(e) => onLineKey(e, index)}
                           onClick={() => onSeek(cue.start)}
                           title={formatClock(cue.start)}
                         >

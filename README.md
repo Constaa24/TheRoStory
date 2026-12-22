@@ -104,7 +104,7 @@ npm run lint:css     # Stylelint only
 npm run audit:all    # npm audit over the whole tree, accepted advisories named (see below)
 npm run lint:edge    # Type-check the Deno edge functions (requires Deno)
 npm run test:edge    # Unit tests of the edge functions' shared code (requires Deno)
-npm run icons        # Regenerate the app icons from public/logo.png
+npm run icons        # Regenerate the app icons from brand/logo-master.png
 npm run atlas:geo    # Regenerate the Atlas county geometry
 npm run fonts        # Re-download the self-hosted typefaces
 ```
@@ -134,6 +134,37 @@ that merely lives inside an npm project; they should never read that
 Supabase CLI's deploy path — which references import maps by explicit
 path in `config.toml` — cannot pick it up.
 
+
+## Deployment
+
+**A push to `main` is a release, of all three parts at once:**
+
+- **The site.** Vercel builds it and puts it live.
+- **The database.** Supabase's GitHub integration applies every new file in
+  `supabase/migrations/` to the production database.
+- **The edge functions.** The same integration deploys everything in
+  `supabase/functions/`.
+
+None of them waits for the checks on GitHub, so run them first: `npm run lint`,
+`npm test`, `npm run test:e2e`, and `npm run lint:edge` / `npm run test:edge`
+when a function changed. A migration can't be undone by reverting the commit;
+try it on a copy of the database rules before pushing.
+
+### New tables and functions are closed by default
+
+Since migration `20261222120000`, a new table, sequence or function in
+`public` (and a new function in any schema) is open to nobody but the service
+role. Grant what the site needs in the same migration, by name:
+
+```sql
+alter table public.example enable row level security;
+grant select on public.example to anon, authenticated;
+revoke all on function private.example() from public;
+grant execute on function private.example() to authenticated;
+```
+
+A policy without its grant fails with "permission denied", which shows the
+first time the page is opened.
 
 ## App icons
 
@@ -255,12 +286,13 @@ patched in December 2026.
 
 The `e2e` job in `.github/workflows/ci.yml` runs the Playwright suite
 (accessibility with axe, keyboard paths, the Atlas, story features, the
-editors' unsaved copy) on a desktop and a phone. It reads the live archive,
+editors' unsaved copy) on a desktop and a phone, and a short round on an
+iPhone in Safari's engine (`e2e/iphone.spec.ts`). It reads the live archive,
 so it needs two repository secrets (Settings → Secrets and variables →
 Actions): `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, the same public
 values as `.env`. They are set on this repository; if they are ever removed the job says so and passes. The suite
-writes nothing: every write is intercepted in the browser, and a view
-counted from CI's origin is refused by `increment-view`.
+writes nothing: every write, a counted view included, is answered in the
+browser.
 
 ### Build tooling — `overrides` in package.json (November 2026)
 

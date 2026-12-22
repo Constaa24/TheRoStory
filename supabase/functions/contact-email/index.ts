@@ -62,9 +62,10 @@ Deno.serve(async (req) => {
     }
     const { name, email, message, website, subject } = parsed as Record<string, unknown>;
 
-    // Honeypot field for basic bot filtering
+    // Honeypot field for basic bot filtering. The answer is the usual one, so
+    // a bot isn't told which field gave it away.
     if (String(website || "").trim()) {
-      return jsonResponse(400, { ok: false, error: "Invalid request" }, corsHeaders);
+      return jsonResponse(200, { ok: true }, corsHeaders);
     }
 
     const safeName = stripControlChars(String(name || ""));
@@ -118,6 +119,16 @@ Deno.serve(async (req) => {
       </div>
     `;
 
+    // The same in plain text: some mail apps show only that, and a letter
+    // without it looks more like spam.
+    const text = [
+      `Name: ${safeName}`,
+      `Email: ${safeEmail}`,
+      ...(safeSubject ? [`Subject: ${safeSubject}`] : []),
+      "",
+      safeMessage,
+    ].join("\n");
+
     const resendResp = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -130,6 +141,7 @@ Deno.serve(async (req) => {
         reply_to: safeEmail,
         subject: emailSubject,
         html,
+        text,
       }),
     });
 

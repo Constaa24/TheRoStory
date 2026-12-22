@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { fetchArticleCategoryCounts, fetchCategories, invalidatePublicContentCache, type Category } from "@/lib/supabase";
 import { countLabel } from "@/lib/article-utils";
 import { categoryDescription, shelfBlurb } from "@/lib/category-copy";
+import { useDiscardGuard } from "@/hooks/use-discard-guard";
 import { saveShelfOrder, updateShelf, SHELF_DESCRIPTION_MAX } from "@/lib/desk";
 
 type Lang = "en" | "ro";
@@ -19,6 +20,9 @@ export const DeskShelves: React.FC<{ language: Lang; refreshKey?: number; onChan
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState({ en: "", ro: "" });
+  const openedAs = useRef({ en: "", ro: "" });
+  const dirty = editing !== null && (draft.en !== openedAs.current.en || draft.ro !== openedAs.current.ro);
+  const mayDiscard = useDiscardGuard(dirty, en ? "Discard your changes to this shelf?" : "Renunți la modificările făcute acestui raft?");
   const [busy, setBusy] = useState(false);
 
   const [failed, setFailed] = useState(false);
@@ -79,7 +83,7 @@ export const DeskShelves: React.FC<{ language: Lang; refreshKey?: number; onChan
       <p className="m-0" style={{ fontFamily: "var(--ui)", fontSize: 13, color: "var(--text-mute)" }}>
         {en ? "Order here is the order on the site. Descriptions show on each shelf page." : "Ordinea de aici e ordinea de pe site. Descrierile apar pe pagina fiecărui raft."}
       </p>
-      <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))]">
+      <div className="grid gap-4 items-start grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))]">
         {shelves.map((c, i) => {
           const name = en ? c.nameEn : c.nameRo;
           const on = editing === c.id;
@@ -111,7 +115,7 @@ export const DeskShelves: React.FC<{ language: Lang; refreshKey?: number; onChan
                   </p>
                   <div className="flex gap-2">
                     <button type="button" className="rs-btn" style={{ minHeight: 36, padding: "0 16px", fontSize: 12.5 }} disabled={busy} onClick={() => save(c.id)}>{en ? "Save" : "Salvează"}</button>
-                    <button type="button" className="rs-link-quiet" onClick={() => setEditing(null)}>{en ? "Cancel" : "Renunță"}</button>
+                    <button type="button" className="rs-link-quiet" onClick={() => { if (mayDiscard()) setEditing(null); }}>{en ? "Cancel" : "Renunță"}</button>
                   </div>
                 </div>
               ) : (
@@ -119,7 +123,12 @@ export const DeskShelves: React.FC<{ language: Lang; refreshKey?: number; onChan
                   <p className="m-0 mb-3" style={{ fontSize: 15, lineHeight: 1.5, color: "var(--text-dim)" }}>{shelfBlurb(c, language)}</p>
                   <div className="flex items-center gap-2">
                     <button type="button" className="rs-btn rs-btn-ghost" style={{ minHeight: 34, padding: "0 14px", fontSize: 12.5 }}
-                      onClick={() => { setDraft({ en: c.descriptionEn || "", ro: c.descriptionRo || "" }); setEditing(c.id); }}>
+                      onClick={() => {
+                        if (!mayDiscard()) return;
+                        openedAs.current = { en: c.descriptionEn || "", ro: c.descriptionRo || "" };
+                        setDraft(openedAs.current);
+                        setEditing(c.id);
+                      }}>
                       {en ? "Edit" : "Editează"}<span className="sr-only"> {name}</span>
                     </button>
                     <button type="button" className="rs-icon-act" disabled={busy || i === 0} onClick={() => move(i, -1)} aria-label={en ? `Move ${name} up` : `Mută ${name} mai sus`}>↑</button>

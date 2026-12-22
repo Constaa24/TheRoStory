@@ -17,7 +17,7 @@ import type { Article } from "@/lib/supabase";
 
 export type StoryKind = "text" | "video" | "carousel";
 
-export const DRAFT_PREFIX = "rostory_story_draft:";
+const DRAFT_PREFIX = "rostory_story_draft:";
 export const DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type StoredDraft<F> = {

@@ -76,7 +76,7 @@ export const DeskComments: React.FC<{ language: Lang; confirm: DeskConfirm; onCh
                   {" · "}{formatArticleDate(c.createdAt, language, "short")}{" · "}{en ? "on" : "la"}{" "}
                   <Link to={`/article/${c.articleId}`} className="rs-underline">{story}</Link>
                   {c.flags > 0 && (
-                    <>{" · "}<span style={{ color: "var(--danger)", fontWeight: 700 }}>{en ? (c.flags === 1 ? "Flagged by a reader" : `Flagged by ${c.flags} readers`) : (c.flags === 1 ? "Semnalat de un cititor" : `Semnalat de ${countLabel(c.flags, "reader", "ro")}`)}</span></>
+                    <>{" · "}<span style={{ color: "var(--danger)", fontWeight: 700 }}>{en ? (c.flags === 1 ? "Flagged by a reader" : `Flagged by ${c.flags} readers`) : (c.flags === 1 ? "Semnalată de un cititor" : `Semnalată de ${countLabel(c.flags, "reader", "ro")}`)}</span></>
                   )}
                 </p>
                 <p className="m-0" style={{ fontSize: 16, lineHeight: 1.55, color: "var(--text)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{c.content}</p>

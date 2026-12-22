@@ -1,5 +1,6 @@
 import React from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
@@ -113,7 +114,9 @@ export const Navbar: React.FC = () => {
   const isCurrent = (path: string) => location.pathname === path;
 
   const initial = (user?.displayName || user?.email || "U").charAt(0).toUpperCase();
-  const tier = en ? "Wanderer · Member" : "Călător · Membru";
+  const tier = isAdmin ? (en ? "Editor · Admin" : "Editor · Administrator")
+    : isWriter ? (en ? "Storyteller · Writer" : "Povestitor · Scriitor")
+      : (en ? "Wanderer · Member" : "Călător · Membru");
 
   const langSwitch = (long: boolean) => (
     <div className="sb-seg" role="group" aria-label={en ? "Language" : "Limba"}>
@@ -183,7 +186,10 @@ export const Navbar: React.FC = () => {
               </button>
             </div>
 
-            <div ref={profileRootRef} className="relative">
+            {/* On a phone the panel hangs from the header, not from this
+                button: the menu button sits to its right, so a panel as wide
+                as the screen would start off the left edge. */}
+            <div ref={profileRootRef} className="min-[480px]:relative">
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setIsMenuOpen(false); setProfileOpen((o) => !o); }}
@@ -201,7 +207,7 @@ export const Navbar: React.FC = () => {
               </button>
 
               {profileOpen && (
-                <div ref={profileDropdownRef} role="dialog" aria-label={en ? "Account" : "Cont"} className="rs-pop absolute right-0 z-[70] rs-in" style={{ top: "calc(100% + 14px)" }}>
+                <div ref={profileDropdownRef} role="dialog" aria-label={en ? "Account" : "Cont"} className="rs-pop rs-pop-account absolute z-[70] rs-in">
                   {user ? (
                     <>
                       <div className="flex items-center gap-4" style={{ padding: "24px 24px 20px" }}>
@@ -254,11 +260,13 @@ export const Navbar: React.FC = () => {
                           // Actually start the Google OAuth flow — this used to
                           // just navigate to /auth, despite the label.
                           setProfileOpen(false);
-                          void signInWithGoogle();
+                          signInWithGoogle()
+                            .then((r) => { if (r?.error) throw r.error; })
+                            .catch(() => { toast.error(t("auth.googleFailed")); });
                         }}
                         className="sb-btn sb-btn-ghost w-full"
                       >
-                        <span aria-hidden="true" style={{ fontWeight: 800 }}>G</span>
+                        <span aria-hidden="true" style={{ fontWeight: 700 }}>G</span>
                         {en ? "Continue with Google" : "Continuă cu Google"}
                       </button>
                       <p className="text-center m-0 mt-4" style={{ fontFamily: "var(--ui)", fontSize: 13, color: "var(--text-dim)" }}>
@@ -435,10 +443,11 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
   };
 
   const handleRandom = async () => {
-    // A failed lookup leaves the dialog as it is rather than surfacing as an
-    // unhandled rejection.
     const a = await fetchRandomArticle().catch(() => null);
-    if (!a) return;
+    if (!a) {
+      toast.error(en ? "No story could be picked just now. Try again in a moment." : "Nu am putut alege o poveste acum. Încearcă din nou peste puțin timp.");
+      return;
+    }
     onClose();
     navigate(`/article/${a.id}`, { state: { from } });
   };
@@ -538,7 +547,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
               {!showResults ? null : isBelowMinLength ? (
                 quiet(en
                   ? `Keep typing — at least ${SEARCH_MIN_LENGTH} characters.`
-                  : `Continuă să scrii — cel puțin ${SEARCH_MIN_LENGTH} caractere.`)
+                  : `Continuă să scrii — cel puțin ${countLabel(SEARCH_MIN_LENGTH, "character", "ro")}.`)
               ) : isSearching && results.length === 0 ? (
                 <p className="m-0 flex items-center justify-center gap-2" style={{ padding: "22px 12px", fontFamily: "var(--display)", fontStyle: "italic", fontSize: 20, color: "var(--text-dim)" }}>
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

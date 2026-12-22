@@ -49,29 +49,17 @@ const parseYear = (text: string): number | null | 'invalid' => {
   return /^-?\d{1,4}$/.test(t) ? Number(t) : 'invalid';
 };
 
-/**
- * The draft for an article, and whether the article was read with the
- * place/date columns at all. A row fetched before the Atlas migration
- * carries none of them, and the editor must then not send them back.
- */
-export const draftFromArticle = (a: Article): { draft: PlaceDateDraft; supported: boolean } => ({
-  supported: 'timeless' in a,
-  draft: {
-    coords: a.lat != null && a.lng != null ? formatCoords(a.lat, a.lng) : '',
-    placeNameEn: a.placeNameEn ?? '',
-    placeNameRo: a.placeNameRo ?? '',
-    yearStart: a.yearStart != null ? String(a.yearStart) : '',
-    yearEnd: a.yearEnd != null ? String(a.yearEnd) : '',
-    eraLabelEn: a.eraLabelEn ?? '',
-    eraLabelRo: a.eraLabelRo ?? '',
-    timeless: !!a.timeless,
-  },
+/** The place-and-date form for a saved story. */
+export const draftFromArticle = (a: Article): PlaceDateDraft => ({
+  coords: a.lat != null && a.lng != null ? formatCoords(a.lat, a.lng) : '',
+  placeNameEn: a.placeNameEn ?? '',
+  placeNameRo: a.placeNameRo ?? '',
+  yearStart: a.yearStart != null ? String(a.yearStart) : '',
+  yearEnd: a.yearEnd != null ? String(a.yearEnd) : '',
+  eraLabelEn: a.eraLabelEn ?? '',
+  eraLabelRo: a.eraLabelRo ?? '',
+  timeless: !!a.timeless,
 });
-
-export const isDraftEmpty = (d: PlaceDateDraft): boolean =>
-  (Object.keys(EMPTY_PLACE_DATE) as (keyof PlaceDateDraft)[]).every((k) =>
-    typeof d[k] === 'string' ? !(d[k] as string).trim() : d[k] === EMPTY_PLACE_DATE[k]
-  );
 
 export type PlaceDateError = { field: string; message: string };
 
@@ -132,10 +120,3 @@ export const draftToPlaceDate = (d: PlaceDateDraft): ArticlePlaceDate => {
     timeless: d.timeless,
   };
 };
-
-/**
- * Whether a save should include place and date. Always for a story read
- * with the columns (so clearing a field clears it); for a new story or one
- * read before the migration, only once something has been filled in.
- */
-export const shouldSendPlaceDate = (d: PlaceDateDraft, supported: boolean): boolean => supported || !isDraftEmpty(d);

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { Category, Article, Journey, getLocalized, supabase, toCamelCase, fetchArticlesPage, fetchArchiveIndex, fetchArticleCardsByIds, fetchCategories, fetchJourneys, fetchViewCounts } from "@/lib/supabase";
+import { Category, Article, Journey, getLocalized, fetchArticlesPage, fetchArchiveIndex, fetchArticleCardsByIds, fetchCategories, fetchJourneys, fetchViewCounts } from "@/lib/supabase";
 import { useLanguage } from "@/hooks/use-language";
 import { useFavorites } from "@/hooks/use-favorites";
 import { LayoutGrid, List, Loader2 } from "lucide-react";
@@ -56,7 +56,7 @@ const shelfFacts = (articles: Article[], total: number, complete: boolean, langu
   if (dated.length) {
     const from = Math.min(...dated.map((a) => a.yearStart as number));
     const to = Math.max(...dated.map((a) => (a.yearEnd ?? a.yearStart) as number));
-    parts.push(from === to ? formatYear(from, language) : `${formatYear(from, language)}–${formatYear(to, language)}`);
+    parts.push(from === to ? formatYear(from, language) : `${formatYear(from, language)}\u2060–\u2060${formatYear(to, language)}`);
   } else if (articles.every((a) => a.timeless)) {
     parts.push(language === 'en' ? 'timeless' : 'atemporale');
   }
@@ -122,17 +122,17 @@ const CategoryDetail: React.FC = () => {
     setKind(null);
     setViews(null);
     try {
-      const [categoryRes, articlesPage] = await Promise.all([
-        supabase.from('categories').select('*').eq('id', id).maybeSingle(),
+      const [shelves, articlesPage] = await Promise.all([
+        fetchCategories(),
         fetchArticlesPage(1, CATEGORY_PAGE_SIZE, id),
       ]);
       if (isCancelled()) return;
-      if (categoryRes.error) throw categoryRes.error;
+      const shelf = shelves.find((c) => c.id === id);
       // An unknown shelf is a 404 page, as an unknown story is, rather than a
       // silent redirect to the shelves (a soft 404 to search engines, and no
       // word to the reader of why they landed there).
-      if (!categoryRes.data) { setNotFound(true); return; }
-      setCategory(toCamelCase<Category>(categoryRes.data));
+      if (!shelf) { setNotFound(true); return; }
+      setCategory(shelf);
       setArticles(articlesPage.articles);
       setTotalCount(articlesPage.total);
       setReachedEnd(articlesPage.articles.length < CATEGORY_PAGE_SIZE);

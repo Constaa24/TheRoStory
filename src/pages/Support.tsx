@@ -160,13 +160,13 @@ const Support: React.FC = () => {
         <div className="grid grid-cols-1 min-[1000px]:grid-cols-[1.2fr_1fr] gap-x-[72px] gap-y-7 items-end" style={{ marginBottom: 'clamp(40px, 5vw, 64px)' }}>
           <div>
             <p className="rs-eyebrow" style={{ marginBottom: 16 }}>{t.subtitle}</p>
-            <h1 className="rs-display" style={{ fontSize: 'clamp(54px, 7.4vw, 116px)', lineHeight: 0.92, letterSpacing: '-0.025em', whiteSpace: 'pre-line' }}>{t.title}</h1>
+            <h1 className="rs-display" style={{ fontSize: en ? 'clamp(54px, 7.4vw, 116px)' : 'clamp(48px, 5.6vw, 92px)', lineHeight: 0.92, letterSpacing: '-0.025em', whiteSpace: 'pre-line' }}>{t.title}</h1>
           </div>
           <p className="m-0 mb-2.5" style={{ fontSize: 20, lineHeight: 1.6, color: 'var(--text-dim)', textWrap: 'pretty' }}>{t.intro}</p>
         </div>
 
         {/* Three ways to give, each an arched door. */}
-        <ul className="list-none m-0 p-0 grid gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))]" style={{ paddingTop: 14 }}>
+        <ul className="rs-tiers list-none m-0 p-0" style={{ paddingTop: 14 }}>
           {tiers.map((tier) => (
             <li key={tier.label} className={tier.recommended ? 'rs-tier is-recommended' : 'rs-tier'}>
               {tier.recommended && <span className="rs-tier-badge">{en ? 'Recommended' : 'Recomandat'}</span>}
@@ -207,12 +207,12 @@ const Support: React.FC = () => {
 
         {/* Bank details, opened in place under the doors. */}
         <div id="bank-details" hidden={!showBank} className="rs-in" style={{ marginTop: 20, padding: 'clamp(22px, 3vw, 36px)', border: '1.5px dashed var(--gold-deep)', borderRadius: 24, background: 'var(--paper)' }}>
-          <div className="flex flex-wrap justify-between gap-3 mb-5">
-            <div>
-              <h2 className="rs-display" style={{ margin: '0 0 4px', fontSize: 30, letterSpacing: 0 }}>{t.bankDetails.title}</h2>
+          <div className="flex justify-between items-start gap-3 mb-5">
+            <div className="min-w-0">
+              <h2 className="rs-display" style={{ margin: '0 0 4px', fontSize: 30, lineHeight: 1.15, letterSpacing: 0 }}>{t.bankDetails.title}</h2>
               <p className="m-0" style={{ fontFamily: 'var(--ui)', fontSize: 13, color: 'var(--text-mute)' }}>{t.bankDetails.subtitle}</p>
             </div>
-            <button type="button" onClick={() => setShowBank(false)} aria-label={en ? 'Close' : 'Închide'} className="sb-icon-btn grid" style={{ width: 40, height: 40 }}>
+            <button type="button" onClick={() => setShowBank(false)} aria-label={en ? 'Close' : 'Închide'} className="sb-icon-btn grid shrink-0" style={{ width: 40, height: 40 }}>
               <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
@@ -272,12 +272,12 @@ const Support: React.FC = () => {
 };
 
 const BankRow: React.FC<{ label: string; value: string; mono?: boolean; action?: React.ReactNode }> = ({ label, value, mono, action }) => (
-  <div className="flex items-center justify-between gap-3" style={{ padding: '14px 0', borderBottom: '1px solid var(--line-soft)' }}>
-    <div className="min-w-0">
-      <dt style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 700, color: 'var(--text-mute)' }}>{label}</dt>
-      <dd className={mono ? 'font-mono break-all select-all' : 'select-all'} style={{ margin: '2px 0 0', fontSize: mono ? 15 : 17, color: 'var(--parchment)' }}>{value}</dd>
-    </div>
-    {action}
+  <div style={{ padding: '14px 0', borderBottom: '1px solid var(--line-soft)' }}>
+    <dt style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 700, color: 'var(--text-mute)' }}>{label}</dt>
+    <dd className="flex items-center justify-between gap-3" style={{ margin: '2px 0 0', fontSize: mono ? 15 : 17, color: 'var(--parchment)' }}>
+      <span className={mono ? 'min-w-0 font-mono break-all select-all' : 'min-w-0 select-all'}>{value}</span>
+      {action}
+    </dd>
   </div>
 );
 

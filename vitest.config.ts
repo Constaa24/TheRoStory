@@ -20,7 +20,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'middleware.test.ts'],
     // Dummy credentials, deliberately not the real ones.
     //
     // src/lib/supabase.ts calls createClient() at module scope, so merely

@@ -27,18 +27,21 @@ const PREVIEW_BOT_RE =
 // Capture 1 is the optional "ro" marker, capture 2 the article id.
 const ARTICLE_PATH_RE = /^(?:\/(ro))?\/article\/([^/]+)\/?$/;
 
-// The Atlas, the shelves page and a single shelf are shared too. Their card
-// is just a title and a line, so it is built here without a database call
-// (a shelf's name apart).
-const MAP_PATH_RE = /^(?:\/(ro))?\/map\/?$/;
-const SHELVES_PATH_RE = /^(?:\/(ro))?\/categories\/?$/;
+// The site's other public pages are shared too. Their card is just a title
+// and a line, so it is built here without a database call (a shelf's name
+// apart). The English home page is missing on purpose: index.html already
+// carries its card, and matching "/" would run this for every visitor.
+const PAGE_PATH_RE = /^(?:\/(ro))?(\/[a-z-]+)?\/?$/;
 const SHELF_PATH_RE = /^(?:\/(ro))?\/category\/([^/]+)\/?$/;
 
 export const config = {
   matcher: [
     "/article/:id*", "/ro/article/:id*",
-    "/map", "/ro/map", "/categories", "/ro/categories",
     "/category/:id*", "/ro/category/:id*",
+    "/ro",
+    "/map", "/ro/map", "/categories", "/ro/categories",
+    "/my-story", "/ro/my-story", "/support", "/ro/support", "/contact-us", "/ro/contact-us",
+    "/privacy", "/ro/privacy", "/terms", "/ro/terms",
   ],
 };
 
@@ -203,25 +206,47 @@ ${modified ? `<meta property="article:modified_time" content="${escapeHtml(modif
 </html>`;
 };
 
-// Mirrors the PageHead of those pages (src/components/atlas/copy.ts,
-// src/pages/Categories.tsx): what a person sees in the tab is what the card says.
-const PAGE_CARDS = {
-  map: {
-    en: { title: "Story Atlas", description: "Every story in the archive on one map of Romania and one timeline. Filter by theme, format and century, or follow a curated journey." },
-    ro: { title: "Atlasul poveștilor", description: "Toate poveștile arhivei pe o singură hartă a României și o singură cronologie. Filtrează după temă, format și secol sau urmează un traseu." },
-    path: "/map",
+// Mirrors the PageHead of those pages: what a person sees in the tab is what
+// the card says. middleware.test.ts fails when the two drift apart.
+export const PAGE_CARDS: Record<string, Record<"en" | "ro", { title: string; description: string }>> = {
+  "": {
+    en: { title: "Stories of Romania", description: "Discover the culture, history, and traditions of Romania through visual stories — articles, films, and picture galleries from many corners of the country." },
+    ro: { title: "Povești din România", description: "Descoperă cultura, istoria și tradițiile României prin povești vizuale — articole, filme și galerii de imagini din multe colțuri ale țării." },
   },
-  shelves: {
+  "/map": {
+    en: { title: "Story Atlas", description: "Every story in the archive on one map of Romania and one timeline. Filter by shelf, format and century, or follow a curated journey." },
+    ro: { title: "Atlasul poveștilor", description: "Toate poveștile arhivei pe o singură hartă a României și o singură cronologie. Filtrează după raft, format și secol sau urmează un traseu." },
+  },
+  "/categories": {
     en: { title: "Shelves", description: "Browse stories of Romania organized by theme — history, traditions, nature, food, regions, and more." },
     ro: { title: "Rafturi", description: "Răsfoiește poveștile României organizate pe teme — istorie, tradiții, natură, mâncare, regiuni și multe altele." },
-    path: "/categories",
   },
-} as const;
+  "/my-story": {
+    en: { title: "My Story", description: "The story behind The RoStory — why this project exists, who's behind it, and the love for Romania that drives it." },
+    ro: { title: "Povestea mea", description: "Povestea din spatele The RoStory — de ce există acest proiect, cine este în spatele lui și dragostea pentru România." },
+  },
+  "/support": {
+    en: { title: "Become a contributor", description: "The RoStory is reader-supported. Your contribution funds field research, the pictures and films, translation, and the slow work of listening." },
+    ro: { title: "Devino contribuitor", description: "The RoStory este susținut de cititori. Contribuția ta finanțează cercetarea pe teren, imaginile și filmele, traducerea și munca lentă de a asculta." },
+  },
+  "/contact-us": {
+    en: { title: "Contact Us", description: "Have a question or a story to share? We'd love to hear from you!" },
+    ro: { title: "Contactează-ne", description: "Ai o întrebare sau o poveste de împărtășit? Ne-ar plăcea să te ascultăm!" },
+  },
+  "/privacy": {
+    en: { title: "Privacy Policy", description: "How we handle your data, in plain language" },
+    ro: { title: "Politica de Confidențialitate", description: "Cum gestionăm datele tale, pe înțelesul tuturor" },
+  },
+  "/terms": {
+    en: { title: "Terms of Service", description: "The agreement between you and The RoStory" },
+    ro: { title: "Termeni și Condiții", description: "Acordul dintre tine și The RoStory" },
+  },
+};
 
 const buildPageHtml = (title: string, description: string, path: string, language: "en" | "ro"): string => {
   const t = escapeHtml(title);
   const d = escapeHtml(description);
-  const enUrl = `${SITE_URL}${path}`;
+  const enUrl = `${SITE_URL}${path || "/"}`;
   const roUrl = `${SITE_URL}/ro${path}`;
   const url = escapeHtml(language === "ro" ? roUrl : enUrl);
   const image = `${SITE_URL}/og-image.jpg`;
@@ -298,17 +323,11 @@ export default async function middleware(request: Request): Promise<Response | u
 
   const { pathname } = new URL(request.url);
 
-  const mapMatch = MAP_PATH_RE.exec(pathname);
-  if (mapMatch) {
-    const lang = mapMatch[1] === "ro" ? "ro" : "en";
-    const c = PAGE_CARDS.map;
-    return cardResponse(buildPageHtml(c[lang].title, c[lang].description, c.path, lang));
-  }
-  const shelvesMatch = SHELVES_PATH_RE.exec(pathname);
-  if (shelvesMatch) {
-    const lang = shelvesMatch[1] === "ro" ? "ro" : "en";
-    const c = PAGE_CARDS.shelves;
-    return cardResponse(buildPageHtml(c[lang].title, c[lang].description, c.path, lang));
+  const pageMatch = PAGE_PATH_RE.exec(pathname);
+  const card = pageMatch ? PAGE_CARDS[pageMatch[2] ?? ""] : undefined;
+  if (pageMatch && card) {
+    const lang = pageMatch[1] === "ro" ? "ro" : "en";
+    return cardResponse(buildPageHtml(card[lang].title, card[lang].description, pageMatch[2] ?? "", lang));
   }
   const shelfMatch = SHELF_PATH_RE.exec(pathname);
   if (shelfMatch) {

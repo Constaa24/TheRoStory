@@ -6,7 +6,6 @@
 const EN = {
   eyebrow: 'The Atlas',
   headline: 'Every story has a place.',
-  headlinePlain: 'Every story has a place.',
   statStories: 'Stories',
   statCounties: 'Counties with a story',
   statSpan: 'Years spanned',
@@ -93,12 +92,12 @@ const EN = {
   colStory: 'Story',
   colPlace: 'Place',
   colFormat: 'Format',
-  colTheme: 'Theme',
+  colTheme: 'Shelf',
   notesTitle: 'Where the map comes from',
   notesData: 'County outlines are the archive’s own. Rivers come from Natural Earth (public domain). Historical regions follow county lines, so their borders are approximate.',
   notesPlaces: 'Each pin, place name and date is set by the story’s author. A dashed ring means the story belongs to a county rather than one spot.',
   pageTitle: 'Story Atlas',
-  pageDescription: 'Every story in the archive on one map of Romania and one timeline. Filter by theme, format and century, or follow a curated journey.',
+  pageDescription: 'Every story in the archive on one map of Romania and one timeline. Filter by shelf, format and century, or follow a curated journey.',
   loading: 'Loading the atlas…',
 };
 
@@ -107,7 +106,6 @@ type Copy = { [K in keyof typeof EN]: (typeof EN)[K] extends readonly string[] ?
 const RO: Copy = {
   eyebrow: 'Atlasul',
   headline: 'Fiecare poveste are un loc.',
-  headlinePlain: 'Fiecare poveste are un loc.',
   statStories: 'Povești',
   statCounties: 'Județe cu povești',
   statSpan: 'Ani acoperiți',
@@ -194,12 +192,12 @@ const RO: Copy = {
   colStory: 'Poveste',
   colPlace: 'Loc',
   colFormat: 'Format',
-  colTheme: 'Temă',
+  colTheme: 'Raft',
   notesTitle: 'De unde vine harta',
   notesData: 'Contururile județelor sunt cele ale arhivei. Râurile provin din Natural Earth (domeniu public). Regiunile istorice urmează granițele județelor, deci limitele lor sunt aproximative.',
   notesPlaces: 'Fiecare reper, nume de loc și dată sunt stabilite de autorul poveștii. Un cerc punctat înseamnă că povestea aparține unui județ, nu unui singur loc.',
   pageTitle: 'Atlasul poveștilor',
-  pageDescription: 'Toate poveștile arhivei pe o singură hartă a României și o singură cronologie. Filtrează după temă, format și secol sau urmează un traseu.',
+  pageDescription: 'Toate poveștile arhivei pe o singură hartă a României și o singură cronologie. Filtrează după raft, format și secol sau urmează un traseu.',
   loading: 'Se încarcă atlasul…',
 };
 

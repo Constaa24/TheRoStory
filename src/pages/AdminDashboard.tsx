@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
   Category,
   AdminUserSummary,
@@ -53,7 +53,8 @@ import { cn, isAbortError } from "@/lib/utils";
 // The dashboard used raw toLocaleDateString(), which follows the browser's
 // locale and so ignored the app's EN/RO toggle — the only surface in the app
 // that did. formatArticleDate is what every reader-facing view already uses.
-import { formatArticleDate, joinMeta } from "@/lib/article-utils";
+import { countLabel, formatArticleDate, joinMeta } from "@/lib/article-utils";
+import { mayLeaveSection } from "@/hooks/use-discard-guard";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 const USERS_PER_PAGE = 25;
@@ -72,7 +73,25 @@ const AdminDashboard: React.FC = () => {
   // A section that doesn't exist, or isn't this person's, opens the overview.
   const wantedTab = searchParams.get("section") ?? "";
   const deskTab = (isAdmin ? ADMIN_SECTIONS : WRITER_SECTIONS).includes(wantedTab) ? wantedTab : "overview";
-  const setDeskTab = (next: string) => setSearchParams(next === "overview" ? {} : { section: next }, { replace: true });
+  const refusedAt = useRef(0);
+  const setDeskTab = (next: string) => {
+    // A shelf or journey being edited asks before it is thrown away. Once:
+    // one press on a tab asks to change section twice (as the button goes
+    // down, and as the tab takes focus).
+    if (next !== deskTab) {
+      if (Date.now() - refusedAt.current < 400) return;
+      if (!mayLeaveSection()) { refusedAt.current = Date.now(); return; }
+    }
+    setSearchParams(next === "overview" ? {} : { section: next }, { replace: true });
+  };
+  // On a phone the sections are one row that scrolls sideways: bring the
+  // open one into it (moving the row only, never the page).
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = tabsRef.current;
+    const on = row?.querySelector<HTMLElement>('[data-state="active"]');
+    if (row && on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  }, [deskTab]);
   const [categories, setCategories] = useState<Category[]>([]);
   // Bumped when a shelf is added or deleted, so the shelves list reloads.
   const [shelvesKey, setShelvesKey] = useState(0);
@@ -470,7 +489,7 @@ const AdminDashboard: React.FC = () => {
       </header>
 
       <Tabs value={deskTab} onValueChange={setDeskTab} orientation="vertical" className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-6 lg:gap-10 items-start">
-        <TabsList className="flex flex-row lg:flex-col items-stretch justify-start gap-1 h-auto p-0 pr-10 lg:pr-0 bg-transparent rounded-none overflow-x-auto lg:sticky lg:top-24 [mask-image:linear-gradient(to_left,transparent,#000_40px)] lg:[mask-image:none]">
+        <TabsList ref={tabsRef} className="relative flex flex-row lg:flex-col items-stretch justify-start gap-1 h-auto p-0 pr-10 lg:pr-0 bg-transparent rounded-none overflow-x-auto lg:sticky lg:top-24 [mask-image:linear-gradient(to_left,transparent,#000_40px)] lg:[mask-image:none]">
           <TabsTrigger value="overview" className="justify-start gap-2.5 rounded-xl px-4 py-2.5 font-ui text-[14px] font-semibold text-[color:var(--text-dim)] whitespace-nowrap data-[state=active]:bg-[color:var(--glow)] data-[state=active]:text-[color:var(--gold)] data-[state=active]:shadow-none hover:text-[color:var(--parchment)]">
             <LayoutDashboard className="h-4 w-4" /> {language === 'en' ? 'Overview' : 'Prezentare'}
           </TabsTrigger>
@@ -486,7 +505,7 @@ const AdminDashboard: React.FC = () => {
                 <Route className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> {language === 'en' ? 'Journeys' : 'Trasee'}
               </TabsTrigger>
               <TabsTrigger value="comments" className="justify-start gap-2.5 rounded-xl px-4 py-2.5 font-ui text-[14px] font-semibold text-[color:var(--text-dim)] whitespace-nowrap data-[state=active]:bg-[color:var(--glow)] data-[state=active]:text-[color:var(--gold)] data-[state=active]:shadow-none hover:text-[color:var(--parchment)]">
-                <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> {language === 'en' ? 'Comments' : 'Comentarii'}
+                <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> {language === 'en' ? 'Notes' : 'Note'}
                 {flagged > 0 && <span className="rs-nav-badge lg:ml-auto" aria-label={language === 'en' ? `${flagged} flagged` : `${flagged} semnalate`}>{flagged}</span>}
               </TabsTrigger>
               <TabsTrigger value="users" className="justify-start gap-2.5 rounded-xl px-4 py-2.5 font-ui text-[14px] font-semibold text-[color:var(--text-dim)] whitespace-nowrap data-[state=active]:bg-[color:var(--glow)] data-[state=active]:text-[color:var(--gold)] data-[state=active]:shadow-none hover:text-[color:var(--parchment)]">
@@ -511,11 +530,11 @@ const AdminDashboard: React.FC = () => {
 
         <TabsContent value="permissions" className="space-y-6 mt-0 min-w-0">
           <div className="flex flex-col gap-4">
-          <h2 className="rs-display" style={{ fontSize: 30, letterSpacing: 0 }}>{t("admin.permissions.heading")}</h2>
+          <h2 className="rs-display" style={{ fontSize: 30, lineHeight: 1.15, letterSpacing: 0 }}>{t("admin.permissions.heading")}</h2>
             <p className="text-muted-foreground">{t("admin.permissions.subheading")}</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 min-[1480px]:grid-cols-4 gap-4 sm:gap-6">
             {[
               {
                 role: t("admin.permissions.role.guest"),
@@ -572,10 +591,10 @@ const AdminDashboard: React.FC = () => {
             ].map((item, i) => (
               <Card key={i} className="rs-desk-card shadow-none flex flex-col h-full">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="grid place-items-center h-10 w-10 rounded-full bg-[color:var(--glow)] text-[color:var(--gold)]">
+                  <div className="grid place-items-center h-10 w-10 shrink-0 rounded-full bg-[color:var(--glow)] text-[color:var(--gold)]">
                     {item.icon}
                   </div>
-                  <h3 className="rs-display" style={{ fontSize: 26, letterSpacing: 0 }}>{item.role}</h3>
+                  <h3 className="rs-display" style={{ fontSize: 26, lineHeight: 1.15, letterSpacing: 0 }}>{item.role}</h3>
                 </div>
                 <p className="text-sm text-muted-foreground mb-6 flex-grow">{item.description}</p>
                 <div className="space-y-3">
@@ -597,7 +616,7 @@ const AdminDashboard: React.FC = () => {
           </div>
 
           <Card className="rs-desk-card shadow-none mt-8">
-            <h3 className="rs-display mb-5" style={{ fontSize: 26, letterSpacing: 0 }}>{t("admin.permissions.enforcement.heading")}</h3>
+            <h3 className="rs-display mb-5" style={{ fontSize: 26, lineHeight: 1.15, letterSpacing: 0 }}>{t("admin.permissions.enforcement.heading")}</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 text-sm">
               <div className="space-y-4">
                 <h4 className="font-ui text-[13px] font-bold flex items-center gap-2 text-[color:var(--gold)]">
@@ -631,10 +650,10 @@ const AdminDashboard: React.FC = () => {
         <TabsContent value="storage" className="space-y-6 mt-0 min-w-0">
           <Card className="rs-desk-card shadow-none">
             <div className="flex items-center gap-3 mb-3">
-              <div className="grid place-items-center h-10 w-10 rounded-full bg-[color:var(--glow)] text-[color:var(--gold)]">
+              <div className="grid place-items-center h-10 w-10 shrink-0 rounded-full bg-[color:var(--glow)] text-[color:var(--gold)]">
                 <HardDrive className="h-5 w-5" />
               </div>
-              <h2 className="rs-display" style={{ fontSize: 30, letterSpacing: 0 }}>{t("admin.storage.heading")}</h2>
+              <h2 className="rs-display" style={{ fontSize: 30, lineHeight: 1.15, letterSpacing: 0 }}>{t("admin.storage.heading")}</h2>
             </div>
             <p className="text-sm text-muted-foreground mb-6">{t("admin.storage.subheading")}</p>
 
@@ -674,7 +693,7 @@ const AdminDashboard: React.FC = () => {
                 ) : (
                   <>
                     <p className="font-bold mb-3">
-                      {orphanTotals.count} {t("admin.storage.found")} · {formatBytes(orphanTotals.bytes)}
+                      {countLabel(orphanTotals.count, "unusedFile", language)} · {formatBytes(orphanTotals.bytes)}
                     </p>
                     {/* Grouped per bucket: "9 orphans" reads very differently
                         when they are stale avatars than when they are article
@@ -686,7 +705,8 @@ const AdminDashboard: React.FC = () => {
                           <p className="font-mono text-xs text-muted-foreground mb-2">
                             {report.bucket} · {report.count} · {formatBytes(report.totalBytes)}
                           </p>
-                          <ul className="space-y-1 max-h-48 overflow-y-auto text-muted-foreground font-mono text-xs">
+                          {/* Focusable, so the arrow keys can scroll a long list. */}
+                          <ul tabIndex={0} aria-label={`${report.bucket} · ${countLabel(report.count, "unusedFile", language)}`} className="space-y-1 max-h-48 overflow-y-auto text-muted-foreground font-mono text-xs">
                             {report.files.map((file) => (
                               <li key={file.name} className="flex justify-between gap-4">
                                 <span className="truncate">{file.name}</span>
@@ -705,7 +725,7 @@ const AdminDashboard: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="articles" className="space-y-6 mt-0 min-w-0">
-          <h2 className="rs-display" style={{ fontSize: 30, letterSpacing: 0 }}>{t("admin.articles.heading")}</h2>
+          <h2 className="rs-display" style={{ fontSize: 30, lineHeight: 1.15, letterSpacing: 0 }}>{t("admin.articles.heading")}</h2>
           <DeskStories language={language} isAdmin={isAdmin} ownerId={isWriter && !isAdmin ? user?.id : undefined} confirm={deskConfirm} />
         </TabsContent>
 
@@ -714,11 +734,11 @@ const AdminDashboard: React.FC = () => {
             server-side regardless). */}
         {isAdmin && (
         <TabsContent value="categories" className="space-y-8 mt-0 min-w-0">
-          <h2 className="rs-display" style={{ fontSize: 30, letterSpacing: 0 }}>{language === 'en' ? 'Shelves' : 'Rafturi'}</h2>
+          <h2 className="rs-display" style={{ fontSize: 30, lineHeight: 1.15, letterSpacing: 0 }}>{language === 'en' ? 'Shelves' : 'Rafturi'}</h2>
           <DeskShelves language={language} refreshKey={shelvesKey} onChanged={() => { invalidatePublicContentCache(); fetchCategories().then(setCategories).catch(() => {}); }} onDelete={requestDeleteCategory} />
           <div className="max-w-[520px]">
             <Card className="rs-desk-card shadow-none h-fit">
-              <h3 className="rs-display mb-6" style={{ fontSize: 26, letterSpacing: 0 }}>{t("admin.categories.add")}</h3>
+              <h3 className="rs-display mb-6" style={{ fontSize: 26, lineHeight: 1.15, letterSpacing: 0 }}>{t("admin.categories.add")}</h3>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label htmlFor="cat-name-en" className="font-ui text-[13px] font-bold text-[color:var(--text-dim)]">{t("admin.categories.nameEn")}</label>
@@ -764,14 +784,14 @@ const AdminDashboard: React.FC = () => {
 
         {isAdmin && (
           <TabsContent value="comments" className="space-y-6 mt-0 min-w-0">
-            <h2 className="rs-display" style={{ fontSize: 30, letterSpacing: 0 }}>{language === 'en' ? "Readers' notes" : 'Notele cititorilor'}</h2>
+            <h2 className="rs-display" style={{ fontSize: 30, lineHeight: 1.15, letterSpacing: 0 }}>{language === 'en' ? "Readers' notes" : 'Notele cititorilor'}</h2>
             <DeskComments language={language} confirm={deskConfirm} onChanged={refreshFlagged} />
           </TabsContent>
         )}
 
         {isAdmin && (
           <TabsContent value="newsletter" className="space-y-6 mt-0 min-w-0">
-            <h2 className="rs-display" style={{ fontSize: 30, letterSpacing: 0 }}>{language === 'en' ? 'The dispatch' : 'Buletinul'}</h2>
+            <h2 className="rs-display" style={{ fontSize: 30, lineHeight: 1.15, letterSpacing: 0 }}>{language === 'en' ? 'The dispatch' : 'Buletinul'}</h2>
             <DeskNewsletter language={language} confirm={deskConfirm} />
           </TabsContent>
         )}
@@ -780,7 +800,7 @@ const AdminDashboard: React.FC = () => {
           <TabsContent value="users" className="space-y-6 mt-0 min-w-0">
             <TooltipProvider delayDuration={150}>
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-              <h2 className="rs-display" style={{ fontSize: 30, letterSpacing: 0 }}>{t("admin.users.heading")}</h2>
+              <h2 className="rs-display" style={{ fontSize: 30, lineHeight: 1.15, letterSpacing: 0 }}>{t("admin.users.heading")}</h2>
               <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
                 <span className="text-muted-foreground">
                   {usersTotal !== null
@@ -857,7 +877,7 @@ const AdminDashboard: React.FC = () => {
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span className="text-xs text-muted-foreground">{noteCounts[u.id] || 0} {language === 'en' ? ((noteCounts[u.id] || 0) === 1 ? 'note' : 'notes') : ((noteCounts[u.id] || 0) === 1 ? 'notă' : 'note')}</span>
+                        <span className="text-xs text-muted-foreground">{countLabel(noteCounts[u.id] || 0, "note", language)}</span>
                         {u.suspended && <span className="rs-status is-suspended">{language === 'en' ? 'Suspended' : 'Suspendat'}</span>}
                         <button
                           type="button"
@@ -942,7 +962,7 @@ const AdminDashboard: React.FC = () => {
                                 <span className="block xl:hidden mt-0.5" style={{ fontFamily: 'var(--ui)', fontSize: 12, color: 'var(--text-mute)' }}>
                                   {joinMeta([
                                     u.createdAt ? `${t("admin.users.joined")} ${formatArticleDate(u.createdAt, language, "short")}` : null,
-                                    language === 'en' ? `${notes} ${notes === 1 ? 'note' : 'notes'}` : `${notes} ${notes === 1 ? 'notă' : 'note'}`,
+                                    countLabel(notes, "note", language),
                                   ])}
                                 </span>
                               </span>
@@ -1001,7 +1021,7 @@ const AdminDashboard: React.FC = () => {
               )}
             </div>
 
-            <div className="flex justify-center sm:justify-end items-center gap-2">
+            <div className="flex flex-wrap justify-center sm:justify-end items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"

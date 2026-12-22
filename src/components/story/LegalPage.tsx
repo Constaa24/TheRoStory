@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { PageHead } from "@/components/layout/PageHead";
 import { useActiveSection } from "@/hooks/use-active-section";
 import { toRoman } from "@/lib/story-facts";
+import { countLabel } from "@/lib/article-utils";
 import { Knot, Rosette } from "@/components/story/Ornaments";
 
 /**
@@ -37,7 +38,7 @@ export const LegalPage: React.FC<{
   const date = new Intl.DateTimeFormat(en ? "en-GB" : "ro-RO", { day: "numeric", month: "long", year: "numeric" })
     .format(new Date(`${lastUpdated}T12:00:00`));
   const n = sections.length;
-  const count = en ? `${n} short sections` : `${n}${n >= 20 ? " de" : ""} secțiuni scurte`;
+  const count = countLabel(n, "section", language);
 
   const docs = [
     { key: "privacy", to: "/privacy", label: en ? "Privacy Policy" : "Confidențialitate" },
@@ -56,7 +57,7 @@ export const LegalPage: React.FC<{
             </Link>
           ))}
         </nav>
-        <h1 className="rs-display" style={{ margin: "0 0 12px", fontSize: "clamp(48px, 6vw, 88px)", lineHeight: 0.96 }}>{title}</h1>
+        <h1 className="rs-display" style={{ margin: "0 0 12px", fontSize: "max(min(48px, 11.5vw), min(6vw, 88px))", lineHeight: 0.96 }}>{title}</h1>
         <p className="m-0 mb-2 font-display italic" style={{ fontSize: 24, color: "var(--text-dim)" }}>{subtitle}.</p>
         <p className="m-0" style={{ fontFamily: "var(--ui)", fontSize: 13, color: "var(--text-mute)" }}>
           {en ? `Last updated ${date}` : `Ultima actualizare: ${date}`} · {count}

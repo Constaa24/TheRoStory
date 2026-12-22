@@ -90,10 +90,8 @@ module.exports = {
   				'monospace'
   			]
   		}
-  		// No custom animation/keyframes here: `.animate-fade-in` is defined
-  		// in index.css (fade-in-soft), which won the cascade over the old
-  		// Tailwind-generated duplicate anyway. tailwindcss-animate provides
-  		// the `animate-in` utilities used elsewhere.
+  		// No custom animations here: tailwindcss-animate provides the
+  		// `animate-in` utilities.
   	}
   },
   plugins: [require("tailwindcss-animate")],

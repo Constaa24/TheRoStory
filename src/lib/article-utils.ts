@@ -18,10 +18,10 @@ export const getArticleKindLabel = (
   article: Pick<Article, 'type' | 'subtype'>,
   language: 'en' | 'ro'
 ): string => {
-  if (article.type === 'video') return language === 'en' ? 'Film' : 'Film';
+  if (article.type === 'video') return 'Film';
   if (article.type === 'carousel') return language === 'en' ? 'Visual essay' : 'Eseu vizual';
   const subtype: ArticleSubtype = (article.subtype as ArticleSubtype | null | undefined) || 'essay';
-  if (subtype === 'poetry') return language === 'en' ? 'Poem' : 'Poem';
+  if (subtype === 'poetry') return 'Poem';
   if (subtype === 'short_story') return language === 'en' ? 'Short story' : 'Povestire';
   return language === 'en' ? 'Essay' : 'Eseu';
 };
@@ -49,6 +49,12 @@ const COUNT_NOUNS = {
   note: { en: ['note', 'notes'], ro: ['notă', 'note'] },
   read: { en: ['read', 'reads'], ro: ['citire', 'citiri'] },
   reader: { en: ['reader', 'readers'], ro: ['cititor', 'cititori'] },
+  subscriber: { en: ['confirmed subscriber', 'confirmed subscribers'], ro: ['abonat confirmat', 'abonați confirmați'] },
+  section: { en: ['short section', 'short sections'], ro: ['secțiune scurtă', 'secțiuni scurte'] },
+  unusedFile: { en: ['unreferenced file', 'unreferenced files'], ro: ['fișier nefolosit', 'fișiere nefolosite'] },
+  subtitleLine: { en: ['line', 'lines'], ro: ['replică', 'replici'] },
+  image: { en: ['image', 'images'], ro: ['imagine', 'imagini'] },
+  character: { en: ['character', 'characters'], ro: ['caracter', 'caractere'] },
 } as const;
 
 export type CountNoun = keyof typeof COUNT_NOUNS;

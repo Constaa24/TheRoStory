@@ -204,6 +204,10 @@ const Profile: React.FC = () => {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!displayName.trim()) {
+      toast.error(en ? "Please write a name." : "Te rugăm să scrii un nume.");
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -225,7 +229,10 @@ const Profile: React.FC = () => {
       toast.success(t("profile.success"));
     } catch (error) {
       console.error("Error updating profile:", error);
-      toast.error(t("profile.error"));
+      // The database keeps the site's own name for the site (guard_display_name).
+      toast.error((error as { message?: string } | null)?.message?.includes('reserved_name')
+        ? (en ? "This name is kept for the site itself. Please choose another." : "Acest nume este păstrat pentru site. Te rugăm să alegi altul.")
+        : t("profile.error"));
     } finally {
       setIsLoading(false);
     }
@@ -352,11 +359,11 @@ const Profile: React.FC = () => {
           <dl className="flex gap-8 m-0 sm:ml-auto">
             <div>
               <dt style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 600, color: 'var(--text-mute)' }}>{en ? 'Saved' : 'Păstrate'}</dt>
-              <dd className="m-0 mt-0.5 font-display" style={{ fontSize: 40, lineHeight: 1, color: 'var(--gold-2)' }}>{isLoadingFavorites ? '·' : favorites.length}</dd>
+              <dd className="m-0 mt-0.5 font-display" style={{ fontSize: 40, lineHeight: 1, color: 'var(--gold-2)' }}>{isLoadingFavorites || (favoritesLoadError && !favorites.length) ? '·' : favorites.length}</dd>
             </div>
             <div>
               <dt style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 600, color: 'var(--text-mute)' }}>{en ? 'Notes' : 'Note'}</dt>
-              <dd className="m-0 mt-0.5 font-display" style={{ fontSize: 40, lineHeight: 1, color: 'var(--gold-2)' }}>{notes ? notes.length : '·'}</dd>
+              <dd className="m-0 mt-0.5 font-display" style={{ fontSize: 40, lineHeight: 1, color: 'var(--gold-2)' }}>{notes && !notesFailed ? notes.length : '·'}</dd>
             </div>
           </dl>
         </div>
@@ -391,12 +398,12 @@ const Profile: React.FC = () => {
       <section className="ed-container" style={{ paddingTop: 'clamp(36px, 5vw, 56px)' }}>
           {tab === 'settings' && (
           <div id="profile-panel-settings" role="tabpanel" aria-labelledby="profile-tab-settings" className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-            <form onSubmit={handleUpdateProfile} className="sb-paper grid gap-5" style={{ padding: 'clamp(24px, 3vw, 34px)' }}>
+            <form onSubmit={handleUpdateProfile} className="sb-paper grid grid-cols-1 gap-5" style={{ padding: 'clamp(24px, 3vw, 34px)' }}>
               <h2 className="rs-display" style={{ fontSize: 28, letterSpacing: 0 }}>{en ? 'About you' : 'Despre tine'}</h2>
 
               <div className="sb-field">
                 <span className="sb-label">{t("profile.avatar")}</span>
-                <div className="flex items-center gap-3.5">
+                <div className="flex flex-wrap items-center gap-3.5">
                   <Avatar className="h-14 w-14" style={{ border: '1px solid var(--line)' }}>
                     <AvatarImage src={storageImage(avatarUrl, "avatar")} alt="" />
                     <AvatarFallback className="font-display italic text-[26px]" style={{ background: 'var(--glow)', color: 'var(--gold)' }}>
@@ -431,7 +438,8 @@ const Profile: React.FC = () => {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder={t("profile.displayName")}
-                  maxLength={100}
+                  maxLength={60}
+                  required
                 />
               </div>
 
@@ -470,11 +478,11 @@ const Profile: React.FC = () => {
               <p className="sb-dim text-[16px] leading-relaxed">
                 {isAdminAccount
                   ? (en
-                    ? 'Download a JSON copy of your account, profile, articles, comments, and favorites.'
-                    : 'Descarcă o copie JSON a contului, profilului, articolelor, comentariilor și favoritelor tale.')
+                    ? 'Download a JSON copy of your account, profile, stories, notes and saved stories.'
+                    : 'Descarcă o copie JSON a contului, profilului, poveștilor, notelor și poveștilor păstrate.')
                   : (en
-                    ? 'Download a JSON copy of your account, profile, articles, comments, and favorites — or close your account for good.'
-                    : 'Descarcă o copie JSON a contului, profilului, articolelor, comentariilor și favoritelor tale — sau închide contul definitiv.')}
+                    ? 'Download a JSON copy of your account, profile, stories, notes and saved stories — or close your account for good.'
+                    : 'Descarcă o copie JSON a contului, profilului, poveștilor, notelor și poveștilor păstrate — sau închide contul definitiv.')}
               </p>
               <div className="flex flex-wrap gap-2.5">
                 <button type="button" className="sb-btn sb-btn-ghost" onClick={handleExportData} disabled={isExporting}>
@@ -496,7 +504,7 @@ const Profile: React.FC = () => {
                   <AlertDialogContent style={{ background: 'var(--paper)', border: '1px solid var(--line)', borderRadius: 24 }}>
                     <AlertDialogHeader>
                       <AlertDialogTitle className="sb-h3" style={{ fontSize: 30, color: 'var(--danger)' }}>
-                        {en ? 'Delete Account?' : 'Ștergi Contul?'}
+                        {en ? 'Delete your account?' : 'Îți ștergi contul?'}
                       </AlertDialogTitle>
                       <AlertDialogDescription className="text-[16px] leading-relaxed" style={{ color: 'var(--text-dim)' }}>
                         {/* Spells out the cascade (migration 20260511000000):
@@ -505,8 +513,8 @@ const Profile: React.FC = () => {
                             irreversible action — "all your data" was too
                             vague for a writer with published work. */}
                         {en
-                          ? 'This permanently deletes your account and everything published under it — your stories, comments, favorites, and profile. Consider exporting your data first. This cannot be undone.'
-                          : 'Aceasta șterge permanent contul tău și tot ce ai publicat — poveștile, comentariile, favoritele și profilul. Ia în calcul exportarea datelor mai întâi. Acțiunea nu poate fi anulată.'}
+                          ? 'This permanently deletes your account and everything published under it — your stories, notes, saved stories and profile. Consider exporting your data first. This cannot be undone.'
+                          : 'Aceasta șterge permanent contul tău și tot ce ai publicat — poveștile, notele, poveștile păstrate și profilul. Ia în calcul exportarea datelor mai întâi. Acțiunea nu poate fi anulată.'}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -531,7 +539,7 @@ const Profile: React.FC = () => {
                         ) : (
                           <>
                             <Trash2 className="mr-2 h-4 w-4" />
-                            {en ? 'Delete Account' : 'Șterge Contul'}
+                            {en ? 'Delete my account' : 'Șterge contul meu'}
                           </>
                         )}
                       </AlertDialogAction>

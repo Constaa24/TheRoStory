@@ -4,7 +4,7 @@ import type { Article } from "@/lib/supabase";
 import { storageImage } from "@/lib/image-url";
 import { toneFor } from "@/lib/article-utils";
 import { CaptionOverlay, ReadAlong, chapterIndexAt, chapterTitle, useActiveCue, useFilmSubtitles } from "@/components/story/FilmReadAlong";
-import type { Cue } from "@/lib/subtitles";
+import { formatClock, type Cue } from "@/lib/subtitles";
 
 type Lang = "en" | "ro";
 
@@ -35,8 +35,18 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
   // button).
   const hideTimerRef = useRef<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  // The file could not be played (missing, or a format this browser lacks).
+  // The file could not be played (missing, a format this browser lacks, or
+  // a connection that dropped, which is worth trying again).
   const [failed, setFailed] = useState(false);
+  const resumeAt = useRef(0);
+  const retry = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    setFailed(false);
+    resumeAt.current = currentTime;
+    v.load();
+    v.play().catch(() => { /* a second failure raises the video's own error again */ });
+  };
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
@@ -51,18 +61,16 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
   const [volumeIsFixed] = useState(() => typeof navigator !== 'undefined'
     && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)));
 
-  const formatTime = (s: number) => {
-    if (!isFinite(s)) return '0:00';
-    const m = Math.floor(s / 60);
-    const sec = Math.floor(s % 60);
-    return `${m}:${sec.toString().padStart(2, '0')}`;
-  };
 
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
     const onTime = () => setCurrentTime(v.currentTime);
-    const onMeta = () => setDuration(v.duration);
+    const onMeta = () => {
+      setDuration(v.duration);
+      // After a retry, carry on from where the film broke off.
+      if (resumeAt.current > 0) { v.currentTime = resumeAt.current; resumeAt.current = 0; }
+    };
     const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
     v.addEventListener('timeupdate', onTime);
@@ -340,10 +348,13 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                 ))}
               </video>
               {failed && (
-                <div role="alert" className="absolute inset-0 z-10 grid place-items-center p-6 text-center" style={{ background: 'rgba(13,11,8,0.85)', color: '#f4ead7' }}>
+                <div role="alert" className="absolute inset-0 z-10 grid place-content-center justify-items-center gap-3 p-6 text-center" style={{ background: 'rgba(13,11,8,0.85)', color: '#f4ead7' }}>
                   <p className="m-0 font-display italic" style={{ fontSize: 'clamp(16px, 2.4vw, 24px)' }}>
-                    {en ? 'The film could not be played. Try again in a moment, or reload the page.' : 'Filmul nu a putut fi redat. Încearcă din nou peste puțin timp sau reîncarcă pagina.'}
+                    {en ? 'The film could not be played.' : 'Filmul nu a putut fi redat.'}
                   </p>
+                  <button type="button" onClick={retry} className="font-ui text-[14px] font-bold cursor-pointer rounded-full" style={{ minHeight: 42, padding: '0 20px', background: 'transparent', border: '1px solid #d9bf8c', color: '#d9bf8c' }}>
+                    {en ? 'Try again' : 'Încearcă din nou'}
+                  </button>
                 </div>
               )}
               {captionsOn && (
@@ -352,7 +363,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
               {/* On a phone the player is ~175 px tall, so the round button
                   is smaller and sits above the control bar rather than
                   crowding it. */}
-              {!playing && (
+              {!playing && !failed && (
                 <button
                   type="button"
                   className="absolute inset-0 grid place-items-center cursor-pointer pb-12 sm:pb-0"
@@ -370,7 +381,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                   through it (mousemove can't reveal it for them), then
                   resume auto-hide once focus leaves. */}
               <div
-                className="absolute left-0 right-0 bottom-0 px-4 sm:px-6 py-4 sm:py-5 flex items-center gap-3 sm:gap-4"
+                className="absolute left-0 right-0 bottom-0 px-2.5 min-[380px]:px-4 sm:px-6 py-3 sm:py-5 flex items-center gap-1.5 min-[380px]:gap-3 sm:gap-4"
                 style={{
                   background: 'linear-gradient(180deg, transparent, rgba(0,0,0,0.7))',
                   color: '#f4ead7',
@@ -386,14 +397,14 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                 <button
                   type="button"
                   onClick={togglePlay}
-                  className="w-9 h-9 grid place-items-center cursor-pointer"
+                  className="w-9 h-9 shrink-0 grid place-items-center cursor-pointer"
                   style={{ background: 'transparent', border: 0, color: 'inherit' }}
                   aria-label={playing ? (en ? 'Pause' : 'Pauză') : (en ? 'Play' : 'Pornește')}
                 >
                   {playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" fill="currentColor" />}
                 </button>
-                <div className="font-ui text-[13px] font-semibold whitespace-nowrap">
-                  {formatTime(currentTime)} / {formatTime(duration)}
+                <div className="font-ui text-[12px] min-[380px]:text-[13px] font-semibold whitespace-nowrap">
+                  {formatClock(currentTime)}<span className="hidden min-[360px]:inline"> / {formatClock(duration)}</span>
                 </div>
                 {currentChapter && (
                   <div className="hidden md:block font-display italic text-[16px] truncate max-w-[200px]" style={{ color: '#d9bf8c' }}>
@@ -402,7 +413,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                 )}
                 <div
                   ref={progressBarRef}
-                  className="flex-1 min-w-[64px] h-1.5 rounded-full relative cursor-pointer group after:content-[''] after:absolute after:inset-x-0 after:-inset-y-3"
+                  className="flex-1 min-w-[40px] h-1.5 rounded-full relative cursor-pointer group after:content-[''] after:absolute after:inset-x-0 after:-inset-y-3"
                   style={{ background: 'rgba(244, 234, 215, 0.25)', touchAction: 'none' }}
                   onPointerDown={handleScrubStart}
                   onPointerMove={handleScrubMove}
@@ -413,7 +424,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                   aria-valuemin={0}
                   aria-valuemax={Math.round(duration) || 0}
                   aria-valuenow={Math.round(currentTime) || 0}
-                  aria-valuetext={`${formatTime(currentTime)} / ${formatTime(duration)}${currentChapter ? ` · ${currentChapter}` : ''}`}
+                  aria-valuetext={`${formatClock(currentTime)} / ${formatClock(duration)}${currentChapter ? ` · ${currentChapter}` : ''}`}
                   tabIndex={0}
                   onKeyDown={(e) => {
                     const v = videoRef.current;
@@ -421,6 +432,8 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                     // Arrow keys nudge ±5s for keyboard users.
                     if (e.key === 'ArrowRight') { e.preventDefault(); v.currentTime = Math.min(duration, v.currentTime + 5); setCurrentTime(v.currentTime); }
                     else if (e.key === 'ArrowLeft') { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 5); setCurrentTime(v.currentTime); }
+                    else if (e.key === 'Home') { e.preventDefault(); v.currentTime = 0; setCurrentTime(0); }
+                    else if (e.key === 'End') { e.preventDefault(); v.currentTime = duration; setCurrentTime(duration); }
                     // PageDown / PageUp: the next chapter, or back to the start of
                     // this one (then the previous, if already near its start).
                     else if (e.key === 'PageDown' && chapters.length) {
@@ -459,7 +472,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                   <button
                     type="button"
                     onClick={handleVolumeButtonClick}
-                    className="w-9 h-9 grid place-items-center cursor-pointer"
+                    className="w-9 h-9 shrink-0 grid place-items-center cursor-pointer"
                     style={{ background: 'transparent', border: 0, color: 'inherit' }}
                     aria-label={isTouch && !volumeIsFixed ? (en ? 'Volume' : 'Volum') : (muted ? (en ? 'Unmute' : 'Pornește sunetul') : (en ? 'Mute' : 'Oprește sunetul'))}
                     aria-expanded={isTouch && !volumeIsFixed ? showVolume : undefined}
@@ -500,7 +513,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                   <button
                     type="button"
                     onClick={() => setCaptionsOn((on) => !on)}
-                    className="w-9 h-9 grid place-items-center cursor-pointer"
+                    className="w-9 h-9 shrink-0 grid place-items-center cursor-pointer"
                     style={{ background: 'transparent', border: 0, color: 'inherit' }}
                     aria-pressed={captionsOn}
                     aria-label={en ? 'Subtitles' : 'Subtitrare'}
@@ -514,7 +527,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
                 <button
                   type="button"
                   onClick={fullscreen}
-                  className="w-9 h-9 grid place-items-center cursor-pointer"
+                  className="w-9 h-9 shrink-0 grid place-items-center cursor-pointer"
                   style={{ background: 'transparent', border: 0, color: 'inherit' }}
                   aria-label={en ? 'Full screen' : 'Ecran complet'}
                 >

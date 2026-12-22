@@ -124,7 +124,8 @@ function StorybookFooter({ language }: { language: 'en' | 'ro' }) {
 
   const randomStory = async () => {
     const a = await fetchRandomArticle().catch(() => null);
-    if (a) navigate(`/article/${a.id}`, { state: { from: `${location.pathname}${location.search}` } });
+    if (!a) { toast.error(en ? 'Could not open a story. Please try again.' : 'Nu am putut deschide o poveste. Încearcă din nou.'); return; }
+    navigate(`/article/${a.id}`, { state: { from: `${location.pathname}${location.search}` } });
   };
 
   const column = (label: string, items: React.ReactNode[]) => (
@@ -257,7 +258,7 @@ const App: React.FC = () => {
       toast.success(language === 'en' ? "Verification email sent!" : "Email de verificare trimis!");
     } catch (error) {
       console.error(error);
-      toast.error(language === 'en' ? "Failed to send verification email" : "Eroare la trimiterea email-ului de verificare");
+      toast.error(language === 'en' ? "Failed to send verification email" : "Eroare la trimiterea emailului de verificare");
     } finally {
       setIsVerifying(false);
     }
@@ -285,7 +286,7 @@ const App: React.FC = () => {
             <span>
               {language === 'en'
                 ? "Your email is not verified. Some features may be restricted."
-                : "Email-ul tău nu este verificat. Unele funcționalități pot fi restricționate."}
+                : "Emailul tău nu este verificat. Unele funcționalități pot fi restricționate."}
             </span>
           </div>
           <button
@@ -334,11 +335,15 @@ const App: React.FC = () => {
           resetKey={location.pathname}
           fallback={(error) => {
             const stale = isChunkLoadError(error);
+            // A page never opened before can't be drawn without a connection.
+            const offline = stale && !navigator.onLine;
             return (
               <div className="flex flex-col items-center justify-center text-center px-6 py-20 gap-5">
                 <Rosette size="lg" />
                 <p className="font-display italic m-0 max-w-[460px]" style={{ fontSize: 24, lineHeight: 1.35, color: 'var(--parchment)' }}>
-                  {stale
+                  {offline
+                    ? (language === 'en' ? 'You are offline, and this page has not been opened on this device before. It will open once you are connected again.' : 'Ești offline, iar pagina aceasta nu a mai fost deschisă pe acest dispozitiv. Se va deschide când te reconectezi.')
+                    : stale
                     ? (language === 'en' ? 'The site has been updated since this page opened.' : 'Site-ul a fost actualizat de când ai deschis pagina.')
                     : (language === 'en' ? 'Something went wrong loading this page.' : 'A apărut o problemă la încărcarea acestei pagini.')}
                 </p>
@@ -351,9 +356,11 @@ const App: React.FC = () => {
                 </button>
                 {/* The error itself, small: a screenshot of this screen is
                     then enough to say what broke. */}
-                <p className="sb-meta m-0 max-w-[460px] break-words" style={{ fontSize: 12, opacity: 0.75 }}>
-                  {`${error.name}: ${error.message}`.slice(0, 220)}
-                </p>
+                {!offline && (
+                  <p className="sb-meta m-0 max-w-[460px] break-words" style={{ fontSize: 12, opacity: 0.75 }}>
+                    {`${error.name}: ${error.message}`.slice(0, 220)}
+                  </p>
+                )}
               </div>
             );
           }}

@@ -20,11 +20,11 @@ const Terms: React.FC = () => {
     en: {
       title: "Terms of Service",
       subtitle: "The agreement between you and The RoStory",
-      lastUpdated: `Last updated: ${lastUpdated}`,
+
       sections: [
         {
           heading: "Accepting these terms",
-          body: "By creating an account, posting comments, or otherwise using The RoStory, you agree to these terms. If you don't agree, please don't use the service.",
+          body: "By creating an account, leaving notes, or otherwise using The RoStory, you agree to these terms. If you don't agree, please don't use the service.",
         },
         {
           heading: "Your account",
@@ -36,7 +36,7 @@ const Terms: React.FC = () => {
         },
         {
           heading: "Your content",
-          body: "When you post a comment, you keep ownership of what you wrote, but you grant The RoStory a non-exclusive license to display and distribute it as part of the site. Don't post anything you don't have the right to post (copyrighted material that isn't yours, private information about others, etc.).",
+          body: "When you leave a note, you keep ownership of what you wrote, but you grant The RoStory a non-exclusive license to display and distribute it as part of the site. Don't post anything you don't have the right to post (copyrighted material that isn't yours, private information about others, etc.).",
         },
         {
           heading: "What you can't do",
@@ -48,7 +48,7 @@ const Terms: React.FC = () => {
         },
         {
           heading: "Intellectual property",
-          body: "The articles published by The RoStory's editorial team, the site design, and the brand are the property of The RoStory. Don't copy, redistribute, or republish them without written permission. User-submitted comments belong to their authors. The site's source code, where it is published, is under the MIT licence; that licence covers the code only, not the stories, images, design or brand.",
+          body: "The articles published by The RoStory's editorial team, the site design, and the brand are the property of The RoStory. Don't copy, redistribute, or republish them without written permission. Readers' notes belong to their authors. The site's source code, where it is published, is under the MIT licence; that licence covers the code only, not the stories, images, design or brand.",
         },
         {
           id: "pictures",
@@ -84,11 +84,11 @@ const Terms: React.FC = () => {
     ro: {
       title: "Termeni și Condiții",
       subtitle: "Acordul dintre tine și The RoStory",
-      lastUpdated: `Ultima actualizare: ${lastUpdated}`,
+
       sections: [
         {
           heading: "Acceptarea acestor termeni",
-          body: "Prin crearea unui cont, postarea de comentarii sau utilizarea în alt mod a The RoStory, ești de acord cu acești termeni. Dacă nu ești de acord, te rugăm să nu folosești serviciul.",
+          body: "Prin crearea unui cont, scrierea de note sau utilizarea în alt mod a The RoStory, ești de acord cu acești termeni. Dacă nu ești de acord, te rugăm să nu folosești serviciul.",
         },
         {
           heading: "Contul tău",
@@ -100,11 +100,11 @@ const Terms: React.FC = () => {
         },
         {
           heading: "Conținutul tău",
-          body: "Când postezi un comentariu, păstrezi dreptul de proprietate asupra a ceea ce ai scris, dar acorzi The RoStory o licență non-exclusivă de a-l afișa și distribui ca parte a site-ului. Nu posta nimic ce nu ai dreptul să postezi (material protejat de drepturi de autor care nu îți aparține, informații private despre alții etc.).",
+          body: "Când lași o notă, păstrezi dreptul de proprietate asupra a ceea ce ai scris, dar acorzi The RoStory o licență neexclusivă de a o afișa și distribui ca parte a site-ului. Nu posta nimic ce nu ai dreptul să postezi (material protejat de drepturi de autor care nu îți aparține, informații private despre alții etc.).",
         },
         {
           heading: "Ce nu ai voie să faci",
-          body: "Nu folosi site-ul pentru a hărțui, defăima sau amenința pe cineva. Nu posta discursuri de ură, conținut ilegal, spam sau informații înșelătoare. Nu încerca să spargi, să reversezi sau să suprasoliciți serviciul. Nu extrage conținut în scopuri comerciale fără permisiune.",
+          body: "Nu folosi site-ul pentru a hărțui, defăima sau amenința pe cineva. Nu posta discursuri de ură, conținut ilegal, spam sau informații înșelătoare. Nu încerca să spargi serviciul, să îi faci inginerie inversă sau să îl suprasoliciți. Nu extrage conținut în scopuri comerciale fără permisiune.",
         },
         {
           heading: "Moderarea conținutului",
@@ -112,7 +112,7 @@ const Terms: React.FC = () => {
         },
         {
           heading: "Proprietate intelectuală",
-          body: "Articolele publicate de echipa editorială The RoStory, design-ul site-ului și brandul sunt proprietatea The RoStory. Nu le copia, redistribui sau republica fără permisiune scrisă. Comentariile postate de utilizatori aparțin autorilor lor. Codul sursă al site-ului, acolo unde este publicat, este sub licența MIT; această licență acoperă doar codul, nu poveștile, imaginile, designul sau brandul.",
+          body: "Articolele publicate de echipa editorială The RoStory, design-ul site-ului și brandul sunt proprietatea The RoStory. Nu le copia, redistribui sau republica fără permisiune scrisă. Notele cititorilor aparțin autorilor lor. Codul sursă al site-ului, acolo unde este publicat, este sub licența MIT; această licență acoperă doar codul, nu poveștile, imaginile, designul sau brandul.",
         },
         {
           id: "pictures",
@@ -154,12 +154,12 @@ const Terms: React.FC = () => {
   const glance = en
     ? [
         { quote: 'The RoStory is free to read and will stay that way.', from: 'Donations' },
-        { quote: 'When you post a comment, you keep ownership of what you wrote…', from: 'Your content' },
+        { quote: 'When you leave a note, you keep ownership of what you wrote…', from: 'Your content' },
         { quote: 'You must be at least 16 years old to create an account.', from: 'Your account' },
       ]
     : [
         { quote: 'The RoStory se citește gratuit și așa va rămâne.', from: 'Donații' },
-        { quote: 'Când postezi un comentariu, păstrezi dreptul de proprietate asupra a ceea ce ai scris…', from: 'Conținutul tău' },
+        { quote: 'Când lași o notă, păstrezi dreptul de proprietate asupra a ceea ce ai scris…', from: 'Conținutul tău' },
         { quote: 'Trebuie să ai cel puțin 16 ani pentru a crea un cont.', from: 'Contul tău' },
       ];
 

@@ -448,6 +448,11 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
                       <div className="flex items-center justify-between flex-wrap gap-2">
                         <span style={{ fontFamily: "var(--ui)", fontSize: 13, fontWeight: 700, color: "var(--parchment)" }}>
                           {displayName}
+                          {comment.byStaff && (
+                            <span className="sb-tag" style={{ marginLeft: 8, padding: "2px 9px", fontSize: 11, background: "transparent", color: "var(--gold)" }}>
+                              {en ? "The RoStory" : "Echipa The RoStory"}
+                            </span>
+                          )}
                         </span>
                         <div className="flex items-center gap-2">
                           {isOwn && !isEditing && (

@@ -31,7 +31,7 @@
     "vite.config.ts",
     "vitest.config.ts",
     "playwright.config.ts",
-    "middleware.ts",
+    "middleware.ts", "middleware.test.ts",
     "api/**/*",
     // Browser specs. They run under Node but reach into the page via
     // page.evaluate, so they need the DOM lib this config already has

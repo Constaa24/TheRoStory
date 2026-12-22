@@ -136,19 +136,12 @@ export const updateShelf = async (id: string, patch: { descriptionEn?: string | 
 
 /**
  * Saves the site's shelf order: each shelf's place in `ids`, in one
- * statement (set_shelf_order, migration 20261117120000), so a failure leaves
- * the old order whole rather than half of each. Before that migration runs,
- * one update per shelf, as it always was.
+ * statement (set_shelf_order), so a failure leaves the old order whole
+ * rather than half of each.
  */
 export const saveShelfOrder = async (ids: string[]): Promise<void> => {
   const { error } = await supabase.rpc("set_shelf_order", { p_ids: ids });
-  if (error) {
-    const missing = error.code === "PGRST202" || error.code === "42883";
-    if (!missing) throw error;
-    const results = await Promise.all(ids.map((id, i) => supabase.from("categories").update({ sort_order: i + 1 }).eq("id", id)));
-    const failed = results.find((r) => r.error);
-    if (failed?.error) throw failed.error;
-  }
+  if (error) throw error;
   invalidatePublicContentCache();
 };
 

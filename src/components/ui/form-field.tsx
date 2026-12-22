@@ -16,7 +16,7 @@ export const FormBlock: React.FC<{ title: string; children: React.ReactNode }> =
 
 const isNativeControl = (
   node: React.ReactNode
-): node is React.ReactElement<{ id?: string }> =>
+): node is React.ReactElement<React.AriaAttributes & { id?: string }> =>
   React.isValidElement(node) &&
   typeof node.type === "string" &&
   ["input", "textarea", "select"].includes(node.type);
@@ -30,6 +30,7 @@ export const Field: React.FC<{
 }> = ({ label, required, compact, error, children }) => {
   const reactId = React.useId();
   const labelId = `${reactId}-label`;
+  const errorId = `${reactId}-error`;
 
   // Associate the <label> with its control. Works both for a single native
   // child and for multi-child fields (textarea + character counter): the
@@ -41,7 +42,11 @@ export const Field: React.FC<{
   const wired = childArray.map((child) => {
     if (controlId === undefined && isNativeControl(child)) {
       controlId = child.props.id ?? reactId;
-      return React.cloneElement(child, { id: controlId, key: child.key ?? "field-control" });
+      return React.cloneElement(child, {
+        id: controlId, key: child.key ?? "field-control",
+        // The message below is the control's own: read out with it.
+        ...(error ? { "aria-invalid": true, "aria-describedby": errorId } : {}),
+      });
     }
     return child;
   });
@@ -54,7 +59,7 @@ export const Field: React.FC<{
       </label>
       <FieldLabelContext.Provider value={labelId}>{wired}</FieldLabelContext.Provider>
       {error && (
-        <p className="sb-error mt-1.5">
+        <p id={errorId} className="sb-error mt-1.5">
           {error}
         </p>
       )}

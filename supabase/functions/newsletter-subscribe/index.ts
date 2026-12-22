@@ -1,8 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.112.4";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { getCorsHeaders, isAllowedOrigin } from "../_shared/cors.ts";
 import { createRateLimiter, getClientIp } from "../_shared/rate-limit.ts";
 import { jsonResponse as json } from "../_shared/http.ts";
+import { isWaiting, tokenToSend } from "../_shared/newsletter-request.ts";
 
 // Per-IP rate limiter (shared implementation in _shared/rate-limit.ts).
 const rateLimiter = createRateLimiter({
@@ -74,7 +75,7 @@ Deno.serve(async (req) => {
       return json(403, { ok: false, error: "Origin not allowed" }, corsHeaders);
     }
     if (isRateLimited(req)) {
-      return json(429, { ok: false, error: "Too many requests. Please try again later." }, corsHeaders);
+      return json(429, { ok: false, error: "Too many requests. Please try again later." }, corsHeaders, { "Retry-After": "600" });
     }
 
     // A body that isn't JSON is the caller's mistake: 400, not "Server error".
@@ -84,9 +85,10 @@ Deno.serve(async (req) => {
     }
     const { email, website, language } = parsed as Record<string, unknown>;
 
-    // Honeypot — real users never fill this hidden field.
+    // Honeypot — real users never fill this hidden field. The answer is the
+    // usual one, so a bot isn't told which field gave it away.
     if (String(website || "").trim()) {
-      return json(400, { ok: false, error: "Invalid request" }, corsHeaders);
+      return json(200, { ok: true }, corsHeaders);
     }
 
     const safeEmail = String(email || "").trim().toLowerCase();
@@ -133,41 +135,41 @@ Deno.serve(async (req) => {
       return json(200, { ok: true }, corsHeaders);
     }
 
-    // Pending with a confirmation sent very recently → don't re-send. Stops
+    // Waiting, with a confirmation sent very recently → don't re-send. Stops
     // this endpoint from being used to bomb an arbitrary address with
     // confirmation emails (double opt-in abuse), and stops a user spamming
     // their own inbox. The earlier link stays valid; we just return a
     // generic OK without issuing a new email.
     if (
-      existing?.status === "pending" &&
+      existing &&
+      isWaiting(existing) &&
       existing.confirm_sent_at &&
       Date.now() - new Date(existing.confirm_sent_at).getTime() < RESEND_COOLDOWN_MS
     ) {
       return json(200, { ok: true }, corsHeaders);
     }
 
-    // New, stale-pending, or previously unsubscribed: (re)issue a token and
-    // (re)send the confirmation email. upsert on the unique `email` is atomic
-    // at the DB level, so two concurrent first-time requests for the same
-    // address can't collide on the unique constraint (the previous
-    // lookup-then-insert raced and surfaced a 500 to the loser).
     // Past the day's ceiling: the same quiet answer as the cooldown's.
     if (dailyPerAddress.isRateLimited(`email:${safeEmail}`)) {
       return json(200, { ok: true }, corsHeaders);
     }
 
-    const confirmToken = crypto.randomUUID();
+    // New, still waiting, or previously unsubscribed: (re)send the
+    // confirmation email. upsert on the unique `email` is atomic at the DB
+    // level, so two concurrent first-time requests for the same address can't
+    // collide on the unique constraint (the previous lookup-then-insert raced
+    // and surfaced a 500 to the loser).
+    const confirmToken = tokenToSend(existing);
     const { error: upsertError } = await admin
       .from("newsletter_subscribers")
       .upsert(
         {
           email: safeEmail,
-          status: "pending",
+          // Someone who unsubscribed stays so until they open the new link:
+          // newsletter-confirm clears it (see newsletter-request.ts).
+          status: existing?.status === "unsubscribed" ? "unsubscribed" : "pending",
           confirm_token: confirmToken,
           confirm_sent_at: new Date().toISOString(),
-          // A returning subscriber restarts the lifecycle — clear the stale
-          // unsubscribe timestamp so the row doesn't carry both states.
-          unsubscribed_at: null,
         },
         { onConflict: "email" }
       );
@@ -191,7 +193,6 @@ Deno.serve(async (req) => {
               status: existing.status,
               confirm_token: existing.confirm_token ?? null,
               confirm_sent_at: existing.confirm_sent_at ?? null,
-              unsubscribed_at: existing.unsubscribed_at ?? null,
             })
             .eq("email", safeEmail)
         : await admin.from("newsletter_subscribers").delete().eq("email", safeEmail);

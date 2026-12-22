@@ -19,6 +19,8 @@ export const test = base.extend<{ archive: void }, { kept: Map<string, Promise<K
   // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructuring
   kept: [async ({}, use) => { await use(new Map()); }, { scope: 'worker' }],
   archive: [async ({ context, kept }, use) => {
+    // A test's visit is not a reader's.
+    await context.route('**/functions/v1/increment-view', (route) => route.fulfill({ json: { success: true } }));
     if (!process.env.E2E_BASE_URL) {
       await context.route(ARCHIVE, async (route) => {
         const request = route.request();

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { StoryCard } from "@/components/ui/story-card";
 import { storageImage, storageSrcSet } from "@/lib/image-url";
 import { articleCoverUrl, formatArticleDate, countLabel, joinMeta } from "@/lib/article-utils";
+import { formatClock } from "@/lib/subtitles";
 import { kindWord, parseStoryChapters, placeOf, readPhrase, splitTitle, toRoman, whenOf } from "@/lib/story-facts";
 import { Rosette } from "@/components/story/Ornaments";
 import { ChapterPill, useTextSize, type ChapterMark, type TextSize } from "@/components/story/ReadingBar";
@@ -108,7 +109,6 @@ const viewsPhrase = (views: number | undefined, language: Lang) =>
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-const formatRuntime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 const TEXT_SIZE_ORDER: TextSize[] = ["sm", "md", "lg"];
 const textSizeName = (s: TextSize, en: boolean) =>
@@ -211,15 +211,17 @@ const MediaText: React.FC<{ article: Article; language: Lang; fold: boolean }> =
     const remaining = paragraphs.slice(1);
     return { dek: paragraphs[0] || "", rest: remaining, preview: clampParagraphs(remaining, DESCRIPTION_PREVIEW_CHARS) };
   }, [content]);
-  // A visual essay's lines after the first are its captions, shown with the frames.
-  const body = fold ? (open ? rest : preview.paragraphs) : [];
+  // Before captions had a column of their own, a visual essay's lines after
+  // the first were its captions, shown with the frames (see framesOf).
+  const linesAreCaptions = article.type === "carousel" && !article.mediaCaptions?.length;
+  const body = linesAreCaptions ? [] : fold && !open ? preview.paragraphs : rest;
   return (
     <div className="sb-prose">
       {dek && <p className="font-display italic" style={{ fontSize: "clamp(22px, 2.2vw, 26px)", lineHeight: 1.45, color: "var(--parchment)" }}>{dek}</p>}
-      {fold && (
+      {body.length > 0 && (
         <>
           <div id={id}>{body.map((p, i) => <p key={i}>{p}</p>)}</div>
-          {preview.truncated && (
+          {fold && preview.truncated && (
             <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={id} className="rs-word no-print" style={{ fontSize: 19 }}>
               {open ? (en ? "Show less" : "Arată mai puțin") : (en ? "Read the whole story" : "Citește toată povestea")}
             </button>
@@ -317,7 +319,7 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
   const place = placeOf(article, language);
   const when = whenOf(article, language);
   const length = kind === "film"
-    ? (runtime > 0 ? (en ? `${formatRuntime(runtime)} runtime` : `durată ${formatRuntime(runtime)}`) : null)
+    ? (runtime > 0 ? (en ? `${formatClock(runtime)} runtime` : `durată ${formatClock(runtime)}`) : null)
     : kind === "visual"
       ? countLabel(frames.length, "frame", language)
       : (en ? readPhrase(article, "en") : lowerFirst(readPhrase(article, "ro")));

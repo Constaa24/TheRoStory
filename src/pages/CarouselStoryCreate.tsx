@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Category, MediaCaption } from "@/lib/supabase";
-import { fetchCategories, uploadUserFile, createArticle, updateArticle, deleteStorageFile, deleteStorageFileIfUnused, fetchAnyArticle, extractStoragePath, ARTICLE_LIMITS, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage, type Article } from "@/lib/supabase";
+import { fetchCategories, uploadUserFile, createArticle, deleteStorageFile, deleteStorageFileIfUnused, fetchAnyArticle, extractStoragePath, ARTICLE_LIMITS, previewArticle, publicationDate, isArchiveMediaUrl, foreignMediaMessage, type Article } from "@/lib/supabase";
 
 type GalleryItem = { id: string; url: string; storagePath: string | null };
 import { useLanguage } from "@/hooks/use-language";
@@ -26,8 +26,9 @@ import { isAbortError } from "@/lib/utils";
 import { COUNTIES, LOCATION_NONE } from "@/lib/constants";
 import { countLabel } from "@/lib/article-utils";
 import { PlaceTimeFields } from "@/components/organisms/PlaceTimeFields";
-import { StoryNoteFields, EMPTY_NOTE, shouldSendNote, type StoryNoteDraft } from "@/components/organisms/StoryNoteFields";
-import { EMPTY_PLACE_DATE, draftFromArticle, draftToPlaceDate, placeDateErrors, shouldSendPlaceDate, type PlaceDateDraft } from "@/lib/atlas/place-date";
+import { saveStoryChanges } from "@/lib/save-story";
+import { StoryNoteFields, EMPTY_NOTE, type StoryNoteDraft } from "@/components/organisms/StoryNoteFields";
+import { EMPTY_PLACE_DATE, draftFromArticle, draftToPlaceDate, placeDateErrors, type PlaceDateDraft } from "@/lib/atlas/place-date";
 
 const CarouselStoryCreate: React.FC = () => {
   const { user, isAdmin } = useAuth();
@@ -89,11 +90,7 @@ const CarouselStoryCreate: React.FC = () => {
   const [posterStoragePath, setPosterStoragePath] = useState<string | null>(null);
   const isFull = items.length >= ARTICLE_LIMITS.MEDIA_URLS_MAX;
   const [placeDate, setPlaceDate] = useState<PlaceDateDraft>(EMPTY_PLACE_DATE);
-  // Whether the story was read with the place/date columns; see
-  // shouldSendPlaceDate().
-  const placeDateSupportedRef = useRef(false);
   const [note, setNote] = useState<StoryNoteDraft>(EMPTY_NOTE);
-  const noteSupportedRef = useRef(false);
   const [showPlaceErrors, setShowPlaceErrors] = useState(false);
   const placeErrors = placeDateErrors(placeDate, language);
   // Publishing: a schedule (a datetime-local value, "" when there is none)
@@ -181,6 +178,11 @@ const CarouselStoryCreate: React.FC = () => {
             navigate('/admin', { replace: true });
             return;
           }
+          if (!isAdmin && article.isPublished) {
+            toast.info(language === 'en' ? 'This story is published, so only an editor can change it.' : 'Povestea este publicată, așa că doar un editor o poate modifica.');
+            navigate('/admin', { replace: true });
+            return;
+          }
           setTitleEn(article.titleEn || '');
           setTitleRo(article.titleRo || '');
           setDescriptionEn(article.contentEn || '');
@@ -208,11 +210,9 @@ const CarouselStoryCreate: React.FC = () => {
             : urls.map(() => ({ en: '', ro: '' }));
           setMediaCaptions(loadedCaptions);
           const loadedPlaceDate = draftFromArticle(article);
-          setPlaceDate(loadedPlaceDate.draft);
-          placeDateSupportedRef.current = loadedPlaceDate.supported;
+          setPlaceDate(loadedPlaceDate);
           const loadedNote = { en: article.noteEn ?? '', ro: article.noteRo ?? '' };
           setNote(loadedNote);
-          noteSupportedRef.current = 'noteEn' in article;
           initialSnapshotRef.current = JSON.stringify({
             titleEn: article.titleEn || '',
             titleRo: article.titleRo || '',
@@ -223,7 +223,7 @@ const CarouselStoryCreate: React.FC = () => {
             posterUrl: article.posterUrl || '',
             items: urls,
             mediaCaptions: loadedCaptions,
-            placeDate: loadedPlaceDate.draft,
+            placeDate: loadedPlaceDate,
             note: loadedNote,
             published: !!article.isPublished,
             publishAt: article.isPublished ? "" : toLocalInput(article.publishAt),
@@ -312,7 +312,7 @@ const CarouselStoryCreate: React.FC = () => {
       if (uploaded > 0) {
         toast.success(uploaded === 1
           ? (language === 'en' ? "Image uploaded" : "Imagine încărcată")
-          : (language === 'en' ? `${uploaded} images uploaded` : `${uploaded} imagini încărcate`));
+          : (language === 'en' ? `${uploaded} images uploaded` : `${countLabel(uploaded, 'image', 'ro')} încărcate`));
       }
     } finally {
       setIsUploading(false);
@@ -415,8 +415,8 @@ const CarouselStoryCreate: React.FC = () => {
       mediaUrls,
       mediaCaptions: hasAnyCaption ? mediaCaptions : undefined,
       posterUrl: posterUrl || null,
-      ...(shouldSendPlaceDate(placeDate, placeDateSupportedRef.current) ? { placeDate: draftToPlaceDate(placeDate) } : {}),
-      ...(shouldSendNote(note, noteSupportedRef.current) ? { note: { en: note.en, ro: note.ro } } : {}),
+      placeDate: draftToPlaceDate(placeDate),
+      note: { en: note.en, ro: note.ro },
     };
   };
 
@@ -487,7 +487,8 @@ const CarouselStoryCreate: React.FC = () => {
       if (isEditing && editingId) {
         // Only an editor schedules; a writer's save leaves the schedule alone.
         const at = isAdmin ? publishAtToSave(isPublished, publishAt, hadSchedule) : undefined;
-        await updateArticle({ ...payload, id: editingId, isPublished: isPublished, ...(at !== undefined ? { publishAt: at } : {}) });
+        const saved = await saveStoryChanges({ ...payload, id: editingId, isPublished: isPublished, ...(at !== undefined ? { publishAt: at } : {}) }, loadedUpdatedAt, language);
+        if (!saved) return;
         toast.success(language === 'en' ? "Visual essay updated!" : "Eseul a fost actualizat!");
       } else {
         const at = isAdmin ? publishAtToSave(isPublished, publishAt, false) : undefined;
@@ -583,8 +584,8 @@ const CarouselStoryCreate: React.FC = () => {
           </h1>
           <p className="mt-5 max-w-[640px]" style={{ fontSize: 17, color: 'var(--text-dim)', lineHeight: 1.55 }}>
             {language === 'en'
-              ? 'Order your frames as a sequence. Each image gets a caption shown beneath it on the page.'
-              : 'Ordonează cadrele ca o secvență. Fiecare imagine primește o legendă afișată sub ea în pagină.'}
+              ? 'Order your frames as a sequence. Each image has its caption beside it on the page.'
+              : 'Ordonează cadrele ca o secvență. Fiecare imagine are legenda alături, în pagină.'}
           </p>
         </div>
       </section>
@@ -597,7 +598,7 @@ const CarouselStoryCreate: React.FC = () => {
             {/* LEFT — meta */}
             <div className="flex flex-col gap-7 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1 lg:-m-1">
               <FormBlock title={language === 'en' ? 'Story details' : 'Detalii poveste'}>
-                <Field label={language === 'en' ? 'Title (English)' : 'Titlu (Engleză)'} required>
+                <Field label={language === 'en' ? 'Title (English)' : 'Titlu (engleză)'} required>
                   <input
                     type="text"
                     value={titleEn}
@@ -606,7 +607,7 @@ const CarouselStoryCreate: React.FC = () => {
                     maxLength={ARTICLE_LIMITS.TITLE_MAX}
                   />
                 </Field>
-                <Field label={language === 'en' ? 'Title (Romanian)' : 'Titlu (Română)'} required>
+                <Field label={language === 'en' ? 'Title (Romanian)' : 'Titlu (română)'} required>
                   <input
                     type="text"
                     value={titleRo}
@@ -615,10 +616,10 @@ const CarouselStoryCreate: React.FC = () => {
                     maxLength={ARTICLE_LIMITS.TITLE_MAX}
                   />
                 </Field>
-                <Field label={language === 'en' ? 'Category' : 'Categorie'} required>
+                <Field label={language === 'en' ? 'Shelf' : 'Raft'} required>
                   <Select value={categoryId} onValueChange={setCategoryId}>
                     <SelectTrigger className="rounded-xl border-line bg-[color:var(--ink-2)]">
-                      <SelectValue placeholder={language === 'en' ? 'Select a category' : 'Selectează o categorie'} />
+                      <SelectValue placeholder={language === 'en' ? 'Choose a shelf' : 'Alege un raft'} />
                     </SelectTrigger>
                     <SelectContent>
                       {categories.map(cat => (
@@ -661,7 +662,7 @@ const CarouselStoryCreate: React.FC = () => {
 
               <FormBlock title={language === 'en' ? 'Description (dek)' : 'Descriere (subtitlu)'}>
                 <p className="font-ui text-[13px] mb-2" style={{ color: 'var(--text-mute)' }}>
-                  {language === 'en' ? 'Used as the lead paragraph above the photos.' : 'Folosit ca paragraf principal deasupra fotografiilor.'}
+                  {language === 'en' ? 'Shown under the pictures. The first paragraph opens it, in larger letters.' : 'Afișată sub imagini. Primul paragraf o deschide, cu litere mai mari.'}
                 </p>
                 <Field label={language === 'en' ? 'English' : 'Engleză'}>
                   <textarea
@@ -694,8 +695,8 @@ const CarouselStoryCreate: React.FC = () => {
               <FormBlock title={language === 'en' ? 'Poster (cover)' : 'Poster (copertă)'}>
                 <p className="font-ui text-[13px] mb-2" style={{ color: 'var(--text-mute)' }}>
                   {language === 'en'
-                    ? 'Used as the article thumbnail and hero image — does not appear in the gallery itself. Falls back to the first frame if left empty.'
-                    : 'Folosită ca miniatură și ca imagine principală a articolului — nu apare în galerie. Dacă rămâne goală, se folosește primul cadru.'}
+                    ? 'The picture on the story’s card. It is not one of the frames. Left empty, the first frame is used.'
+                    : 'Imaginea de pe cartonașul poveștii. Nu este unul dintre cadre. Dacă rămâne goală, se folosește primul cadru.'}
                 </p>
 
                 {posterUrl && (
@@ -885,7 +886,7 @@ const CarouselStoryCreate: React.FC = () => {
                         </div>
                         <Field label={language === 'en' ? 'English caption' : 'Legendă engleză'} compact>
                           <textarea
-                            placeholder={language === 'en' ? 'Shown beneath this image on the article page…' : 'Afișată sub această imagine în pagina articolului…'}
+                            placeholder={language === 'en' ? 'What this picture shows, in English…' : 'Ce arată imaginea, în engleză…'}
                             value={caption.en}
                             onChange={(e) => updateCaption(index, 'en', e.target.value)}
                             maxLength={ARTICLE_LIMITS.MEDIA_CAPTION_MAX}
@@ -898,7 +899,7 @@ const CarouselStoryCreate: React.FC = () => {
                         </Field>
                         <Field label={language === 'en' ? 'Romanian caption' : 'Legendă română'} compact>
                           <textarea
-                            placeholder={language === 'en' ? 'Aceeași legendă, în română…' : 'Aceeași legendă, în română…'}
+                            placeholder={language === 'en' ? 'The same caption, in Romanian…' : 'Aceeași legendă, în română…'}
                             value={caption.ro}
                             onChange={(e) => updateCaption(index, 'ro', e.target.value)}
                             maxLength={ARTICLE_LIMITS.MEDIA_CAPTION_MAX}

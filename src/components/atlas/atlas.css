@@ -19,7 +19,6 @@
 .at-portal {
   --at-ink-3: #1b170f;
   --at-land-solid: #1d1911;
-  --at-land-has: rgba(201, 169, 110, 0.08);
   --at-county-line: rgba(201, 169, 110, 0.22);
   --at-region-line: rgba(217, 191, 140, 0.62);
   --at-river: rgba(140, 160, 180, 0.6);
@@ -33,7 +32,6 @@
 .light .at-portal {
   --at-ink-3: #e5d6b7;
   --at-land-solid: #e9dfc8;
-  --at-land-has: rgba(110, 80, 26, 0.09);
   --at-county-line: rgba(80, 60, 30, 0.26);
   --at-region-line: rgba(87, 63, 20, 0.62);
   --at-river: rgba(60, 90, 120, 0.6);
@@ -235,6 +233,7 @@
 #at-pop-key { width: 290px; padding: 14px 16px; }
 .at-scale {
   position: absolute; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px;
+  padding: 3px 9px; border-radius: 999px; background: var(--overlay-nav);
   font-family: var(--ui); font-size: 12px; font-weight: 600; color: var(--text-mute);
 }
 .at-scale i { display: block; height: 5px; border: 1px solid var(--gold); border-top: 0; }

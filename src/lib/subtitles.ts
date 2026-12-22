@@ -22,7 +22,7 @@ export type Cue = {
 };
 
 /** A subtitle file is text; a 60-minute film is ~100 KB of it. */
-export const MAX_SUBTITLE_BYTES = 512 * 1024;
+const MAX_SUBTITLE_BYTES = 512 * 1024;
 const MAX_CUES = 5000;
 
 const TIMESTAMP = /(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/;

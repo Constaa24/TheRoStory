@@ -182,7 +182,7 @@ export const usePublishGuard = (opts: { language: Lang; goingOut: boolean; sched
   const dialog = (
     <AlertDialog open={!!pending} onOpenChange={(open) => { if (!open) setPending(null); }}>
       <AlertDialogContent>
-        <AlertDialogHeader>
+        <AlertDialogHeader className="text-left">
           <AlertDialogTitle>{en ? "A few things are missing." : "Lipsesc câteva lucruri."}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div>

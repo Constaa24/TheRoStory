@@ -74,7 +74,9 @@ export default defineConfig({
         navigateFallbackDenylist: [
           /^(?:\/ro)?\/auth\/callback/,
           /^(?:\/ro)?\/admin/,
-          /^\/sitemap\.xml$/,
+          // A file asked for by name (the sitemap, robots.txt, a picture
+          // opened in its own tab) is a file, not a page of the site.
+          /\/[^/]+\.[a-z\d]{2,5}$/i,
         ],
         // Don't fetch a navigation fallback for cross-origin requests.
         navigateFallback: '/index.html',

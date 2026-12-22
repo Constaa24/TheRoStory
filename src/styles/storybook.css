@@ -30,14 +30,11 @@
 :where(.sb-divider) { display: flex; }
 :where(.sb-rosette) { display: inline-block; }
 :where(.sb-tag) { display: inline-flex; }
-:where(.sb-heart) { display: grid; }
 :where(.sb-path) { display: grid; position: relative; }
 :where(.sb-path-step) { display: grid; position: relative; }
 :where(.sb-place-card) { display: grid; }
 :where(.sb-field) { display: grid; }
 :where(.sb-chapter-head) { display: grid; }
-:where(.sb-thumb) { display: block; }
-:where(.sb-thumb-img) { display: block; }
 :where(.sb-chapter-pill) { display: grid; }
 :where(.sb-chapter-pill-bar) { display: grid; }
 :where(.sb-knot) { position: relative; }
@@ -72,7 +69,6 @@
 .sb-h3 { font-size: clamp(25px, 2.4vw, 34px); line-height: 1.12; }
 .sb-h4 { font-size: 23px; line-height: 1.18; }
 /* Labels over a card or a column: the redesign's eyebrow. */
-.sb-kicker,
 .sb-kicker-sm {
   margin: 0; font-family: var(--ui); font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.5;
   letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold);
@@ -153,7 +149,6 @@
 .sb-frame { overflow: hidden; border-radius: 14px; background: var(--paper); }
 /* An arch: the shape of a monastery niche or a lit window — every story's door. */
 .sb-arch { overflow: hidden; border-radius: 50% 50% 14px 14px / 30% 30% 14px 14px; background: var(--paper); }
-.sb-arch-shallow { border-radius: 50% 50% 14px 14px / 18% 18% 14px 14px; }
 .sb-arch-thumb { border-radius: 50% 50% 9px 9px / 36% 36% 9px 9px; }
 .sb-frame > img,
 .sb-arch > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -165,15 +160,6 @@
 }
 
 /* ---------- story cards ---------- */
-.sb-card-media > img { transition: transform 0.7s ease; }
-.sb-card:hover .sb-card-media > img { transform: scale(1.03); }
-.sb-heart {
-  position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%;
-  place-items: center; cursor: pointer; color: #f4ead7;
-  background: rgba(13, 11, 8, 0.55); border: 1px solid rgba(201, 169, 110, 0.35); backdrop-filter: blur(6px);
-}
-.sb-heart:hover { color: #d9bf8c; }
-.sb-heart[aria-pressed="true"] { color: #d9bf8c; }
 
 /* ---------- the story path (chapters, contents) ---------- */
 .sb-path { gap: 18px; padding: 0 0 0 28px; margin: 0; list-style: none; }
@@ -223,10 +209,8 @@ textarea.sb-input { min-height: 190px; resize: vertical; line-height: 1.6; }
 /* ---------- surfaces and sections ---------- */
 .sb-paper { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 24px; }
 .sb-chapter-head { justify-items: center; text-align: center; gap: 14px; }
-.sb-measure { max-width: 680px; margin-inline: auto; }
 
 /* ---------- the story page ---------- */
-/* Sits under the sticky navigation (80px bar + its 2px thread). */
 .sb-verse {
   margin: 0; font-family: var(--display); font-style: italic; font-weight: 500;
   font-size: calc(var(--sb-prose-size, 20px) * 1.12); line-height: 1.55; color: var(--parchment);
@@ -276,13 +260,6 @@ textarea.sb-input { min-height: 190px; resize: vertical; line-height: 1.6; }
   .sb-poem-two .sb-poem-ro[data-first],
   .sb-poem-two .sb-poem-en[data-first] { padding-top: 46px; }
 }
-.sb-thumb {
-  padding: 0; border: 1.5px solid transparent; border-radius: 10px; overflow: hidden;
-  opacity: 0.55; cursor: pointer; background: var(--paper); transition: opacity 0.2s, border-color 0.2s;
-}
-.sb-thumb:hover { opacity: 0.85; }
-.sb-thumb[aria-current="true"] { border-color: var(--gold); opacity: 1; }
-.sb-thumb-img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .sb-chapter-pill {
   position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 45; gap: 10px;
   transform: translateY(calc(100% + 24px)); transition: transform 0.3s ease;
@@ -311,7 +288,6 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   .sb-illum { width: 72px; height: 72px; font-size: 50px; margin-right: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sb-card-media > img { transition: none; }
   .sb-chapter-pill { transition: none; }
   .sb-rosette-turn { animation: none; }
 }
@@ -346,8 +322,6 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .sb-caption { left: 50%; transform: translateX(-50%); width: max-content; max-width: 88%; text-align: center; pointer-events: none; z-index: 2; transition: bottom 0.3s ease; }
 .sb-caption span { background: rgba(13, 11, 8, 0.8); color: #f4ead7; font-family: var(--ui); font-weight: 600; font-size: clamp(13px, 2.1vw, 22px); line-height: 1.55; padding: 2px 10px; border-radius: 6px; white-space: pre-line; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .video-frame video::cue { background: rgba(13, 11, 8, 0.8); color: #f4ead7; font-family: Manrope, system-ui, sans-serif; }
-
-.sb-readalong { margin-top: 18px; padding: 14px 20px; border: 1px solid var(--line-soft); border-radius: 18px; background: var(--paper); }
 .sb-readalong-list { max-height: min(440px, 60vh); overflow-y: auto; margin-top: 14px; padding-right: 8px; overscroll-behavior: contain; }
 .sb-readalong-list section + section { margin-top: 22px; }
 .sb-readalong-p { font-family: var(--serif); font-size: 18px; line-height: 1.8; color: var(--text-dim); margin: 0 0 14px; }
@@ -410,6 +384,9 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   width: min(340px, calc(100vw - 32px)); background: var(--ink-2); border: 1px solid var(--line); border-radius: 20px;
   box-shadow: var(--shadow-dropdown); overflow: hidden;
 }
+/* Taller than a phone on its side: it scrolls instead of running off. */
+.rs-pop-account { top: calc(100% + 8px); right: 16px; max-height: calc(100dvh - 96px); overflow-y: auto; }
+@media (width >= 480px) { .rs-pop-account { top: calc(100% + 14px); right: 0; } }
 .rs-title {
   font-family: var(--display); font-weight: 500; font-size: 30px; line-height: 1.05; letter-spacing: -0.01em; color: var(--parchment);
 }
@@ -580,6 +557,9 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-select {
   min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--ink-2);
   color: var(--text); font-family: var(--ui); font-size: 13px; font-weight: 600;
+  /* Safari draws its own grey control otherwise; the arrow is ours too. */
+  appearance: none; padding-right: 32px; background-repeat: no-repeat; background-position: right 12px center; background-size: 10px 6px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a5803f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .rs-pill-link {
   align-items: center; gap: 10px; min-height: 46px; padding: 4px 18px 4px 4px; border-radius: 999px; border: 1px solid var(--line);
@@ -690,7 +670,6 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
   background: repeating-linear-gradient(180deg, var(--gold-deep) 0 7px, transparent 7px 13px);
 }
-/* Four columns under a stitched rule, each with a dashed edge. */
 /* My Story: the four truths. No rules between them: each opens on its own
    stitched thread, its icon the knot. Four across, two on a tablet, one on
    a phone, so a row never ends with one alone. */
@@ -711,6 +690,16 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 }
 .rs-truth-thread { flex: 1; min-width: 0; }
 /* Support: the three ways to give, as arched doors. */
+/* One, then two and one across, then three: never a door left on its own. */
+.rs-tiers { display: grid; gap: 28px 20px; }
+@media (width >= 640px) {
+  .rs-tiers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rs-tiers > :last-child { grid-column: 1 / -1; border-radius: 24px; }
+}
+@media (width >= 1000px) {
+  .rs-tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rs-tiers > :last-child { grid-column: auto; border-radius: 50% 50% 24px 24px / 18% 18% 24px 24px; }
+}
 :where(.rs-tier) { display: flex; position: relative; }
 .rs-tier {
   flex-direction: column; align-items: center; gap: 14px; padding: 30px 28px 28px; text-align: center;
@@ -719,7 +708,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-tier.is-recommended { border-color: var(--gold-deep); background: var(--paper); }
 .rs-tier-badge {
   position: absolute; top: -13px; left: 50%; transform: translateX(-50%); padding: 4px 14px; border-radius: 999px; white-space: nowrap;
-  background: var(--gold); color: var(--on-gold); font-family: var(--ui); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  background: var(--gold); color: var(--on-gold); font-family: var(--ui); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
 }
 /* Forms in the redesign: UI-face labels, chips that are real radios, and
    the letter's lined paper. */
@@ -843,7 +832,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-icon-act:disabled { opacity: 0.4; cursor: default; }
 .rs-nav-badge {
   min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--gold); color: var(--on-gold);
-  font-family: var(--ui); font-size: 11px; font-weight: 800; text-align: center;
+  font-family: var(--ui); font-size: 11px; font-weight: 700; text-align: center;
 }
 
 /* The editors' offer of unsaved changes kept in this browser, and the

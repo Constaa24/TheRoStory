@@ -38,8 +38,10 @@ export default defineConfig({
   },
 
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', testIgnore: 'iphone.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', testIgnore: 'iphone.spec.ts', use: { ...devices['Pixel 7'] } },
+    // Safari's engine: a short round over what differs there.
+    { name: 'iphone', testMatch: 'iphone.spec.ts', use: { ...devices['iPhone 15'] } },
   ],
 
   webServer: EXTERNAL ? undefined : {
