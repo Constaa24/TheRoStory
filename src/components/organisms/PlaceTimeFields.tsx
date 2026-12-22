@@ -188,7 +188,7 @@ export const PlaceTimeFields: React.FC<Props> = ({ value, onChange, county, onCo
 
       {!value.timeless && (
         <>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 max-sm:items-end">
             <Field label={en ? "From year" : "Din anul"} error={errorFor("yearStart")}>
               <input type="text" value={value.yearStart} onChange={(e) => set({ yearStart: e.target.value })} placeholder="1873" autoComplete="off" />
             </Field>

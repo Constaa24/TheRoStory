@@ -823,7 +823,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   font-family: var(--display); font-style: italic; font-size: 17px; line-height: 1; color: var(--gold);
 }
 .rs-icon-act {
-  place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent;
+  flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent;
   color: var(--parchment); cursor: pointer; font-family: var(--ui); font-size: 14px;
 }
 .rs-icon-act:hover { border-color: var(--gold-deep); color: var(--gold); }
@@ -848,3 +848,35 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 /* The editors' "Before it goes out" list: a knot, filled once the thing is there. */
 .rs-check-knot { flex: none; width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--gold-deep); }
 .rs-check-knot[data-done] { border-color: var(--gold); background: var(--gold); }
+
+/* ---------- phones ----------
+   Rows of chips that scroll sideways run to both edges of the screen and
+   fade out at the right one, so a chip cut in half reads as "there is more"
+   rather than as a mistake. From 640 px up they wrap instead. */
+@media (max-width: 639px) {
+  .rs-scroll-row {
+    max-width: none; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+    margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter) 40px; scroll-padding-inline: var(--gutter) 40px;
+    mask-image: linear-gradient(to left, transparent, #000 36px);
+  }
+  .rs-scroll-row::-webkit-scrollbar { display: none; }
+  .rs-scroll-row > * { flex-shrink: 0; }
+  /* Papers and desk cards give their text more of a narrow screen. */
+  .rs-desk-card { padding: 18px 16px; border-radius: 20px; }
+}
+@media (max-width: 480px) {
+  /* A phone has little width to give away: slimmer margins leave the text,
+     cards and forms a wider column. */
+  :root { --gutter: clamp(16px, 5vw, 24px); }
+}
+/* The editors' save bar keeps its three buttons on one line each. */
+.rs-savebar > * { white-space: nowrap; }
+@media (max-width: 480px) {
+  .rs-savebar { gap: 2px; justify-content: space-between; }
+  .rs-savebar > * { padding-inline: 10px !important; }
+  .rs-savebar > .btn-ed { padding-inline: 16px !important; }
+}
+@media (max-width: 374px) {
+  /* Room for the longest label ("Salvează modificările") without the icon. */
+  .rs-savebar > .btn-ed > svg { display: none; }
+}

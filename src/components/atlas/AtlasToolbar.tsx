@@ -97,7 +97,9 @@ const AtlasToolbar: React.FC<Props> = ({
             );
           })}
         </div>
+      </div>
 
+      <div className="at-frow-end">
         <div className="at-dd at-dd-format" onKeyDown={formatPop.onKeyDown}>
           <button type="button" ref={formatPop.btnRef} className="at-dd-btn" aria-expanded={formatPop.open} aria-controls="at-pop-format" id="at-btn-format" onClick={formatPop.toggle}>
             <span>{copy.lblFormat}</span><span className="at-dd-v">{filters.format ? kindName(filters.format, lang) : copy.all}</span><CaretIcon />

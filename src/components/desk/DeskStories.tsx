@@ -203,14 +203,14 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
           className="rs-desk-input"
           style={{ flex: "1 1 260px" }}
         />
-        <div role="group" aria-label={en ? "Status" : "Stare"} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={en ? "Status" : "Stare"} className="rs-scroll-row flex sm:flex-wrap gap-2">
           {(["all", "published", "scheduled", "draft"] as const).map((k) => (
             <button key={k} type="button" className="rs-chip" aria-pressed={status === k} onClick={() => setStatus(k)}>
               {STATUS_LABEL[language][k]}<span className="rs-chip-n">{counts[k]}</span>
             </button>
           ))}
         </div>
-        <select value={kind} onChange={(e) => setKind(e.target.value as AtlasKind | "")} aria-label={en ? "Kind" : "Tip"} className="rs-desk-input" style={{ flex: "0 0 auto", width: "auto" }}>
+        <select value={kind} onChange={(e) => setKind(e.target.value as AtlasKind | "")} aria-label={en ? "Kind" : "Tip"} className="rs-desk-input max-sm:flex-1" style={{ width: "auto" }}>
           <option value="">{en ? "All kinds" : "Toate tipurile"}</option>
           {FORMATS.map((k) => <option key={k} value={k}>{kindName(k, language)}</option>)}
         </select>
@@ -251,17 +251,18 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
                   <span className="min-w-0">
                     <span className="block font-display" style={{ fontSize: 18, lineHeight: 1.2, color: "var(--parchment)", overflowWrap: "anywhere" }}>{f.title}</span>
                     <span className="block mt-0.5" style={{ fontFamily: "var(--ui)", fontSize: 12, color: "var(--text-mute)" }}>{f.meta}</span>
+                    <span className="block mt-0.5" style={{ fontFamily: "var(--ui)", fontSize: 12, color: "var(--text-dim)" }}>
+                      {joinMeta([
+                        kindName(kindOf(r), language),
+                        f.st === "published" ? countLabel(f.reads, "read", language) : null,
+                      ])}
+                    </span>
                   </span>
                 </Link>
               </div>
+              {/* The state and the buttons share a line, even on a small phone. */}
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 mt-3">
                 <span className={`rs-status is-${f.st}`}>{STATUS_ONE[language][f.st]}</span>
-                <span className="rs-desk-dim">
-                  {joinMeta([
-                    kindName(kindOf(r), language),
-                    f.st === "published" ? countLabel(f.reads, "read", language) : null,
-                  ])}
-                </span>
                 <div className="ml-auto">{actions(r, f.title, f.st)}</div>
               </div>
             </article>

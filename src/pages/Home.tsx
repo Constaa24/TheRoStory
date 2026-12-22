@@ -565,7 +565,7 @@ const Home: React.FC = () => {
             <div
               role="group"
               aria-label={en ? 'Show stories from' : 'Arată poveștile din'}
-              className="flex gap-2.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1"
+              className="rs-scroll-row flex gap-2.5 sm:flex-wrap pb-1"
               style={{ marginBottom: 'clamp(36px, 5vw, 56px)' }}
             >
               {chip(null, en ? 'All' : 'Toate', facts?.total)}

@@ -18,12 +18,21 @@
 .atlas-page,
 .at-portal {
   --at-ink-3: #1b170f;
-  --at-land-solid: #1d1911;
+  --at-land-hi: #2b2417;
+  --at-land-lo: #17130c;
+  --at-grid: rgba(201, 169, 110, 0.08);
+  --at-aura: rgba(201, 169, 110, 0.055);
+  --at-sea: rgba(96, 132, 160, 0.3);
+  --at-peak-line: rgba(217, 191, 140, 0.36);
+  --at-peak-shade: rgba(217, 191, 140, 0.1);
+  --at-jewel-hi: #f3dfae;
+  --at-jewel-lo: #c39a52;
   --at-county-line: rgba(201, 169, 110, 0.22);
   --at-region-line: rgba(217, 191, 140, 0.62);
   --at-river: rgba(140, 160, 180, 0.6);
   --at-hatch: rgba(201, 169, 110, 0.22);
   --at-shade: rgba(13, 11, 8, 0.66);
+  --at-shadow: rgba(0, 0, 0, 0.35);
   --at-sheet-shadow: 0 -18px 50px rgba(0, 0, 0, 0.55);
   --at-pop-shadow: 0 18px 46px rgba(0, 0, 0, 0.5);
 }
@@ -31,12 +40,21 @@
 .light .atlas-page,
 .light .at-portal {
   --at-ink-3: #e5d6b7;
-  --at-land-solid: #e9dfc8;
+  --at-land-hi: #f4ead3;
+  --at-land-lo: #e2d3b1;
+  --at-grid: rgba(80, 60, 30, 0.07);
+  --at-aura: rgba(120, 88, 30, 0.07);
+  --at-sea: rgba(92, 134, 168, 0.32);
+  --at-peak-line: rgba(87, 63, 20, 0.38);
+  --at-peak-shade: rgba(87, 63, 20, 0.1);
+  --at-jewel-hi: #b98a35;
+  --at-jewel-lo: #76530f;
   --at-county-line: rgba(80, 60, 30, 0.26);
   --at-region-line: rgba(87, 63, 20, 0.62);
   --at-river: rgba(60, 90, 120, 0.6);
   --at-hatch: rgba(80, 60, 30, 0.22);
   --at-shade: rgba(246, 241, 230, 0.72);
+  --at-shadow: rgba(80, 60, 30, 0.14);
   --at-sheet-shadow: 0 -18px 50px rgba(80, 60, 30, 0.22);
   --at-pop-shadow: 0 18px 46px rgba(80, 60, 30, 0.2);
 }
@@ -82,15 +100,19 @@
 
 /* ---------- filter bar ---------- */
 .at-toolbar {
-  position: relative; z-index: 20; display: grid; gap: 12px;
+  position: relative; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px;
   padding-block: 14px; border-block: 1px dashed var(--line); margin-bottom: 24px;
 }
 .at-frow { display: flex; align-items: center; gap: 10px 16px; min-width: 0; }
+/* The shelves and the filters in force take a whole row; the format menu
+   closes the eras' row. */
+.at-frow:first-child,
+.at-af { grid-column: 1 / -1; }
 .at-filter-lbl { flex: none; min-width: 44px; font-family: var(--ui); font-size: 12px; font-weight: 700; color: var(--text-mute); }
 .at-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; flex: 1 1 auto; }
 .at-toolbar .rs-chip { min-height: 36px; padding: 4px 14px; font-size: 12.5px; }
+.at-frow-end { align-self: start; }
 .at-dd { position: relative; flex: none; }
-.at-dd-format { margin-left: auto; }
 .at-dd-btn,
 .at-tool-btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; cursor: pointer; white-space: nowrap;
@@ -149,26 +171,54 @@
 .at-frame.at-dragging { cursor: grabbing; }
 .at-frame:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .at-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* The neatline: the fine double rule a printed map is framed with. */
+.at-frame::after {
+  content: ""; position: absolute; inset: 9px; pointer-events: none;
+  border: 1px solid var(--line); border-radius: 20px; outline: 1px solid var(--line-soft); outline-offset: -5px;
+}
 
 /* The land is one shape: the national border stitched into a closed ring
    when the geometry was generated, so the seams between separately
    digitised counties never show through. Counties draw on top only as tints
    and hit areas. Shading is stroked across the seam to the neighbouring
    county and faded as a whole group, so overlapping strokes never double. */
-.at-l-under path { fill: var(--at-land-solid); }
-.at-l-tint { opacity: 0.1; }
+.at-land-a { stop-color: var(--at-land-hi); }
+.at-land-b { stop-color: var(--at-land-lo); }
+.at-sea-a { stop-color: var(--at-sea); }
+.at-sea-b { stop-color: var(--at-sea); stop-opacity: 0; }
+.at-jewel-a { stop-color: var(--at-jewel-hi); }
+.at-jewel-b { stop-color: var(--at-jewel-lo); }
+.at-l-under path { fill: url("#at-land"); }
+.at-l-grid { fill: none; stroke: var(--at-grid); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+.at-l-sea { fill: url("#at-sea"); pointer-events: none; }
+.at-l-aura { transition: opacity 0.3s; }
+.at-l-aura path { fill: none; stroke: var(--at-aura); stroke-linejoin: round; pointer-events: none; }
+.at-l-peaks { pointer-events: none; transition: opacity 0.3s; }
+.at-peak-line { fill: none; stroke: var(--at-peak-line); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.at-peak-shade { fill: var(--at-peak-shade); }
+.at-near .at-l-aura,
+.at-near .at-l-peaks { opacity: 0; }
+.at-l-tint { opacity: 0.13; }
+.at-l-lit { opacity: 0.2; animation: at-lit 0.3s ease-out; }
+@keyframes at-lit { from { opacity: 0; } }
 .at-l-sel { opacity: 0.28; }
 .at-l-hatch { opacity: 0.11; }
 .at-l-tint path,
+.at-l-lit path,
 .at-l-sel path { fill: var(--gold); stroke: var(--gold); stroke-width: 2.6; stroke-linejoin: round; pointer-events: none; }
 .at-l-hatch path { fill: url("#at-hatch"); stroke: url("#at-hatch"); stroke-width: 2.6; stroke-linejoin: round; pointer-events: none; }
 .at-hatch-line { stroke: var(--gold); stroke-width: 1.1; }
-.at-l-land path { fill: transparent; }
-.at-l-land path.at-unw { cursor: pointer; }
+/* Every county answers a click (its stories, or a place to pitch one), so
+   every county answers the pointer too. */
+.at-l-land path { fill: var(--gold); fill-opacity: 0; transition: fill-opacity 0.25s; cursor: pointer; }
+@media (hover: hover) {
+  .at-l-land path:hover { fill-opacity: 0.14; transition-duration: 0.08s; }
+}
 .at-l-lines path { fill: none; stroke: var(--at-county-line); stroke-width: 0.8; vector-effect: non-scaling-stroke; pointer-events: none; }
 .at-l-regions path { fill: none; stroke: var(--at-region-line); stroke-width: 2; stroke-dasharray: 7 4; vector-effect: non-scaling-stroke; pointer-events: none; }
 .at-l-outline path { fill: none; stroke: var(--gold); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 .at-l-rivers path { fill: none; stroke: var(--at-river); stroke-width: 1.1; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.at-dragging .at-l-land path { cursor: grabbing; }
 
 /* Map lettering: italic, as on a printed map. */
 .at-lbl { font-family: var(--ui); pointer-events: none; }
@@ -184,16 +234,26 @@
 .at-pin:focus,
 .at-cluster:focus { outline: none; }
 .at-pin-hit { fill: transparent; }
-.at-pin-halo { fill: var(--ink-2); stroke: var(--gold); stroke-width: 1.6; }
-.at-pin-core { fill: var(--gold); }
+/* A gold bead with a dark eye, in a faint light of its own. It swells under
+   the pointer and stands larger while its story is open; one that has just
+   come on the map (a filter lifted, a cluster opened) pops in. */
+.at-pin-body { transition: transform 0.22s cubic-bezier(0.3, 1.5, 0.5, 1); animation: at-pop 0.32s ease-out; }
+@keyframes at-pop { from { transform: scale(0.3); opacity: 0; } }
+.at-pin.at-hot .at-pin-body,
+.at-cluster:hover .at-pin-body,
+.at-cluster:focus-visible .at-pin-body { transform: scale(1.18); }
+.at-pin.at-sel .at-pin-body { transform: scale(1.35); }
+.at-pin-glow { fill: var(--gold); opacity: 0.16; }
+.at-pin-gem { fill: url("#at-jewel"); stroke: var(--ink-2); stroke-width: 1.4; }
+.at-pin-core { fill: var(--ink-2); }
 .at-pin-approx { fill: none; stroke: var(--gold); stroke-width: 1.3; stroke-dasharray: 3 3; }
-.at-pin-star { fill: var(--gold); stroke: var(--ink-2); stroke-width: 1; }
-.at-pin-ring { fill: none; stroke: var(--gold-2); stroke-width: 2; opacity: 0; transition: opacity 0.15s; }
+.at-pin-star { fill: url("#at-jewel"); stroke: var(--ink-2); stroke-width: 1; }
+.at-pin-ring { fill: none; stroke: var(--gold-2); stroke-width: 1.6; opacity: 0; transition: opacity 0.15s; }
 .at-pin.at-hot .at-pin-ring,
 .at-pin:focus-visible .at-pin-ring { opacity: 0.75; }
-.at-pin.at-sel .at-pin-ring { opacity: 1; }
-.at-pin.at-sel .at-pin-halo { fill: var(--gold); }
-.at-pin.at-sel .at-pin-core { fill: var(--ink); }
+/* The chosen pin: a ring that stays, after three quiet pulses. */
+.at-pin.at-sel .at-pin-ring { r: 17px; opacity: 1; animation: at-pulse 1.5s ease-out 3; }
+@keyframes at-pulse { 0% { transform: scale(0.75); opacity: 1; } 70% { transform: scale(1.7); opacity: 0; } 71% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
 .at-pin.at-dim { opacity: 0.22; }
 .at-pin-num circle { fill: var(--gold); }
 .at-pin-num text { fill: var(--ink); font-family: var(--ui); font-size: 10px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
@@ -207,38 +267,46 @@
 
 .at-spider-leg { stroke: var(--gold); opacity: 0.6; }
 .at-spider-hub { fill: var(--gold); }
+/* A medallion in a stitched ring, which turns while the pointer is on it. */
 .at-cl-ring { fill: var(--ink-2); stroke: var(--gold); stroke-width: 1.6; }
-.at-cl-ring-2 { fill: none; stroke: var(--gold); stroke-width: 1; opacity: 0.45; }
+.at-cl-ring-2 { fill: var(--at-aura); stroke: var(--gold); stroke-width: 1.3; stroke-dasharray: 3.6 2.5; stroke-linecap: round; opacity: 0.75; }
+.at-cluster:hover .at-cl-ring-2 { animation: at-turn 9s linear infinite; }
+@keyframes at-turn { to { transform: rotate(360deg); } }
 .at-cluster:focus-visible .at-cl-ring,
-.at-cluster:hover .at-cl-ring { stroke: var(--gold-2); stroke-width: 2.4; }
+.at-cluster:hover .at-cl-ring { stroke: var(--gold-2); stroke-width: 2.2; }
 .at-cl-num { fill: var(--gold); font-family: var(--ui); font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 
-.at-journey-line { fill: none; stroke: var(--gold-2); stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; }
-.at-journey-line.at-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: at-draw 1.3s ease-out forwards; }
+.at-journey-glow { fill: none; stroke: var(--gold); stroke-linejoin: round; stroke-linecap: round; opacity: 0.22; }
+.at-journey-glow.at-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: at-draw 1.3s ease-out forwards; }
+.at-journey-line { fill: none; stroke: var(--gold-2); stroke-linejoin: round; stroke-linecap: round; }
+.at-journey-line.at-stitch { animation: at-lit 0.7s 0.7s ease-out backwards; }
 @keyframes at-draw { to { stroke-dashoffset: 0; } }
 
 /* What sits on the map: zoom, tools, scale, readout, tip. */
 .at-ui { position: absolute; inset: 0; pointer-events: none; }
-.at-zoom { position: absolute; top: 14px; right: 14px; display: grid; gap: 6px; pointer-events: auto; }
-.at-zoom-btn {
-  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
-  border: 1px solid var(--line); background: var(--ink-2); color: var(--parchment);
+.at-zoom {
+  position: absolute; top: 24px; right: 24px; display: grid; padding: 3px; pointer-events: auto;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--ink-2); box-shadow: 0 6px 18px var(--at-shadow);
 }
-.at-zoom-btn:hover { color: var(--gold); border-color: var(--gold-deep); }
+.at-zoom-btn {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+  border: 0; background: transparent; color: var(--parchment); transition: background-color 0.15s, color 0.15s;
+}
+.at-zoom-btn:hover { color: var(--gold); background: var(--glow); }
 .at-zoom-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.at-zoom-btn:disabled:hover { color: inherit; border-color: inherit; }
+.at-zoom-btn:disabled:hover { color: inherit; background: transparent; }
 .at-zoom-ico { width: 15px; height: 15px; }
-.at-tools { position: absolute; left: 14px; top: 14px; display: flex; gap: 8px; pointer-events: auto; }
+.at-tools { position: absolute; left: 24px; top: 24px; display: flex; gap: 8px; pointer-events: auto; }
 .at-tool { position: relative; }
 #at-pop-key { width: 290px; padding: 14px 16px; }
 .at-scale {
-  position: absolute; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px;
+  position: absolute; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 8px;
   padding: 3px 9px; border-radius: 999px; background: var(--overlay-nav);
   font-family: var(--ui); font-size: 12px; font-weight: 600; color: var(--text-mute);
 }
 .at-scale i { display: block; height: 5px; border: 1px solid var(--gold); border-top: 0; }
 .at-coords { margin-left: 6px; font-variant-numeric: tabular-nums; }
-.at-readout { position: absolute; left: 16px; bottom: 40px; max-width: min(80%, 460px); display: grid; gap: 4px; pointer-events: none; }
+.at-readout { position: absolute; left: 26px; bottom: 54px; max-width: min(80%, 460px); display: grid; gap: 4px; pointer-events: none; }
 .at-readout-yr {
   font-family: var(--display); font-weight: 500; font-size: clamp(40px, 7vw, 76px); line-height: 0.9; color: var(--gold);
   text-shadow: 0 2px 18px var(--ink); font-variant-numeric: lining-nums;
@@ -247,9 +315,14 @@
 .at-tip {
   position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 18px)); pointer-events: none;
   width: max-content; max-width: 260px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px;
-  background: var(--ink-2); box-shadow: var(--shadow-dropdown);
+  background: var(--ink-2); box-shadow: var(--shadow-dropdown); animation: at-lit 0.16s ease-out;
+}
+.at-tip::after {
+  content: ""; position: absolute; left: calc(50% + var(--at-tail, 0px)); bottom: -6px; width: 10px; height: 10px; margin-left: -5px;
+  transform: rotate(45deg); border: solid var(--line); border-width: 0 1px 1px 0; background: var(--ink-2);
 }
 .at-tip.at-below { transform: translate(-50%, 22px); }
+.at-tip.at-below::after { top: -6px; bottom: auto; border-width: 1px 0 0 1px; }
 .at-tip-m { display: block; font-family: var(--ui); font-size: 12px; font-weight: 600; color: var(--gold); }
 .at-tip-t { display: block; margin-top: 3px; font-family: var(--display); font-size: 19px; line-height: 1.15; color: var(--parchment); }
 .at-tip-p { display: block; margin-top: 3px; font-family: var(--ui); font-size: 12px; color: var(--text-dim); }
@@ -317,10 +390,11 @@
 
 /* The strip: the eras as bands, alternate ones faintly filled. */
 .at-tl-strip { position: relative; }
-.at-tl-band { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-soft); }
+.at-tl-band { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line-soft); transition: background-color 0.2s; }
 .at-tl-band:first-child { border-left: 0; }
 .at-tl-band.is-alt { background: rgba(var(--line-rgb), 0.05); }
 .at-tl-band.is-on { background: var(--glow); }
+.at-tl-band:has(.at-tl-era:hover) { background: var(--glow); }
 .at-tl-era {
   position: absolute; top: 5px; left: 50%; transform: translateX(-50%); z-index: 2;
   padding: 2px 6px; border: 0; border-radius: 6px; background: none; cursor: pointer; white-space: nowrap;
@@ -534,10 +608,20 @@
 }
 @keyframes at-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .at-sheet-grab { width: 44px; height: 4px; margin: 0 auto 12px; border-radius: 4px; background: var(--line); }
-/* Shallower cover in the sheet, so "Read the story" is on screen without
-   scrolling the sheet on a phone of ordinary height. */
-.at-sheet .at-card-cover { aspect-ratio: 2 / 1; }
-.at-sheet .at-card-title { font-size: 28px; }
+/* In the sheet the cover is a small arch beside the title, so the sheet stays
+   low: the map, with the story's pin on it, is still in view above. */
+.at-sheet .at-card-title { font-size: 27px; }
+.at-sheet .at-card:has(.at-card-cover) { grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 4px 16px; }
+.at-sheet .at-card:has(.at-card-cover) > * { grid-column: 1 / -1; }
+.at-sheet .at-card:has(.at-card-cover) > .at-card-cover { grid-column: 1; grid-row: 1 / 4; align-self: start; aspect-ratio: 5 / 6; border-radius: 50% 50% 12px 12px / 38% 38% 12px 12px; }
+.at-sheet .at-card:has(.at-card-cover) > :is(.rs-eyebrow, .at-card-title, .at-card-place) { grid-column: 2; }
+.at-sheet .at-card-kind { left: 50%; bottom: 7px; transform: translateX(-50%); padding: 3px 9px; font-size: 11px; white-space: nowrap; }
+.at-sheet .at-card-ex { margin-top: 10px; display: -webkit-box; overflow: hidden; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+.at-sheet .at-card-actions { margin-top: 12px; gap: 8px; }
+.at-sheet .at-card-actions .at-btn-gold,
+.at-sheet .at-card-actions .at-btn-ghost { flex: 1 1 auto; padding-inline: 14px; }
+.at-sheet .at-card:has(.at-card-cover) .at-btn-gold { flex-basis: 100%; }
+.at-sheet .at-card-parts { margin-top: 10px; }
 
 /* ---------- notes ---------- */
 .at-notes { max-width: 760px; margin-top: 32px; padding-top: 18px; border-top: 1px dashed var(--line); }
@@ -566,49 +650,94 @@
   .at-tabs { position: static; }
 }
 @media (max-width: 720px) {
-  /* Each row of chips scrolls sideways under its label, like the shelf chips
-     on the front page; the format menu sits under the eras. */
-  .at-frow { flex-wrap: wrap; gap: 8px; }
-  .at-filter-lbl { flex-basis: 100%; }
-  .at-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
-  .at-dd-format { margin-left: 0; }
-  .at-tl { padding: 14px 14px 10px; }
+  .atlas-page { padding-bottom: 40px; }
+  .at-intro { padding-block: 24px 18px; gap: 14px 20px; }
+  .at-intro h1 { font-size: clamp(36px, 11vw, 44px); }
+  /* One line per filter: its label, then chips that scroll sideways to the
+     edge of the screen and fade there, like the shelf chips on the front
+     page. */
+  .at-toolbar { gap: 10px; margin-bottom: 0; border-bottom: 0; }
+  .at-frow { grid-column: 1 / -1; gap: 10px; margin-right: calc(-1 * var(--gutter)); }
+  .at-frow .at-filter-lbl { min-width: 0; width: 40px; }
+  .at-chips {
+    flex-wrap: nowrap; overflow-x: auto; padding: 2px 40px 2px 2px; scroll-padding-inline: 2px 40px; scrollbar-width: none; overscroll-behavior-x: contain;
+    mask-image: linear-gradient(to left, transparent, #000 36px);
+  }
+  .at-chips::-webkit-scrollbar { display: none; }
+  .at-chips .rs-chip { flex: none; }
+  /* The plate runs from edge to edge of the screen: every pixel of width goes
+     to the map. */
+  .at-plate { margin-inline: calc(-1 * var(--gutter)); border-inline: 0; border-radius: 0; }
+  /* The tools get a strip of their own above the map and the scale one below,
+     instead of standing on the pins. Zoomed in, the map fills both. */
+  .at-frame { aspect-ratio: auto; padding-block: 52px 34px; }
+  .at-frame::after { display: none; }
+  .at-svg { position: relative; inset: auto; height: auto; aspect-ratio: 10 / 7; overflow: visible; }
+  .at-lbl-region { font-size: 8.5px; letter-spacing: 0.2em; }
+  .at-lbl-river { font-size: 12px; }
+  .at-tl { padding: 16px var(--gutter) 12px; }
   .at-tl-track { margin: 0 9px; }
-  .at-tl-range { margin-left: 0; }
   /* The note goes under the stars rather than squeezing beside them. */
   .at-tl-note { flex-basis: 100%; margin-left: 0; }
-  /* A phone's plate is ~340 px wide: the zoom stack shrinks, and the tools
-     move to the top-left corner (empty sky over the map) instead of sitting
-     on the Danube delta. Their popovers are then placed against the whole
-     map area (.at-ui), inside the frame, scrolling rather than spilling. */
-  .at-zoom { top: 8px; right: 8px; gap: 4px; }
+  .at-zoom { top: 9px; right: var(--gutter); grid-auto-flow: column; padding: 2px; }
   .at-zoom-btn { width: 32px; height: 32px; }
-  .at-zoom-ico { width: 13px; height: 13px; }
+  .at-zoom-ico { width: 14px; height: 14px; }
   /* The tools' strip spans the map (letting touches through), so a popover
      can be placed against the whole map below the buttons. */
-  .at-tools { inset: 8px; align-items: flex-start; gap: 6px; pointer-events: none; }
+  .at-tools { inset: 9px var(--gutter); align-items: flex-start; gap: 6px; pointer-events: none; }
   .at-tool { position: static; }
   .at-tool-btn,
   .at-tool .at-pop { pointer-events: auto; }
   /* Romanian labels are longer: one line each, and a touch smaller, so the
      strip stays a single row over the sky instead of wrapping onto the pins. */
-  .at-tool-btn { min-height: 32px; padding: 0 10px; white-space: nowrap; font-size: 12.5px; }
+  .at-tool-btn { min-height: 38px; padding: 0 12px; white-space: nowrap; font-size: 12.5px; }
   .at-tool .at-pop {
-    inset: 40px 0 0; width: auto; min-width: 0; max-width: none;
+    inset: 46px 0 auto; max-height: calc(100% - 46px); width: auto; min-width: 0; max-width: none;
     overflow: auto; overscroll-behavior: contain; padding: 10px 12px;
   }
   #at-pop-key { width: auto; }
   .at-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; font-size: 12.5px; }
   .at-legend li { gap: 8px; }
   .at-legend .at-hint { grid-column: 1 / -1; margin-top: 0; padding-top: 8px; }
-  .at-scale { left: 10px; bottom: 8px; }
-  .at-countline { padding: 12px 16px 14px; }
-  .at-tabs { margin: 10px 10px 0; }
-  /* Boxes inside a box: the panel's padding and each journey's padding
-     together left the text a column ~230 px wide. */
-  .at-pane { padding: 16px 14px 18px; }
-  .at-journey { padding: 16px; }
+  .at-scale { left: var(--gutter); bottom: 8px; }
+  .at-readout { left: var(--gutter); bottom: 38px; }
+  /* The archive at a glance: a figure over its name, side by side. */
+  .at-countline { display: grid; grid-auto-flow: column; grid-auto-columns: auto; justify-content: space-between; gap: 12px; padding: 14px var(--gutter) 16px; }
+  .at-countline b { display: block; font-family: var(--display); font-size: 21px; font-weight: 600; line-height: 1.1; font-variant-numeric: lining-nums; }
+  /* No box round the panel, so its own cards aren't boxes in a box. */
+  .at-panel { border: 0; border-radius: 0; background: transparent; }
+  .at-tabs { margin: 0; }
+  .at-pane { padding: 18px 0 8px; }
+  .at-journey { padding: 18px 16px; }
   .at-journey-title { font-size: 26px; }
+
+  /* The list: each story stacked, its year over its title and the rest in
+     one line under it, instead of five columns that ran off the screen. */
+  .at-list-wrap { overflow-x: visible; }
+  .at-lv { display: block; min-width: 0; }
+  .at-lv caption { display: block; padding: 16px var(--gutter) 6px; }
+  .at-lv tbody { display: block; }
+  .at-lv thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .at-lv tr { display: flex; flex-wrap: wrap; align-items: baseline; padding: 12px var(--gutter) 13px; border-bottom: 1px solid var(--line-soft); }
+  .at-lv tr.at-sel { background: var(--glow); }
+  .at-lv td { padding: 0; border: 0; font-size: 12.5px; line-height: 1.5; }
+  .at-lv td:nth-child(-n + 2) { flex-basis: 100%; }
+  .at-lv td:nth-child(2) { margin: 2px 0 3px; }
+  .at-lv td:nth-child(3)::after,
+  .at-lv td:nth-child(4)::after { content: "·"; margin-inline: 7px; color: var(--text-mute); }
+  .at-lv .at-era-row { padding-top: 24px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
+  .at-lv .at-era-row td { padding: 0; }
+  .at-lv tr.at-sel td { background: none; }
+}
+
+/* The smallest phones: the map's tools drop their icons to stay clear of the
+   zoom, and Play takes a line of its own under the title and the years. */
+@media (max-width: 374px) {
+  .at-tool-btn .at-ico { display: none; }
+  .at-countline b { font-size: 17px; white-space: nowrap; }
+  .at-countline { font-size: 11.5px; }
+  .at-tl-head { justify-content: space-between; }
+  .at-play { order: 3; flex: 1 0 100%; justify-content: center; }
 }
 
 /* The story sheet covers the foot of the screen; the back-to-top button

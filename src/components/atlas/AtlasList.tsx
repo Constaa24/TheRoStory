@@ -14,7 +14,9 @@ type Props = {
 
 /**
  * The map as a table: the same stories under the same filters, in time
- * order. Everything the map shows by position, this says in words.
+ * order. Everything the map shows by position, this says in words. On a
+ * phone each row stacks (atlas.css); the roles are spelled out because a
+ * table drawn as blocks otherwise stops being one to a screen reader.
  */
 const AtlasList: React.FC<Props> = ({ list, scale, selected, onSelect, categoryName, copy, lang }) => {
   const rows: React.ReactNode[] = [];
@@ -23,33 +25,33 @@ const AtlasList: React.FC<Props> = ({ list, scale, selected, onSelect, categoryN
     const era = eraOf(s, scale);
     if (era !== lastEra) {
       lastEra = era;
-      rows.push(<tr key={`era:${era}`} className="at-era-row"><td colSpan={5}>{eraName(era, scale, lang)}</td></tr>);
+      rows.push(<tr key={`era:${era}`} role="row" className="at-era-row"><td role="cell" colSpan={5}>{eraName(era, scale, lang)}</td></tr>);
     }
     rows.push(
-      <tr key={s.id} className={selected === s.id ? 'at-sel' : undefined}>
-        <td>{whenOf(s, lang)}</td>
-        <td><button type="button" className="at-lv-title" onClick={() => onSelect(s.id)}>{pick(s.title, lang)}</button></td>
-        <td>{pick(s.place, lang)}</td>
-        <td>{kindName(s.kind, lang)}</td>
-        <td>{categoryName(s.categoryId)}</td>
+      <tr key={s.id} role="row" className={selected === s.id ? 'at-sel' : undefined}>
+        <td role="cell">{whenOf(s, lang)}</td>
+        <td role="cell"><button type="button" className="at-lv-title" onClick={() => onSelect(s.id)}>{pick(s.title, lang)}</button></td>
+        <td role="cell">{pick(s.place, lang)}</td>
+        <td role="cell">{kindName(s.kind, lang)}</td>
+        <td role="cell">{categoryName(s.categoryId)}</td>
       </tr>
     );
   }
   return (
     <div className="at-list-wrap">
-      <table className="at-lv">
+      <table className="at-lv" role="table">
         <caption>{copy.listCaption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{copy.colWhen}</th>
-            <th scope="col">{copy.colStory}</th>
-            <th scope="col">{copy.colPlace}</th>
-            <th scope="col">{copy.colFormat}</th>
-            <th scope="col">{copy.colTheme}</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">{copy.colWhen}</th>
+            <th role="columnheader" scope="col">{copy.colStory}</th>
+            <th role="columnheader" scope="col">{copy.colPlace}</th>
+            <th role="columnheader" scope="col">{copy.colFormat}</th>
+            <th role="columnheader" scope="col">{copy.colTheme}</th>
           </tr>
         </thead>
-        <tbody>
-          {rows.length ? rows : <tr><td colSpan={5}>{copy.noMatch}</td></tr>}
+        <tbody role="rowgroup">
+          {rows.length ? rows : <tr role="row"><td role="cell" colSpan={5}>{copy.noMatch}</td></tr>}
         </tbody>
       </table>
     </div>

@@ -133,7 +133,7 @@ export const DeskShelves: React.FC<{ language: Lang; refreshKey?: number; onChan
                     </button>
                     <button type="button" className="rs-icon-act" disabled={busy || i === 0} onClick={() => move(i, -1)} aria-label={en ? `Move ${name} up` : `Mută ${name} mai sus`}>↑</button>
                     <button type="button" className="rs-icon-act" disabled={busy || i === shelves.length - 1} onClick={() => move(i, 1)} aria-label={en ? `Move ${name} down` : `Mută ${name} mai jos`}>↓</button>
-                    <span className="ml-auto font-mono" style={{ fontSize: 12, color: "var(--text-mute)" }}>{c.slug}</span>
+                    <span className="ml-auto min-w-0 truncate font-mono" title={c.slug} style={{ fontSize: 12, color: "var(--text-mute)" }}>{c.slug}</span>
                     {onDelete && (
                       <button type="button" className="rs-icon-act is-danger" onClick={() => onDelete(c.id)} aria-label={en ? `Delete ${name}` : `Șterge ${name}`} title={en ? "Delete" : "Șterge"}>
                         <Trash2 className="w-4 h-4" />

@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import geo from '@/lib/atlas/atlas-geo.json';
-import { invert, PLATE_H as H, PLATE_W as W } from '@/lib/atlas/projection';
+import { invert, project, PLATE_H as H, PLATE_W as W } from '@/lib/atlas/projection';
 import { COUNTY_GEO, countyBBox, kindName, pick, whenOf, type AtlasStory, type Lang } from '@/lib/atlas/model';
 import { countLabel } from '@/lib/article-utils';
 import { fill, type AtlasCopy } from './copy';
@@ -70,6 +70,36 @@ const BORDERS_D = geo.borders.join('');
 const REGION_BORDERS_D = geo.regionBorderIdx.map((i) => geo.borders[i]).join('');
 const countyD = new Map(COUNTY_GEO.map((c) => [c.name, c.d]));
 
+// The engraving under everything: a whole-degree grid, and the Carpathians as
+// a chain of small peaks, the way an old printed map draws mountains. Both
+// are ornament (the peaks follow the real ridges, but mark no summit), so
+// neither is in the key or read aloud.
+const GRID_D = [
+  ...[19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31].map((lng) => `M${project(lng, 49.4).join(',')}L${project(lng, 42.6).join(',')}`),
+  ...[43, 44, 45, 46, 47, 48, 49].map((lat) => `M${project(18.4, lat).join(',')}L${project(31.6, lat).join(',')}`),
+].join('');
+/** Longitude, latitude, size. */
+const PEAKS: [number, number, number][] = [
+  // Eastern Carpathians, north to south
+  [23.75, 47.75, 0.8], [24.25, 47.72, 0.95], [24.7, 47.58, 1.15], [25.05, 47.45, 0.95], [25.25, 47.12, 1.1], [25.62, 47.3, 0.85],
+  [25.95, 46.98, 1.05], [25.55, 46.72, 0.9], [26.0, 46.55, 0.9], [25.72, 46.3, 0.85], [26.35, 46.18, 0.9], [26.45, 45.85, 1], [26.05, 45.62, 0.9],
+  // Southern Carpathians, east to west
+  [25.48, 45.42, 1.2], [25.02, 45.55, 1.05], [24.62, 45.6, 1.3], [24.2, 45.5, 1.1], [23.78, 45.42, 1.1], [23.4, 45.32, 1.2], [22.9, 45.38, 1.25], [22.5, 45.22, 1],
+  // Western Carpathians
+  [22.05, 45.12, 0.85], [22.75, 46.5, 1.05], [23.1, 46.42, 0.9], [22.85, 46.75, 0.85], [22.45, 46.62, 0.8], [22.6, 46.2, 0.75],
+];
+const peak = ([lng, lat, s]: [number, number, number]) => {
+  const [x, y] = project(lng, lat);
+  const at = (dx: number, dy: number) => `${(x + dx * s).toFixed(1)},${(y + dy * s).toFixed(1)}`;
+  return {
+    line: `M${at(-14, 9)}L${at(-4.5, -4)}L${at(0, -11)}L${at(5, -3)}L${at(14, 9)}`,
+    shade: `M${at(0, -11)}L${at(5, -3)}L${at(14, 9)}L${at(4, 9)}L${at(1.5, 0)}Z`,
+  };
+};
+const PEAK_PATHS = PEAKS.map(peak);
+const PEAK_LINES_D = PEAK_PATHS.map((p) => p.line).join('');
+const PEAK_SHADES_D = PEAK_PATHS.map((p) => p.shade).join('');
+
 type StaticProps = { tintD: string; hatchD: string; showHatch: boolean; showRegions: boolean; showRivers: boolean; written: ReadonlySet<string> };
 
 /**
@@ -78,9 +108,15 @@ type StaticProps = { tintD: string; hatchD: string; showHatch: boolean; showRegi
  */
 const StaticLayers = memo(({ tintD, hatchD, showHatch, showRegions, showRivers, written }: StaticProps) => (
   <>
+    <path className="at-l-grid" d={GRID_D} />
+    <circle className="at-l-sea" cx={geo.blackSea[0] + 40} cy={geo.blackSea[1] - 10} r={230} />
+    {/* The border's glow on the page around it, in two steps like the water
+        lines of an engraved coast. */}
+    <g className="at-l-aura"><path d={geo.nation} strokeWidth={34} /><path d={geo.nation} strokeWidth={15} /></g>
     <g className="at-l-under"><path d={geo.nation} /></g>
     <g className="at-l-tint"><path d={tintD} /></g>
     {showHatch && <g className="at-l-hatch"><path d={hatchD} /></g>}
+    <g className="at-l-peaks"><path className="at-peak-shade" d={PEAK_SHADES_D} /><path className="at-peak-line" d={PEAK_LINES_D} /></g>
     {/* Transparent county shapes over the shading: the click targets. */}
     <g className="at-l-land">
       {COUNTY_GEO.map((c) => (
@@ -421,10 +457,17 @@ const AtlasMap: React.FC<Props> = ({
     const tip = tipRef.current;
     const frame = frameRef.current;
     if (!tip || !frame || !tipStory) return;
-    const px = tipStory.sx / us;
-    const py = tipStory.sy / us;
-    const half = Math.min(125, tip.offsetWidth / 2);
-    tip.style.left = `${clamp(px, half + 8, frame.clientWidth - half - 8)}px`;
+    // On a phone the map sits below its tools inside the frame, so its own
+    // offset counts too.
+    const fr = frame.getBoundingClientRect();
+    const sr = svgRef.current!.getBoundingClientRect();
+    const px = tipStory.sx / us + sr.left - fr.left;
+    const py = tipStory.sy / us + sr.top - fr.top;
+    const half = Math.min(130, tip.offsetWidth / 2);
+    const left = clamp(px, half + 8, frame.clientWidth - half - 8);
+    tip.style.left = `${left}px`;
+    // The little tail keeps pointing at the pin when the tip is held in from an edge.
+    tip.style.setProperty('--at-tail', `${clamp(px - left, 18 - half, half - 18)}px`);
     tip.style.top = `${py}px`;
     tip.classList.toggle('at-below', py < tip.offsetHeight + 40);
   });
@@ -435,6 +478,13 @@ const AtlasMap: React.FC<Props> = ({
     : [];
 
   const label = (x: number, y: number) => `translate(${x} ${y}) scale(${us})`;
+
+  // A phone's map, where a label takes twice the room it does on a desk.
+  const small = us > 1.8;
+
+  // The county of the story in hand (under the pointer, else the chosen one)
+  // glows, so a pin, a list row or a timeline dot also says where it is.
+  const litCounty = stories.find((s) => s.id === (hover ?? selected))?.county ?? null;
 
   return (
     <div
@@ -459,8 +509,21 @@ const AtlasMap: React.FC<Props> = ({
           <pattern id="at-hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform={`rotate(45) scale(${1 / view.k})`}>
             <line x1="0" y1="0" x2="0" y2="7" className="at-hatch-line" />
           </pattern>
+          <linearGradient id="at-land" gradientUnits="userSpaceOnUse" x1="250" y1="60" x2="640" y2="660">
+            <stop offset="0" className="at-land-a" />
+            <stop offset="1" className="at-land-b" />
+          </linearGradient>
+          <radialGradient id="at-sea">
+            <stop offset="0" className="at-sea-a" />
+            <stop offset="1" className="at-sea-b" />
+          </radialGradient>
+          <radialGradient id="at-jewel" cx="0.36" cy="0.3" r="0.8">
+            <stop offset="0" className="at-jewel-a" />
+            <stop offset="1" className="at-jewel-b" />
+          </radialGradient>
         </defs>
-        <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`}>
+        {/* The engraving belongs to the country view; up close it steps aside. */}
+        <g className={view.k > 2 ? 'at-near' : undefined} transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`}>
           <StaticLayers
             tintD={tintD}
             hatchD={hatchD}
@@ -469,6 +532,7 @@ const AtlasMap: React.FC<Props> = ({
             showRivers={layers.rivers}
             written={countiesWithStories}
           />
+          {litCounty && <g key={litCounty} className="at-l-lit"><path d={countyD.get(litCounty) || ''} /></g>}
           {selectedCounty && <g className="at-l-sel"><path d={countyD.get(selectedCounty) || ''} /></g>}
         </g>
 
@@ -480,7 +544,9 @@ const AtlasMap: React.FC<Props> = ({
           {layers.rivers && geo.riverLabels.map((r) => {
             // At country scale only the Danube is named; the rest appear on zoom.
             if (view.k < 1.5 && r.key !== 'danube') return null;
-            const [x, y] = toScreen(r.x, r.y);
+            // On a phone the Danube's name goes under the river, clear of the
+            // pins that crowd its last bend.
+            const [x, y] = small && view.k < 1.5 ? toScreen(r.x - 60, r.y + 84) : toScreen(r.x, r.y);
             return <text key={r.key} className="at-lbl at-lbl-river" transform={label(x, y)} textAnchor="middle">{lang === 'ro' ? r.ro : r.en}</text>;
           })}
           {/* The mountain name rides along the Southern Carpathians at
@@ -495,12 +561,15 @@ const AtlasMap: React.FC<Props> = ({
           )}
           {(() => {
             const [sx, y] = toScreen(geo.blackSea[0], geo.blackSea[1]);
-            // Held clear of the frame's right edge: on a phone the label is
-            // wider than the sea it names, and "BLACK" lost its first letter.
-            const x = Math.min(sx, W - 40 * us);
+            // Held clear of the frame's right edge. On a phone the label is
+            // wider than the sea it names, so it is smaller there and drops
+            // below the coast's last pin.
+            // Zoomed in elsewhere, the sea is off the map and so is its name.
+            if (sx > W + 40 * us) return null;
+            const x = Math.min(sx, W - (small ? 32 : 40) * us);
             return (
-              <text className="at-lbl at-lbl-feature" transform={label(x, y)} fontSize={12} letterSpacing={4} textAnchor="middle">
-                {copy.blackSea.map((w, i) => <tspan key={w} x={0} dy={i ? 16 : 0}>{w}</tspan>)}
+              <text className="at-lbl at-lbl-feature" transform={label(x, small ? y + 30 * us : y)} fontSize={small ? 10.5 : 12} letterSpacing={small ? 2 : 4} textAnchor="middle">
+                {copy.blackSea.map((w, i) => <tspan key={w} x={0} dy={i ? (small ? 13 : 16) : 0}>{w}</tspan>)}
               </text>
             );
           })()}
@@ -510,15 +579,17 @@ const AtlasMap: React.FC<Props> = ({
               <circle cx={l.x1} cy={l.y1} r={2.2 * us} className="at-spider-hub" />
             </g>
           ))}
-          {journeyPts.length > 1 && (
-            <path
-              key={journeyKey ?? ''}
-              className={`at-journey-line${reduceMotion ? '' : ' at-draw'}`}
-              pathLength={1}
-              d={'M' + journeyPts.map((p) => p.join(',')).join('L')}
-              strokeWidth={1.8 * us}
-            />
-          )}
+          {/* The route as a stitched thread: a soft line draws itself from
+              the first stop to the last, then the stitches appear on it. */}
+          {journeyPts.length > 1 && (() => {
+            const d = 'M' + journeyPts.map((p) => p.join(',')).join('L');
+            return (
+              <g key={journeyKey ?? ''}>
+                <path className={`at-journey-glow${reduceMotion ? '' : ' at-draw'}`} pathLength={1} d={d} strokeWidth={6 * us} />
+                <path className={`at-journey-line${reduceMotion ? '' : ' at-stitch'}`} d={d} strokeWidth={2 * us} strokeDasharray={`${7 * us} ${5 * us}`} />
+              </g>
+            );
+          })()}
         </g>
 
         {/* One element per placed story, in time order so Tab walks through
@@ -552,14 +623,17 @@ const AtlasMap: React.FC<Props> = ({
               >
                 <circle r={22} className="at-pin-hit" />
                 <circle r={15} className="at-pin-ring" />
-                {s.timeless ? (
-                  <path d={STAR_PATH} className="at-pin-star" />
-                ) : !s.exact ? (
-                  <><circle r={11} className="at-pin-approx" /><circle r={3.2} className="at-pin-core" /></>
-                ) : (
-                  <><circle r={8} className="at-pin-halo" /><circle r={2.9} className="at-pin-core" /></>
-                )}
-                {s.timeless && !s.exact && <circle r={14} className="at-pin-approx" />}
+                <g className="at-pin-body">
+                  <circle r={12} className="at-pin-glow" />
+                  {s.timeless ? (
+                    <path d={STAR_PATH} className="at-pin-star" />
+                  ) : !s.exact ? (
+                    <><circle r={10.5} className="at-pin-approx" /><circle r={4.4} className="at-pin-gem" /></>
+                  ) : (
+                    <><circle r={7} className="at-pin-gem" /><circle r={2.3} className="at-pin-core" /></>
+                  )}
+                  {s.timeless && !s.exact && <circle r={14} className="at-pin-approx" />}
+                </g>
                 {idx >= 0 && (
                   <g className="at-pin-num" transform="translate(13 -13)">
                     <circle r={8.5} />
@@ -584,9 +658,11 @@ const AtlasMap: React.FC<Props> = ({
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCluster(c, true); } }}
             >
               <circle r={22} className="at-pin-hit" />
-              <circle r={17} className="at-cl-ring-2" />
-              <circle r={13} className="at-cl-ring" />
-              <text className="at-cl-num">{c.m.length}</text>
+              <g className="at-pin-body">
+                <circle r={17.5} className="at-cl-ring-2" />
+                <circle r={13} className="at-cl-ring" />
+                <text className="at-cl-num">{c.m.length}</text>
+              </g>
             </g>
           ))}
         </g>
@@ -677,11 +753,11 @@ const AtlasMap: React.FC<Props> = ({
 const Legend: React.FC<{ copy: AtlasCopy }> = ({ copy }) => (
   <ul className="at-legend">
     <li>
-      <svg className="at-legend-ico" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="7" fill="var(--ink-2)" stroke="var(--gold)" strokeWidth="1.6" /><circle r="2.6" fill="var(--gold)" /></svg>
+      <svg className="at-legend-ico" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="8" fill="var(--gold)" /><circle r="2.7" fill="var(--ink-2)" /></svg>
       {copy.legExact}
     </li>
     <li>
-      <svg className="at-legend-ico" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9.5" fill="none" stroke="var(--gold)" strokeWidth="1.3" strokeDasharray="3 3" /><circle r="2.8" fill="var(--gold)" /></svg>
+      <svg className="at-legend-ico" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9.5" fill="none" stroke="var(--gold)" strokeWidth="1.3" strokeDasharray="3 3" /><circle r="4.2" fill="var(--gold)" /></svg>
       {copy.legApprox}
     </li>
     <li>

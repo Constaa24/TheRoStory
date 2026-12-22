@@ -160,7 +160,8 @@ export const JourneysManager: React.FC = () => {
               <div className="min-w-0">
                 <p className="font-display text-[20px] leading-tight truncate" style={{ color: "var(--parchment)" }}>{en ? j.titleEn : j.titleRo}</p>
                 <p className="font-ui text-[12px] mt-1.5" style={{ color: "var(--text-mute)" }}>
-                  <span className="font-mono">{j.id}</span> · {countLabel(j.stops.length, "stop", language)} · {j.isPublished ? (en ? "Published" : "Publicat") : (en ? "Draft" : "Ciornă")}
+                  <span className="block truncate font-mono">{j.id}</span>
+                  <span className="block mt-0.5">{countLabel(j.stops.length, "stop", language)} · {j.isPublished ? (en ? "Published" : "Publicat") : (en ? "Draft" : "Ciornă")}</span>
                 </p>
               </div>
               <div className="flex gap-1 shrink-0">

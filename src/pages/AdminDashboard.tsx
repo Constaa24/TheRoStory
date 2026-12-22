@@ -489,7 +489,7 @@ const AdminDashboard: React.FC = () => {
       </header>
 
       <Tabs value={deskTab} onValueChange={setDeskTab} orientation="vertical" className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-6 lg:gap-10 items-start">
-        <TabsList ref={tabsRef} className="relative flex flex-row lg:flex-col items-stretch justify-start gap-1 h-auto p-0 pr-10 lg:pr-0 bg-transparent rounded-none overflow-x-auto lg:sticky lg:top-24 [mask-image:linear-gradient(to_left,transparent,#000_40px)] lg:[mask-image:none]">
+        <TabsList ref={tabsRef} className="relative flex flex-row lg:flex-col items-stretch justify-start gap-1 h-auto p-0 max-sm:-mx-[var(--gutter)] max-sm:pl-[var(--gutter)] pr-10 lg:pr-0 bg-transparent rounded-none overflow-x-auto lg:sticky lg:top-24 [scrollbar-width:none] [mask-image:linear-gradient(to_left,transparent,#000_40px)] lg:[mask-image:none]">
           <TabsTrigger value="overview" className="justify-start gap-2.5 rounded-xl px-4 py-2.5 font-ui text-[14px] font-semibold text-[color:var(--text-dim)] whitespace-nowrap data-[state=active]:bg-[color:var(--glow)] data-[state=active]:text-[color:var(--gold)] data-[state=active]:shadow-none hover:text-[color:var(--parchment)]">
             <LayoutDashboard className="h-4 w-4" /> {language === 'en' ? 'Overview' : 'Prezentare'}
           </TabsTrigger>
@@ -802,7 +802,7 @@ const AdminDashboard: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
               <h2 className="rs-display" style={{ fontSize: 30, lineHeight: 1.15, letterSpacing: 0 }}>{t("admin.users.heading")}</h2>
               <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                <span className="text-muted-foreground">
+                <span className="max-sm:w-full text-muted-foreground">
                   {usersTotal !== null
                     ? t("admin.users.range")
                         .replace("{start}", String(usersRangeStart))
@@ -861,9 +861,16 @@ const AdminDashboard: React.FC = () => {
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground truncate">{u.email}</p>
-                      <div className="flex items-center gap-2 mt-2">
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {joinMeta([
+                          u.createdAt ? formatArticleDate(u.createdAt, language, "short") : '—',
+                          countLabel(noteCounts[u.id] || 0, "note", language),
+                        ])}
+                      </p>
+                      {u.suspended && <span className="rs-status is-suspended mt-1.5">{language === 'en' ? 'Suspended' : 'Suspendat'}</span>}
+                      <div className="flex flex-wrap items-center gap-2 mt-2.5 -mr-[46px]">
                         <Select value={u.role} onValueChange={(val) => askRole(u.id, u.displayName || t("admin.users.anonymous"), val)} disabled={u.id === user?.id}>
-                          <SelectTrigger className="w-36 h-8 text-xs rounded-full" aria-label={language === 'en' ? `Role of ${u.displayName || t("admin.users.anonymous")}` : `Rolul lui ${u.displayName || t("admin.users.anonymous")}`}>
+                          <SelectTrigger className="w-[136px] px-3 h-8 text-xs rounded-full" aria-label={language === 'en' ? `Role of ${u.displayName || t("admin.users.anonymous")}` : `Rolul lui ${u.displayName || t("admin.users.anonymous")}`}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -872,13 +879,7 @@ const AdminDashboard: React.FC = () => {
                             <SelectItem value="reader">{t("admin.permissions.role.reader")}</SelectItem>
                           </SelectContent>
                         </Select>
-                        <span className="text-xs text-muted-foreground">
-                          {u.createdAt ? formatArticleDate(u.createdAt, language, "short") : '—'}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span className="text-xs text-muted-foreground">{countLabel(noteCounts[u.id] || 0, "note", language)}</span>
-                        {u.suspended && <span className="rs-status is-suspended">{language === 'en' ? 'Suspended' : 'Suspendat'}</span>}
+
                         <button
                           type="button"
                           className={cn("rs-btn rs-btn-ghost whitespace-nowrap", u.suspended ? "rs-btn-restore" : "rs-btn-danger")}

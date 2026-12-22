@@ -26,6 +26,26 @@ test('the list view names every story the map shows', async ({ page }) => {
   await expect(page).toHaveURL(/view=list/);
 });
 
+test('on a phone the list and the map keep to the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await open(page, '/ro/map');
+
+  // The map's tools and its zoom share the strip above it without touching.
+  const tools = await page.locator('.at-tool-btn').last().boundingBox();
+  const zoom = await page.locator('.at-zoom').boundingBox();
+  const svg = await page.locator('.at-svg').boundingBox();
+  expect(tools!.x + tools!.width).toBeLessThanOrEqual(zoom!.x);
+  expect(tools!.y + tools!.height).toBeLessThanOrEqual(svg!.y + 1);
+
+  // The table used to be wider than the phone, its last columns cut off.
+  await page.locator('[data-view="list"]').click();
+  const table = page.getByRole('table');
+  await expect(table).toBeVisible();
+  await expect(table.getByRole('columnheader')).toHaveCount(5);
+  const over = await table.evaluate((t) => [...t.querySelectorAll('td')].filter((c) => c.getBoundingClientRect().right > innerWidth).length);
+  expect(over).toBe(0);
+});
+
 test('a shelf chosen by keyboard filters the stories and lands in the URL', async ({ page }) => {
   await open(page);
   const all = await matchCount(page);

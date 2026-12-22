@@ -330,7 +330,7 @@ const Profile: React.FC = () => {
         <meta name="robots" content="noindex, nofollow" />
       </PageHead>
 
-      <section className="ed-container" style={{ paddingTop: 'clamp(40px, 6vw, 64px)', paddingBottom: 56 }}>
+      <section className="ed-container" style={{ paddingTop: 'clamp(40px, 6vw, 64px)', paddingBottom: 'clamp(0px, 8vw - 32px, 56px)' }}>
         <div className="flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-7">
           {/* The reader's initial, or picture, in an arch. */}
           <div
