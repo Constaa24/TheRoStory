@@ -16,7 +16,8 @@ import { toneFor, articleExcerpt, articleCoverUrl } from "@/lib/article-utils";
 import { countyName, kindWord, placeAndTime } from "@/lib/story-facts";
 import { Knot, Motif, Thread } from "@/components/story/Ornaments";
 
-const PAGE_SIZE = 9;
+// Full rows in one, two, three or four columns.
+const PAGE_SIZE = 12;
 
 /** The newest story leads the front page and the next four sit beside it. */
 const FRONT_COUNT = 5;

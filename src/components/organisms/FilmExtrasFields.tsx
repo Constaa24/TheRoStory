@@ -139,8 +139,8 @@ export const FilmExtrasFields: React.FC<{
         })}
       </div>
 
-      <div className="flex items-end justify-between gap-3 mt-2">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-3 mt-2">
+        <div style={{ flex: "1 1 240px" }}>
           <p className="font-ui text-[13px] font-semibold m-0">{en ? "Chapters" : "Capitole"}</p>
           <p className="m-0" style={{ fontSize: 14, color: "var(--text-mute)", lineHeight: 1.5 }}>
             {en ? "Where each part of the film starts. They mark the progress bar and head the transcript." : "Unde începe fiecare parte a filmului. Apar pe bara de progres și ca titluri în transcriere."}

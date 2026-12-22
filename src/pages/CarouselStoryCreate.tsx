@@ -975,7 +975,7 @@ const CarouselStoryCreate: React.FC = () => {
         }}
       >
         <div className="ed-container flex items-center justify-end gap-3" style={{ paddingTop: 12, paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
-          <PreviewLink kind="carousel" storyId={editingId ?? null} language={language} />
+          <PreviewLink kind="carousel" storyId={draft.previewId} language={language} />
           <button
             onClick={leaveToDashboard}
             disabled={isSaving}

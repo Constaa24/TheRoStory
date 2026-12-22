@@ -32,6 +32,38 @@ export type StoredDraft<F> = {
 export const draftKey = (userId: string, kind: StoryKind, storyId: string | null): string =>
   `${DRAFT_PREFIX}${userId}:${kind}:${storyId ?? "new"}`;
 
+/**
+ * A new story has no id yet, so each open "new story" tab takes a slot of its
+ * own: "new", "new-2"... With one name for all of them, two tabs overwrote
+ * each other's copy. The slot is a lock the browser lets go when the tab
+ * closes or crashes. A slot whose copy nobody has open comes first, so what
+ * an earlier visit left is offered back before an empty form is started.
+ */
+const NEW_SLOTS = ["new", "new-2", "new-3", "new-4", "new-5", "new-6", "new-7", "new-8"];
+
+export const isNewSlot = (id: string): boolean => NEW_SLOTS.includes(id);
+
+/** False in a browser without locks: every new story shares "new" there. */
+export const hasNewSlots = (): boolean => typeof navigator !== "undefined" && !!navigator.locks;
+
+/** Takes a free slot and holds it until `released` settles. */
+export const claimNewSlot = async (userId: string, kind: StoryKind, released: Promise<void>): Promise<string> => {
+  const holdsCopy = (slot: string) => readDraft(draftKey(userId, kind, slot)) !== null;
+  const kept = NEW_SLOTS.filter(holdsCopy);
+  for (const slot of [...kept, ...NEW_SLOTS.filter((s) => !kept.includes(s))]) {
+    const got = await new Promise<boolean>((resolve) => {
+      navigator.locks
+        .request(`rostory-editor:${userId}:${kind}:${slot}`, { ifAvailable: true }, (lock) => {
+          resolve(lock !== null);
+          return lock ? released : undefined;
+        })
+        .catch(() => resolve(false));
+    });
+    if (got) return slot;
+  }
+  return NEW_SLOTS[0];
+};
+
 /** The copy under `key`, or null. A copy that is too old or unreadable is removed. */
 export const readDraft = <F>(key: string, now = Date.now()): StoredDraft<F> | null => {
   try {
@@ -144,5 +176,5 @@ export const previewPath = (kind: StoryKind, storyId: string | null): string =>
 export const editorPathForKey = (key: string): string => {
   const [kind, id] = key.split(":");
   const base = kind === "video" ? "/admin/video-story" : kind === "carousel" ? "/admin/carousel-story" : "/admin/text-story";
-  return !id || id === "new" ? `${base}/create` : `${base}/edit/${encodeURIComponent(id)}`;
+  return !id || isNewSlot(id) ? `${base}/create` : `${base}/edit/${encodeURIComponent(id)}`;
 };

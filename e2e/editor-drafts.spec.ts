@@ -74,3 +74,34 @@ test('a discarded copy is gone for good', async ({ page }) => {
   await expect(page.getByLabel('Title (English)')).toHaveValue('');
   await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0);
 });
+
+test('two new stories in two tabs keep a copy each', async ({ context, page }) => {
+  const title = (p: Page) => p.getByLabel('Title (English)');
+  const second = await context.newPage();
+  await page.goto('/admin/text-story/create');
+  await title(page).fill('First tab');
+  await expect.poll(() => kept(page)).toBe(1);
+
+  // The first tab's story is open there, so it isn't offered here.
+  await second.goto('/admin/text-story/create');
+  await title(second).fill('Second tab');
+  await expect.poll(() => kept(second)).toBe(2);
+  await expect(second.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0);
+
+  // Each preview shows its own tab's story.
+  const [preview] = await Promise.all([context.waitForEvent('page'), second.getByRole('link', { name: /^Preview/ }).click()]);
+  await expect(preview.getByRole('heading', { level: 1 })).toContainText('Second tab');
+  await preview.close();
+
+  // Closed, both come back, one at a time.
+  await page.close();
+  await second.close();
+  const found: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const again = await context.newPage();
+    await again.goto('/admin/text-story/create');
+    await again.getByRole('button', { name: 'Restore them' }).click();
+    found.push(await title(again).inputValue());
+  }
+  expect(found.sort()).toEqual(['First tab', 'Second tab']);
+});

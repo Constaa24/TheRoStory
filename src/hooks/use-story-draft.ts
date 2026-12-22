@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Article } from "@/lib/supabase";
 import {
-  draftKey, previewKey, pruneDrafts, readDraft, removeDraft, savedSince, writeDraft,
+  claimNewSlot, draftKey, hasNewSlots, previewKey, pruneDrafts, readDraft, removeDraft, savedSince, writeDraft,
   PREVIEW_CHANNEL, type PreviewMessage, type StoryKind,
 } from "@/lib/story-draft";
 
@@ -40,8 +40,13 @@ export function useStoryDraft<F>(o: {
   buildPreview: () => Article;
   onRestore: (form: F) => void;
 }) {
-  const key = o.userId ? draftKey(o.userId, o.kind, o.storyId) : null;
-  const pKey = previewKey(o.kind, o.storyId);
+  // A new story's slot (lib/story-draft); null until it is taken, a moment
+  // after opening. Nothing is read, written or shown before that.
+  const [slot, setSlot] = useState<string | null>(() => (hasNewSlots() ? null : "new"));
+  const id = o.storyId ?? slot;
+  const ready = o.ready && id !== null;
+  const key = o.userId && id ? draftKey(o.userId, o.kind, id) : null;
+  const pKey = previewKey(o.kind, id);
   const [offer, setOffer] = useState<(DraftOffer & { form: F }) | null>(null);
 
   const latest = useRef(o);
@@ -55,6 +60,24 @@ export function useStoryDraft<F>(o: {
   const base = useRef<string | null>(null);
   const sendRef = useRef<(() => void) | null>(null);
   const wanted = useRef(false);
+
+  const { userId, kind, storyId } = o;
+  useEffect(() => {
+    if (storyId || !userId || !hasNewSlots()) return;
+    let release = () => {};
+    const released = new Promise<void>((resolve) => { release = resolve; });
+    let gone = false;
+    // After a turn of the event loop: React's development double mount would
+    // otherwise find its own first lock taken.
+    const t = window.setTimeout(() => {
+      void claimNewSlot(userId, kind, released).then((s) => { if (!gone) setSlot(s); });
+    }, 0);
+    return () => {
+      gone = true;
+      window.clearTimeout(t);
+      release();
+    };
+  }, [userId, kind, storyId]);
 
   /** Writes the copy, or removes it when there is nothing unsaved. True if a copy is kept. */
   const write = useCallback((): boolean => {
@@ -70,7 +93,7 @@ export function useStoryDraft<F>(o: {
 
   // A copy from an earlier visit, offered once the story is in the form.
   useEffect(() => {
-    if (!o.ready || !key || checked.current) return;
+    if (!ready || !key || checked.current) return;
     checked.current = true;
     base.current = latest.current.updatedAt;
     pruneDrafts();
@@ -81,14 +104,14 @@ export function useStoryDraft<F>(o: {
       return;
     }
     setOffer({ savedAt: d.savedAt, savedSince: savedSince(d, latest.current.updatedAt), form: d.form });
-  }, [o.ready, key]);
+  }, [ready, key]);
 
   // The copy follows the form...
   useEffect(() => {
-    if (!o.ready || offer) return;
+    if (!ready || offer) return;
     const t = window.setTimeout(write, WRITE_DELAY_MS);
     return () => window.clearTimeout(t);
-  }, [o.ready, o.snapshot, offer, write]);
+  }, [ready, o.snapshot, offer, write]);
 
   // ...and is written at once when the tab is hidden or closed, where a
   // timer may never get to run.
@@ -105,7 +128,7 @@ export function useStoryDraft<F>(o: {
 
   // The preview tab asks for the story; the editor answers, and says when it closes.
   useEffect(() => {
-    if (!o.ready || typeof BroadcastChannel === "undefined") return;
+    if (!ready || typeof BroadcastChannel === "undefined") return;
     const ch = new BroadcastChannel(PREVIEW_CHANNEL);
     const post = (m: PreviewMessage) => { try { ch.postMessage(m); } catch { /* closed, or not cloneable */ } };
     const send = () => {
@@ -138,14 +161,14 @@ export function useStoryDraft<F>(o: {
       post({ type: "closed", key: pKey });
       ch.close();
     };
-  }, [o.ready, pKey]);
+  }, [ready, pKey]);
 
   // ...and again after each change, once a preview has asked.
   useEffect(() => {
-    if (!o.ready || !wanted.current) return;
+    if (!ready || !wanted.current) return;
     const t = window.setTimeout(() => sendRef.current?.(), PREVIEW_DELAY_MS);
     return () => window.clearTimeout(t);
-  }, [o.ready, o.snapshot]);
+  }, [ready, o.snapshot]);
 
   const restore = useCallback(() => {
     const kept = offerRef.current;
@@ -170,5 +193,7 @@ export function useStoryDraft<F>(o: {
     dismiss,
     clear,
     flush: write,
+    /** What the preview tab calls this story: its id, or a new story's slot. */
+    previewId: id,
   };
 }
