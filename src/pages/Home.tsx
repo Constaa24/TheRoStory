@@ -628,6 +628,43 @@ const Home: React.FC = () => {
             <NewsletterForm language={language} />
           </div>
         </section>
+
+        {/* V. ABOUT THIS SITE, in plain words. Google's brand check for the
+            sign-in screen reads the home page and needs it to say what the
+            site does and what an account is for; so does a new reader.
+            index.html says the same to a browser without JavaScript, and it
+            has to agree with Privacy ("Authentication providers"). */}
+        <section id="about" className="ed-container" style={{ paddingTop: 'clamp(64px, 8vw, 112px)' }}>
+          <div className="grid grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-[clamp(24px,4vw,56px)]">
+            <div>
+              <p className="rs-eyebrow" style={{ marginBottom: 12 }}>{en ? 'About this site' : 'Despre acest site'}</p>
+              <h2 className="rs-display m-0" style={{ fontSize: 'clamp(34px, 3.6vw, 52px)', lineHeight: 1.02 }}>
+                {en ? 'What The RoStory is.' : 'Ce este The RoStory.'}
+              </h2>
+            </div>
+            <div className="flex flex-col gap-4" style={{ fontSize: 18, lineHeight: 1.6, color: 'var(--text-dim)' }}>
+              <p className="m-0">
+                {en
+                  ? 'The RoStory is a free website for reading about Romania. It publishes essays, short stories, poems, picture stories and short films about the country’s history, places, traditions and people, in English and Romanian. You can browse them by theme or find them on a map.'
+                  : 'The RoStory este un site gratuit de lectură despre România. Publică eseuri, povestiri, poezii, povești în imagini și filme scurte despre istoria, locurile, tradițiile și oamenii țării, în română și în engleză. Le poți răsfoi pe teme sau le poți găsi pe hartă.'}
+              </p>
+              <p className="m-0">
+                {en
+                  ? 'You don’t need an account to read. With one, made with your email address or with Google, you can save stories to your own shelf and leave notes under them. From Google we receive only your name, email address and profile picture, and we use them only for your account here.'
+                  : 'Nu ai nevoie de cont ca să citești. Cu un cont, creat cu adresa de email sau cu Google, poți păstra povești pe raftul tău și poți lăsa note sub ele. De la Google primim doar numele, adresa de email și fotografia de profil și le folosim doar pentru contul tău de aici.'}
+              </p>
+              <p className="m-0">
+                {en
+                  ? 'The pictures and films are illustrations for the stories, made with AI by the people who run the site. Readers can’t generate pictures here, and nothing from your Google account is used to make them.'
+                  : 'Imaginile și filmele sunt ilustrații ale poveștilor, realizate cu AI de cei care se ocupă de site. Cititorii nu pot genera imagini aici, iar nimic din contul tău Google nu este folosit la realizarea lor.'}
+              </p>
+              <p className="m-0 flex flex-wrap gap-x-6 gap-y-2" style={{ fontFamily: 'var(--ui)', fontSize: 15, fontWeight: 600 }}>
+                <Link to="/privacy" className="rs-underline">{en ? 'Privacy policy' : 'Politica de confidențialitate'}</Link>
+                <Link to="/terms" className="rs-underline">{en ? 'Terms of service' : 'Termeni și condiții'}</Link>
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
     </>
   );

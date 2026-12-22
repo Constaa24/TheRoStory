@@ -63,7 +63,7 @@ const Privacy: React.FC = () => {
         },
         {
           heading: "Authentication providers",
-          body: "If you sign in with Google, Google sees that you authenticated to The RoStory. Beyond that, we only receive the basic profile fields (email, name, avatar) you've chosen to share with us. If you keep your Google profile picture, it is shown straight from Google's servers, so your browser fetches it from Google whenever it is displayed.",
+          body: "If you sign in with Google, Google sees that you authenticated to The RoStory. Beyond that, we only receive the basic profile fields (email, name, avatar) you've chosen to share with us. We use them only for your account: to create it, to sign you in, and to show your name on the notes you leave. We don't sell them, use them for advertising, or use them to make pictures. If you keep your Google profile picture, it is shown straight from Google's servers, so your browser fetches it from Google whenever it is displayed.",
         },
         {
           heading: "Your rights",
@@ -135,7 +135,7 @@ const Privacy: React.FC = () => {
         },
         {
           heading: "Furnizori de autentificare",
-          body: "Dacă te autentifici cu Google, Google va vedea că te-ai autentificat la The RoStory. Dincolo de aceasta, primim doar câmpurile de profil de bază (email, nume, avatar) pe care ai ales să le împărtășești cu noi. Dacă îți păstrezi fotografia de profil Google, ea este afișată direct de pe serverele Google, așa că browserul tău o descarcă de la Google de fiecare dată când apare.",
+          body: "Dacă te autentifici cu Google, Google va vedea că te-ai autentificat la The RoStory. Dincolo de aceasta, primim doar câmpurile de profil de bază (email, nume, avatar) pe care ai ales să le împărtășești cu noi. Le folosim doar pentru contul tău: ca să îl creăm, să te autentificăm și să îți arătăm numele la notele pe care le lași. Nu le vindem, nu le folosim pentru publicitate și nici la realizarea imaginilor. Dacă îți păstrezi fotografia de profil Google, ea este afișată direct de pe serverele Google, așa că browserul tău o descarcă de la Google de fiecare dată când apare.",
         },
         {
           heading: "Drepturile tale",
