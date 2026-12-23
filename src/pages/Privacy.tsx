@@ -20,9 +20,9 @@ const Privacy: React.FC = () => {
   // reads, flagging a note, and the newsletter draft at the desk; 2026-11-13
   // the editors' unsaved copy of a story; 2026-11-17 the page to return
   // to after signing in; 2026-12-20 a half-written note, kept in the tab;
-  // 2026-12-22 what Google's profile details are used for, and the legal
-  // basis for messages, flagged notes and audience measurement.
-  const lastUpdated = "2026-12-22";
+  // 2026-12-22 what Google's profile details are used for; 2026-12-23 the
+  // legal basis for messages, flagged notes and audience measurement.
+  const lastUpdated = "2026-12-23";
 
   const content = {
     en: {
