@@ -59,7 +59,7 @@ test.describe('nothing lies over what was opened last', () => {
 test.describe('the search on a short screen', () => {
   const search = async (page: Page) => {
     await page.goto('/support');
-    await page.getByRole('button', { name: 'Search the archive' }).first().click();
+    await page.getByRole('button', { name: 'Search the Archive' }).first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.type('Romania');
     const results = page.getByRole('option');

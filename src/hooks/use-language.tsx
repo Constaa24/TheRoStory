@@ -58,7 +58,7 @@ const translations = {
     "nav.profile": "Profile",
     "nav.map": "Atlas",
 
-    "nav.favorites": "Saved stories",
+    "nav.favorites": "Favorite Stories",
     "nav.dashboard": "Dashboard",
     "auth.welcomeBack": "Welcome back!",
     "auth.loginFailed": "You could not be signed in. Please try again.",
@@ -143,7 +143,7 @@ const translations = {
     "nav.profile": "Profil",
     "nav.map": "Atlas",
 
-    "nav.favorites": "Povești păstrate",
+    "nav.favorites": "Povești Favorite",
     "nav.dashboard": "Panou control",
     "auth.welcomeBack": "Bine ai revenit!",
     "auth.loginFailed": "Autentificarea nu a reușit. Te rugăm să încerci din nou.",

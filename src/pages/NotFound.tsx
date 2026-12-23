@@ -56,7 +56,7 @@ const NotFound: React.FC = () => {
             </p>
             <div className="flex flex-wrap gap-2.5">
               <Link to="/" className="rs-btn">{en ? 'Back to Stories' : 'Înapoi la Povești'}</Link>
-              <button type="button" className="rs-btn rs-btn-ghost" onClick={openSearch}>{en ? 'Search the archive' : 'Caută în arhivă'}</button>
+              <button type="button" className="rs-btn rs-btn-ghost" onClick={openSearch}>{en ? 'Search the Archive' : 'Caută în Arhivă'}</button>
               <button type="button" className="rs-btn rs-btn-ghost" onClick={random}>{en ? 'Wander the Archive' : 'Rătăcește prin Arhivă'}</button>
             </div>
           </div>

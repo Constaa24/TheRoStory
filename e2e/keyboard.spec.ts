@@ -75,7 +75,7 @@ test.describe('focus is always visible', () => {
 
 test.describe('search overlay', () => {
   const openSearch = async (page: import('@playwright/test').Page) => {
-    const trigger = page.getByRole('button', { name: /^(Search the archive|Caută în arhivă)$/ }).first();
+    const trigger = page.getByRole('button', { name: /^(Search the Archive|Caută în Arhivă)$/ }).first();
     await trigger.click();
     return trigger;
   };
@@ -84,7 +84,7 @@ test.describe('search overlay', () => {
     await page.goto('/');
     await expect(page.locator('main')).toBeVisible();
 
-    const trigger = page.getByRole('button', { name: /^(Search the archive|Caută în arhivă)$/ }).first();
+    const trigger = page.getByRole('button', { name: /^(Search the Archive|Caută în Arhivă)$/ }).first();
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     await trigger.click();
@@ -112,7 +112,7 @@ test.describe('search overlay', () => {
     await openSearch(page);
 
     const live = page.locator('[role="status"][aria-live="polite"]');
-    await page.getByRole('combobox', { name: /Search the archive|Caută în arhivă/ }).fill('a');
+    await page.getByRole('combobox', { name: /Search the Archive|Caută în Arhivă/ }).fill('a');
 
     // One character is below SEARCH_MIN_LENGTH, so the region should carry the
     // "keep typing" hint rather than silently staying blank.

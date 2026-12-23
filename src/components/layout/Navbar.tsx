@@ -177,7 +177,7 @@ export const Navbar: React.FC = () => {
               className="rs-pill"
             >
               <Search className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="sr-only min-[1280px]:not-sr-only min-[1280px]:whitespace-nowrap">{en ? "Search the archive" : "Caută în arhivă"}</span>
+              <span className="sr-only min-[1280px]:not-sr-only min-[1280px]:whitespace-nowrap">{en ? "Search the Archive" : "Caută în Arhivă"}</span>
               <kbd aria-hidden="true" className="rs-kbd hidden min-[1280px]:inline whitespace-nowrap">{isMac ? "⌘K" : "Ctrl K"}</kbd>
             </button>
 
@@ -228,10 +228,10 @@ export const Navbar: React.FC = () => {
                       </div>
                       <Thread style={{ opacity: 0.3 }} />
                       <div className="py-2">
-                        <AccountRow num={1} to="/profile?tab=settings" label={t("nav.profile")} sub={en ? "Account & settings" : "Cont și setări"} onNav={() => setProfileOpen(false)} />
-                        <AccountRow num={2} to="/profile?tab=favorites" label={t("nav.favorites")} sub={en ? "Your shelf" : "Raftul tău"} onNav={() => setProfileOpen(false)} />
+                        <AccountRow num={1} to="/profile?tab=settings" label={t("nav.profile")} sub={en ? "Account & Settings" : "Cont și Setări"} onNav={() => setProfileOpen(false)} />
+                        <AccountRow num={2} to="/profile?tab=favorites" label={t("nav.favorites")} sub={en ? "Your Shelf" : "Raftul tău"} onNav={() => setProfileOpen(false)} />
                         {showDashboard && (
-                          <AccountRow num={3} to="/admin" label={isAdmin ? t("nav.admin") : t("nav.dashboard")} sub={en ? "Editorial dashboard" : "Panou editorial"} onNav={() => setProfileOpen(false)} />
+                          <AccountRow num={3} to="/admin" label={isAdmin ? t("nav.admin") : t("nav.dashboard")} sub={en ? "Editorial Dashboard" : "Panou editorial"} onNav={() => setProfileOpen(false)} />
                         )}
                       </div>
                       <Thread style={{ opacity: 0.3 }} />
@@ -503,7 +503,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
           className="rs-search rs-in"
         >
           <div className="flex items-center justify-between gap-4" style={{ padding: "22px 26px 0" }}>
-            <p className="rs-kicker" id="nav-search-title">{en ? "Search the archive" : "Caută în arhivă"}</p>
+            <p className="rs-kicker" id="nav-search-title">{en ? "Search the Archive" : "Caută în Arhivă"}</p>
             <button type="button" onClick={onClose} className="sb-icon-btn grid" style={{ width: 36, height: 36 }} aria-label={en ? "Close search" : "Închide căutarea"}>
               <X className="w-[15px] h-[15px]" strokeWidth={1.75} />
             </button>
