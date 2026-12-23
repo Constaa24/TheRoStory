@@ -153,8 +153,8 @@ const ContactUs: React.FC = () => {
               <h1 className="rs-display" style={{ margin: '0 0 18px', fontSize: 'clamp(54px, 6.4vw, 96px)', lineHeight: 0.94 }}>{en ? 'Write to us.' : 'Scrie-ne.'}</h1>
               <p className="m-0" style={{ fontSize: 19, lineHeight: 1.6, color: 'var(--text-dim)' }}>
                 {en
-                  ? "Press, partnerships, corrections, an old letter you'd like to share — we'd love to hear from you."
-                  : 'Presă, parteneriate, corecturi, o scrisoare veche pe care vrei să o împarți — ne-ar plăcea să auzim de la tine.'}
+                  ? "Whether it's press, partnerships, corrections, or an old letter you'd like to share, we'd be glad to hear from you."
+                  : 'Fie că este vorba de presă, parteneriate, corecturi sau o scrisoare veche pe care doriți să o împărtășiți, ne-ar face plăcere să ne scrieți.'}
               </p>
             </div>
             <div style={{ padding: 22, border: '1px solid var(--line)', borderRadius: 20 }}>
