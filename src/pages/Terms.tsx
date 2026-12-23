@@ -117,7 +117,7 @@ const Terms: React.FC = () => {
         {
           id: "pictures",
           heading: "Imagini și filme",
-          body: "Toate imaginile și filmele de pe The RoStory sunt realizate cu inteligență artificială generativă. Sunt ilustrații — scene imaginate, inspirate de locuri, oameni și evenimente reale —, nu fotografii sau înregistrări documentare, așa că pot diferi de felul în care arată un loc sau în care s-a petrecut ceva. Fiecare poveste care conține una spune asta lângă titlu. Nu realizăm, nu publicăm și nu permitem imagini AI cu caracter sexual sau intim ale nimănui. Dacă observi o greșeală într-o poveste, scrie-ne la support@therostory.com.",
+          body: "Toate imaginile și filmele de pe The RoStory sunt realizate cu inteligență artificială generativă. Sunt ilustrații, scene imaginate, inspirate de locuri, oameni și evenimente reale, nu fotografii sau înregistrări documentare, așa că pot diferi de felul în care arată un loc sau în care s-a petrecut ceva. Fiecare poveste care conține una spune asta lângă titlu. Nu realizăm, nu publicăm și nu permitem imagini AI cu caracter sexual sau intim ale nimănui. Dacă observi o greșeală într-o poveste, scrie-ne la support@therostory.com.",
         },
         {
           heading: "Donații",
