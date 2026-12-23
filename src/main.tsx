@@ -30,6 +30,15 @@ window.addEventListener("unhandledrejection", (event) => {
   }
 });
 
+// A decorative picture that can't be loaded (no connection, a file that is
+// gone) leaves its frame plain; browsers would outline the hole (index.css).
+// Neither event bubbles, so both are caught on their way down.
+for (const outcome of ["error", "load"]) {
+  document.addEventListener(outcome, ({ target }) => {
+    if (target instanceof HTMLImageElement) target.toggleAttribute("data-failed", outcome === "error");
+  }, true);
+}
+
 // index.html ships fallback SEO tags for crawlers that don't run JavaScript.
 // Every routed page renders its own via PageHead, so drop the static ones
 // before React mounts — leaving them in produces duplicate (and for OG/

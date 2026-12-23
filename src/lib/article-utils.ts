@@ -188,7 +188,9 @@ const excerptText = (raw: string, maxLength: number, poem = false): string => {
     .split(CHAPTER_DELIMITER)
     .map((chapter) => chapter.replace(/^\s*#\s+[^\n]*\n?/, ''))
     .join(poem ? '\n' : ' ')
-    .replace(/[#*_>`]/g, ' ');
+    // Emphasis goes without a trace, or "it *rains*." became "it rains .".
+    .replace(/[*_`]/g, '')
+    .replace(/[#>]/g, ' ');
   if (poem) text = text.trim().replace(/[ \t]*\n\s*/g, ' / ');
   text = text.replace(/\s+/g, ' ').trim();
   if (text.length <= maxLength) return text;

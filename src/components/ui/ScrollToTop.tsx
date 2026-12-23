@@ -32,10 +32,10 @@ export const ScrollToTop: React.FC = () => {
   }, []);
 
   const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: scrollBehavior(),
-    });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    // The button hides once there: the keyboard goes up with the page, or its
+    // next step would be from the page's foot.
+    document.getElementById('main')?.focus({ preventScroll: true });
   };
 
   return (
@@ -45,7 +45,7 @@ export const ScrollToTop: React.FC = () => {
         onClick={scrollToTop}
         tabIndex={isVisible ? 0 : -1}
         aria-hidden={!isVisible}
-        className={cn('sb-icon-btn group transition-colors')}
+        className="sb-icon-btn group transition-colors"
         style={{ width: 48, height: 48, background: 'var(--paper)', borderColor: 'var(--gold-deep)', color: 'var(--gold)', boxShadow: 'var(--shadow-soft)' }}
         aria-label={language === 'en' ? 'Scroll to top' : 'Înapoi sus'}
       >

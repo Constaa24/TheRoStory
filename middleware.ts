@@ -54,6 +54,7 @@ type ArticleRow = {
   content_en: string | null;
   content_ro: string | null;
   type: string | null;
+  subtype: string | null;
   media_url: string | null;
   poster_url: string | null;
   media_urls: string[] | null;
@@ -69,17 +70,23 @@ const escapeHtml = (input: string): string =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
 
-// Mirrors src/lib/article-utils.ts:articleExcerpt — strip the chapter
-// delimiter and markdown-ish markers, collapse whitespace, clamp length.
-const excerpt = (text: string, maxLength: number): string => {
-  const clean = text
+/**
+ * The site's own excerpt (src/lib/article-utils.ts, excerptText, says why
+ * each step is there): middleware.test.ts fails when the two drift apart.
+ */
+export const excerpt = (raw: string, maxLength: number, poem: boolean): string => {
+  let text = raw
     .split(CHAPTER_DELIMITER)
-    .join(" ")
-    .replace(/[#*_>`]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (clean.length <= maxLength) return clean;
-  return clean.slice(0, maxLength).trimEnd() + "…";
+    .map((chapter) => chapter.replace(/^\s*#\s+[^\n]*\n?/, ""))
+    .join(poem ? "\n" : " ")
+    .replace(/[*_`]/g, "")
+    .replace(/[#>]/g, " ");
+  if (poem) text = text.trim().replace(/[ \t]*\n\s*/g, " / ");
+  text = text.replace(/\s+/g, " ").trim();
+  if (text.length <= maxLength) return text;
+  const cut = text.slice(0, maxLength + 1);
+  const atWord = /\s/.test(cut) ? cut.replace(/\s+\S*$/, "") : text.slice(0, maxLength);
+  return atWord.replace(/[\s.,;:!?/—–-]+$/, "") + "…";
 };
 
 // Mirrors src/lib/image-url.ts:storageOgImage. Not imported from there: this
@@ -145,7 +152,7 @@ const fetchRow = async <T>(query: string): Promise<T | null> => {
 
 const fetchArticle = (id: string) => fetchRow<ArticleRow>(
   `articles?id=eq.${encodeURIComponent(id)}&is_published=eq.true` +
-  "&select=id,title_en,title_ro,content_en,content_ro,type,media_url,poster_url,media_urls,created_at,updated_at",
+  "&select=id,title_en,title_ro,content_en,content_ro,type,subtype,media_url,poster_url,media_urls,created_at,updated_at",
 );
 
 const fetchShelfName = (id: string) => fetchRow<{ name_en: string | null; name_ro: string | null }>(
@@ -216,7 +223,7 @@ const articleCard = (article: ArticleRow, language: Lang): string => {
     : [article.title_en, article.title_ro, article.content_en, article.content_ro];
   return cardHtml({
     title: title || otherTitle || SITE_NAME,
-    description: excerpt(body || otherBody || "", 160) ||
+    description: excerpt(body || otherBody || "", 160, article.subtype === "poetry") ||
       (language === "ro"
         ? "Povestiri vizuale despre România — cultură, istorie, tradiții și locuri ascunse."
         : "Visual storytelling about Romania — culture, history, traditions, and hidden gems."),

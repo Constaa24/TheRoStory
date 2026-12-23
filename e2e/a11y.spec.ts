@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, signInAs, type Page } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
@@ -193,3 +193,31 @@ ${report(blocking)}
 `).toEqual([]);
   });
 }
+
+/** What only signed-in people see: the desk in each of its sections, the story editors and a profile. */
+const ROOMS = [
+  ...['overview', 'articles', 'categories', 'journeys', 'comments', 'users', 'newsletter', 'storage', 'permissions'].map((section) => `/admin?section=${section}`),
+  '/admin/text-story/create', '/admin/carousel-story/create', '/admin/video-story/create',
+  '/profile', '/profile?tab=settings',
+];
+
+for (const path of ROOMS) {
+  test(`${path} has no serious accessibility violations`, async ({ page, context, isMobile }) => {
+    await signInAs(context, 'admin');
+    // Dark on the phone and light on the computer, so each is measured once.
+    if (!isMobile) await page.addInitScript(() => window.localStorage.setItem('theme', 'light'));
+    await page.goto(path);
+    await settle(page);
+    const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    const blocking = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(blocking, `\n${path}\n${report(blocking)}\n`).toEqual([]);
+  });
+}
+
+test('in a high-contrast theme a chosen button still looks chosen', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/map?view=list');
+  const look = (pressed: boolean) => page.getByRole('main').getByRole('button', { pressed }).first()
+    .evaluate((button) => getComputedStyle(button).backgroundColor);
+  expect(await look(true)).not.toBe(await look(false));
+});

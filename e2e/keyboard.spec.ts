@@ -140,3 +140,53 @@ test.describe('landmarks', () => {
     await expect(main).toHaveAttribute('id', 'main');
   });
 });
+
+test.describe('the keyboard keeps its place', () => {
+  const VISUAL_ESSAY = '/article/art_car_1772204282927';
+  const press = async (page: import('@playwright/test').Page, times: number) => {
+    for (let i = 0; i < times; i++) await page.keyboard.press('Enter');
+  };
+
+  test('on a button that has reached its end', async ({ page }) => {
+    await page.goto(VISUAL_ESSAY);
+    const next = page.getByRole('button', { name: 'Next frame' });
+    await next.focus();
+    const frames = await page.locator('.rs-print-frames > li').count();
+    expect(frames).toBeGreaterThan(1);
+    await press(page, frames);
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    await expect(next).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Previous frame' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('on a button that is busy, and does not send twice', async ({ page }) => {
+    let sent = 0;
+    await page.route('**/functions/v1/newsletter-subscribe', async (route) => {
+      sent += 1;
+      await new Promise((r) => setTimeout(r, 300));
+      await route.fulfill({ status: 429, json: { error: 'too many' } });
+    });
+    await page.goto('/');
+    await page.getByLabel('Your email address').fill('reader@example.com');
+    const button = page.getByRole('button', { name: 'Send me the letters' });
+    await button.focus();
+    await press(page, 3);
+    await expect(page.locator('#nl-problem')).toBeVisible();
+    await expect(button).toBeFocused();
+    expect(sent).toBe(1);
+  });
+
+  test('going back up the page', async ({ page }) => {
+    await page.goto('/support');
+    const up = page.getByRole('button', { name: 'Scroll to top' });
+    // Again until it holds: while the page is still being built it is too short to scroll.
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' }));
+      await expect(up).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await up.focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page.locator('main')).toBeFocused();
+  });
+});
