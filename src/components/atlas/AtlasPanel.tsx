@@ -178,6 +178,7 @@ const AtlasPanel: React.FC<Props> = ({
                     <button
                       type="button"
                       className={`at-row${selected === s.id ? ' at-sel' : ''}${hover === s.id ? ' at-hot' : ''}`}
+                      data-back={s.id}
                       aria-pressed={selected === s.id}
                       onClick={() => onSelect(s.id)}
                       onPointerEnter={() => onHover(s.id)}
@@ -249,7 +250,7 @@ const AtlasPanel: React.FC<Props> = ({
             {ss.map((s, i) => (
               <li key={s.id}>
                 <span className="at-stop-no">{i + 1}</span>
-                <button type="button" className="at-stop" aria-current={i === stop ? 'step' : undefined} onClick={() => onStop(i)}>
+                <button type="button" className="at-stop" data-back={s.id} aria-current={i === stop ? 'step' : undefined} onClick={() => onStop(i)}>
                   {pick(s.title, lang)}
                   <span className="at-stop-where">{where(s)}</span>
                 </button>

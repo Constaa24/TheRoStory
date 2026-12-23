@@ -6,7 +6,8 @@ import { fetchAtlasArticles, fetchArticleText, fetchCategories, fetchJourneys } 
 import { useLanguage } from "@/hooks/use-language";
 import { PageHead } from "@/components/layout/PageHead";
 import { LoadError } from "@/components/ui/load-error";
-import { isAbortError } from "@/lib/utils";
+import { isAbortError, scrollBehavior } from "@/lib/utils";
+import { savedScroll } from "@/lib/scroll-memory";
 import { articleExcerpt, countLabel } from "@/lib/article-utils";
 import {
   buildTimeScale, centuriesSpanned, compareStories, filtersActive, formatYear,
@@ -37,6 +38,10 @@ type AtlasData = {
   categories: Category[];
 };
 
+/** Where a card was opened from: the map and its timeline, the list view, or
+ *  the panel beside them. Closing it gives the keyboard back to that place. */
+type Origin = "map" | "list" | "panel";
+
 type Play = { playing: boolean; year: number | null; pct: number };
 const NOT_PLAYING: Play = { playing: false, year: null, pct: 0 };
 
@@ -56,6 +61,11 @@ const MapPage: React.FC = () => {
   const wide = useMediaQuery("(min-width: 1024px)");
   const reduceMotion = useReducedMotion();
   const mapRef = useRef<AtlasMapHandle>(null);
+  const openedFrom = useRef<Origin>("map");
+  /** Set along with a card that should have the map showing above it. */
+  const reveal = useRef<ScrollBehavior | null>(null);
+  // Back from a story: ScrollToTopOnRoute puts the reader where they were.
+  const [returning] = useState(() => savedScroll(location.key) !== undefined);
 
   // ---------------------------------------------------------------- data
   const [data, setData] = useState<AtlasData | null>(null);
@@ -207,10 +217,12 @@ const MapPage: React.FC = () => {
     requestAnimationFrame(() => document.getElementById(CARD_TITLE_ID)?.focus({ preventScroll: wide }));
   }, [wide]);
 
-  const selectStory = useCallback((id: string, opts: { fly?: boolean; focus?: boolean } = {}) => {
+  const selectStory = useCallback((id: string, from: Origin, focus = true) => {
     const s = byId.get(id);
     if (!s) return;
     stopPlay();
+    openedFrom.current = from;
+    if (from === "map" && s.x != null) reveal.current = scrollBehavior();
     if (journey && journey.stops.includes(id)) setStop(journey.stops.indexOf(id));
     else {
       setJourneyId(null);
@@ -218,12 +230,14 @@ const MapPage: React.FC = () => {
     }
     setSelected(id);
     setSelectedCounty(null);
-    if (s.x != null && view === "map" && opts.fly !== false) mapRef.current?.focusStory(s);
-    if (opts.focus !== false) focusCardTitle();
+    if (s.x != null && view === "map") mapRef.current?.focusStory(s);
+    if (focus) focusCardTitle();
   }, [byId, journey, view, stopPlay, focusCardTitle]);
 
-  const selectCounty = useCallback((name: string) => {
+  const selectCounty = useCallback((name: string, from: Origin) => {
     stopPlay();
+    openedFrom.current = from;
+    if (from === "map") reveal.current = scrollBehavior();
     setSelectedCounty(name);
     setSelected(null);
     setJourneyId(null);
@@ -241,7 +255,7 @@ const MapPage: React.FC = () => {
       const d = (o.x - s.x!) ** 2 + (o.y! - s.y!) ** 2;
       if (d < bestD) { bestD = d; best = o; }
     }
-    if (best) selectStory(best.id);
+    if (best) selectStory(best.id, openedFrom.current);
   };
 
   const clearSelection = useCallback(() => {
@@ -250,21 +264,47 @@ const MapPage: React.FC = () => {
   }, []);
 
   // Closing a card takes its button away with it, so focus goes back to the
-  // map or, in the list view, to the row or county the card was opened from,
-  // instead of to the top of the page.
+  // map, or to the row or county the card was opened from, instead of to the
+  // top of the page.
   const closeCard = useCallback(() => {
     const opened = selected ?? selectedCounty;
+    const rows = openedFrom.current === "panel" ? ".at-panel" : view === "list" ? ".at-lv" : null;
     clearSelection();
-    if (view === "map") mapRef.current?.focus();
-    else if (opened) {
-      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-back="${CSS.escape(opened)}"]`)?.focus());
-    }
+    // The panel's list comes back only once the card has gone.
+    requestAnimationFrame(() => {
+      const row = rows && opened ? document.querySelector<HTMLElement>(`${rows} [data-back="${CSS.escape(opened)}"]`) : null;
+      if (row) row.focus();
+      else mapRef.current?.focus();
+    });
   }, [clearSelection, view, selected, selectedCounty]);
 
-  const goToStop = useCallback((j: Journey, i: number, fitAll = false) => {
+  // A phone's card covers the lower half of the screen, often with the whole
+  // map under it. Move the page just enough for the place it is about to show
+  // in the gap above it.
+  const sheetUp = !wide && !!(selected || selectedCounty);
+  useEffect(() => {
+    const behavior = reveal.current;
+    reveal.current = null;
+    if (!behavior || !sheetUp || view !== "map") return;
+    const spot = mapRef.current?.landing();
+    const sheet = document.querySelector<HTMLElement>(".at-sheet");
+    if (!spot || !sheet) return;
+    const top = document.querySelector(".ed-nav")?.getBoundingClientRect().bottom ?? 0;
+    // On a phone held sideways the card stands beside the map instead.
+    const bottom = window.innerHeight - (sheet.offsetWidth < window.innerWidth * 0.75 ? 0 : sheet.offsetHeight);
+    if (spot.y >= top + 36 && spot.y <= bottom - 36) return;
+    // The map starts under the header, unless that leaves the place under the
+    // card (a short phone): then the place goes in the middle of the gap.
+    const clear = top + spot.y - spot.top <= bottom - 36;
+    window.scrollBy({ top: clear ? spot.top - top : spot.y - (top + bottom) / 2, behavior });
+  });
+
+  const goToStop = useCallback((j: Journey, i: number, from: Origin, fitAll = false) => {
     const at = Math.max(0, Math.min(i, j.stops.length - 1));
     const s = byId.get(j.stops[at]);
     if (!s) return;
+    openedFrom.current = from;
+    if (from === "map") reveal.current = scrollBehavior();
     setStop(at);
     setSelected(s.id);
     setSelectedCounty(null);
@@ -285,7 +325,8 @@ const MapPage: React.FC = () => {
     setFormat(null);
     setRangeSel(null);
     setShowTimeless(true);
-    goToStop(j, at, true);
+    // A journey is drawn on the map, so that is where it starts.
+    goToStop(j, at, "map", true);
   }, [journeys, stopPlay, goToStop]);
 
   const leaveJourney = useCallback(() => {
@@ -386,9 +427,9 @@ const MapPage: React.FC = () => {
         setJourneyId(j.id);
         setTab("journeys");
         const at = Math.max(0, (Number(p.get("stop")) || 1) - 1);
-        goToStop(j, at, !p.has("stop"));
+        goToStop(j, at, "map", !p.has("stop"));
       } else if (storyId && byId.has(storyId)) {
-        selectStory(storyId, { focus: false });
+        selectStory(storyId, "map", false);
       } else if (county && COUNTY_GEO.some((c) => c.name === county)) {
         if (countiesWithStories.has(county)) {
           const pts = stories.filter((s) => s.county === county && s.x != null).map((s) => [s.x!, s.y!] as [number, number]);
@@ -396,9 +437,13 @@ const MapPage: React.FC = () => {
         } else {
           setSelectedCounty(county);
           setTab("unwritten");
+          reveal.current = "instant";
           mapRef.current?.fitCounty(county);
         }
       }
+      // The page is only just opening: no gliding, and none at all for a
+      // reader who is being put back where they were.
+      if (reveal.current) reveal.current = returning ? null : "instant";
     });
     // Runs once, when the data first arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -543,8 +588,8 @@ const MapPage: React.FC = () => {
                   selectedCounty={selectedCounty}
                   hover={hover}
                   onHover={setHover}
-                  onSelectStory={(id) => selectStory(id)}
-                  onSelectCounty={selectCounty}
+                  onSelectStory={(id) => selectStory(id, "map")}
+                  onSelectCounty={(name) => selectCounty(name, "map")}
                   countiesWithStories={countiesWithStories}
                   layers={layers}
                   onLayer={(id) => setLayers((l) => ({ ...l, [id]: !l[id] }))}
@@ -556,7 +601,7 @@ const MapPage: React.FC = () => {
                   hidden={view !== "map"}
                 />
                 {view === "list" && (
-                  <AtlasList list={list} scale={scale} selected={selected} onSelect={(id) => selectStory(id)} categoryName={categoryName} copy={copy} lang={lang} />
+                  <AtlasList list={list} scale={scale} selected={selected} onSelect={(id) => selectStory(id, "list")} categoryName={categoryName} copy={copy} lang={lang} />
                 )}
                 <AtlasTimeline
                   stories={stories}
@@ -570,7 +615,7 @@ const MapPage: React.FC = () => {
                   selected={selected}
                   hover={hover}
                   onHover={setHover}
-                  onSelect={(id) => selectStory(id)}
+                  onSelect={(id) => selectStory(id, "map")}
                   playing={play.playing}
                   cursorPct={play.year != null && play.year !== PLAY_DONE ? play.pct : null}
                   playLabel={playLabel}
@@ -599,15 +644,15 @@ const MapPage: React.FC = () => {
                 selectedCounty={selectedCounty}
                 hover={hover}
                 onHover={setHover}
-                onSelect={(id) => selectStory(id)}
-                onSelectCounty={selectCounty}
+                onSelect={(id) => selectStory(id, "panel")}
+                onSelectCounty={(name) => selectCounty(name, "panel")}
                 onBack={closeCard}
                 unwritten={unwritten}
                 journeys={journeys}
                 journey={journey}
                 stop={stop}
                 onStartJourney={startJourney}
-                onStop={(i) => journey && goToStop(journey, i)}
+                onStop={(i) => journey && goToStop(journey, i, "panel")}
                 onLeaveJourney={leaveJourney}
                 renderStoryCard={renderStoryCard}
                 copy={copy}

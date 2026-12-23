@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
+import { rememberScroll, savedScroll } from "@/lib/scroll-memory";
 
-// Per-session cache of scroll positions, keyed by history entry. Lets us
-// restore the reader's place on Back/Forward (e.g. article → back to a scrolled
-// list) while still resetting to the top for forward navigations.
-const scrollPositions = new Map<string, number>();
-
+/**
+ * A new page opens at its top; Back and Forward return to the place the
+ * reader left (a story → back to the middle of a list).
+ */
 export default function ScrollToTopOnRoute() {
   const { pathname, hash, key } = useLocation();
   const navigationType = useNavigationType(); // "POP" | "PUSH" | "REPLACE"
@@ -22,11 +22,17 @@ export default function ScrollToTopOnRoute() {
   }, []);
 
   // Continuously record the scroll position for the current history entry.
+  const recordedPathRef = useRef<string | null>(null);
   useEffect(() => {
-    const onScroll = () => { scrollPositions.set(key, window.scrollY); };
+    // Choosing a filter or a story on the Atlas changes the address but not
+    // the page: the new entry starts where the reader already is. Without
+    // this, leaving before the next scroll lost their place.
+    if (recordedPathRef.current === pathname && savedScroll(key) === undefined) rememberScroll(key);
+    recordedPathRef.current = pathname;
+    const onScroll = () => rememberScroll(key);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [key]);
+  }, [key, pathname]);
 
   // Keyed on pathname and hash only — so same-path query changes (e.g. the
   // home grid's ?page=N, which manages its own scroll) don't reset position.
@@ -55,7 +61,7 @@ export default function ScrollToTopOnRoute() {
       });
       return () => window.cancelAnimationFrame(frame);
     }
-    const saved = navigationType === "POP" ? scrollPositions.get(key) : undefined;
+    const saved = navigationType === "POP" ? savedScroll(key) : undefined;
     // Arriving on a page at one of its sections: the footer's
     // /privacy#cookies, or a link from outside (the first load is a POP with
     // nothing saved). Neither React Router nor the browser can scroll there,
@@ -74,14 +80,14 @@ export default function ScrollToTopOnRoute() {
       );
       return () => timers.forEach(window.clearTimeout);
     }
-    if (navigationType === "POP") {
+    if (saved) {
       // Restore the saved position. Some routes load content asynchronously, so
       // the page may not be tall enough to scroll to yet — re-apply over a few
       // frames until the layout settles. Bail the moment the user scrolls.
       let cancelled = false;
       const stop = () => { cancelled = true; };
       const timers = [0, 60, 150, 300, 500].map((delay) =>
-        window.setTimeout(() => { if (!cancelled) window.scrollTo(0, saved ?? 0); }, delay)
+        window.setTimeout(() => { if (!cancelled) window.scrollTo(0, saved); }, delay)
       );
       window.addEventListener("wheel", stop, { passive: true, once: true });
       window.addEventListener("touchmove", stop, { passive: true, once: true });
@@ -91,7 +97,7 @@ export default function ScrollToTopOnRoute() {
         window.removeEventListener("touchmove", stop);
       };
     }
-    // PUSH / REPLACE → a fresh navigation starts at the top.
+    // A new page, or one left at its top.
     window.scrollTo(0, 0);
     return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps

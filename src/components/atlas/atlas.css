@@ -617,12 +617,25 @@
 .at-sheet .at-card:has(.at-card-cover) > .at-card-cover { grid-column: 1; grid-row: 1 / 4; align-self: start; aspect-ratio: 5 / 6; border-radius: 50% 50% 12px 12px / 38% 38% 12px 12px; }
 .at-sheet .at-card:has(.at-card-cover) > :is(.rs-eyebrow, .at-card-title, .at-card-place) { grid-column: 2; }
 .at-sheet .at-card-kind { left: 50%; bottom: 7px; transform: translateX(-50%); padding: 3px 9px; font-size: 11px; white-space: nowrap; }
-.at-sheet .at-card-ex { margin-top: 10px; display: -webkit-box; overflow: hidden; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+.at-sheet .at-card-ex { margin-top: 10px; }
+.at-sheet .at-card:has(.at-card-cover) .at-card-ex { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+/* Room for those lines from the start, so the sheet doesn't grow over the
+   map when they arrive. */
+.at-sheet .at-card-ex-wait { min-height: 6.4em; }
 .at-sheet .at-card-actions { margin-top: 12px; gap: 8px; }
 .at-sheet .at-card-actions .at-btn-gold,
 .at-sheet .at-card-actions .at-btn-ghost { flex: 1 1 auto; padding-inline: 14px; }
 .at-sheet .at-card:has(.at-card-cover) .at-btn-gold { flex-basis: 100%; }
 .at-sheet .at-card-parts { margin-top: 10px; }
+/* A short phone gets two lines of the opening, to leave the map some room. */
+@media (max-height: 740px) {
+  .at-sheet .at-card:has(.at-card-cover) .at-card-ex { -webkit-line-clamp: 2; }
+  .at-sheet .at-card-ex-wait { min-height: 3.2em; }
+}
+/* A phone on its side has no height to share: the card stands beside the map. */
+@media (max-height: 500px) and (min-width: 640px) {
+  .at-sheet { left: 54%; max-height: calc(100vh - 84px); border-left: 1px solid var(--gold-deep); border-radius: 24px 0 0; }
+}
 
 /* ---------- notes ---------- */
 .at-notes { max-width: 760px; margin-top: 32px; padding-top: 18px; border-top: 1px dashed var(--line); }

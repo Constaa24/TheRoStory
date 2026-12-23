@@ -129,3 +129,165 @@ test('the timeline range is a pair of keyboard sliders', async ({ page }) => {
   await expect(from).toHaveAttribute('aria-valuenow', String(start));
   await expect(page).not.toHaveURL(/from=/);
 });
+
+/** Where the camera is: the map's own transform. */
+const camera = (page: Page) => page.locator('.at-svg > g').first().getAttribute('transform');
+
+test('taking hold of the map stops it flying', async ({ page }) => {
+  await open(page);
+  // The map at the top of the screen, so a phone's card doesn't cover it.
+  await page.locator('.at-frame').evaluate((frame) => frame.scrollIntoView({ behavior: 'instant' }));
+  const box = (await page.locator('.at-svg').boundingBox())!;
+  const sea = { x: box.x + box.width * 0.96, y: box.y + box.height * 0.3 };
+  const start = await camera(page);
+
+  // The first row flies the map to its story; the reader catches it halfway.
+  await page.locator('.at-row').first().evaluate((row: HTMLElement) => row.click());
+  await expect.poll(() => camera(page)).not.toBe(start);
+  await page.mouse.move(sea.x, sea.y);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  const caught = await camera(page);
+  await page.waitForTimeout(400);
+  expect(await camera(page)).toBe(caught);
+
+  await page.mouse.move(sea.x - 60, sea.y, { steps: 3 });
+  expect(await camera(page)).not.toBe(caught);
+  await page.mouse.up();
+});
+
+test('after a pinch, the finger still down goes on moving the map', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'needs fingers');
+  await open(page);
+  await page.locator('.at-svg').scrollIntoViewIfNeeded();
+  const box = (await page.locator('.at-svg').boundingBox())!;
+  const y = box.y + box.height * 0.5;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [id: number, x: number][]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x]) => ({ id, x: box.x + x, y })) });
+
+  const start = await camera(page);
+  await touch('touchStart', [0, 150], [1, 210]);
+  for (const d of [10, 25, 40, 55]) await touch('touchMove', [0, 150 - d], [1, 210 + d]);
+  const pinched = await camera(page);
+  expect(pinched).not.toBe(start);
+
+  await touch('touchEnd', [0, 95]);
+  for (const x of [105, 125, 145]) await touch('touchMove', [0, x]);
+  await expect.poll(() => camera(page)).not.toBe(pinched);
+  await touch('touchEnd');
+  // Letting go isn't a tap: nothing opens.
+  await expect(page.locator('#at-card-title')).toHaveCount(0);
+});
+
+test('a drag that starts on a pin moves the map, and a tap still opens the pin', async ({ page }) => {
+  await open(page);
+  await page.locator('.at-frame').evaluate((frame) => frame.scrollIntoView({ behavior: 'instant' }));
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  const frame = (await page.locator('.at-frame').boundingBox())!;
+  // Any pin well inside the map.
+  const spot = await page.locator('.at-pin:not([aria-hidden])').evaluateAll((pins, f) => {
+    for (const pin of pins) {
+      const r = pin.getBoundingClientRect();
+      const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+      if (x > f.x + 90 && x < f.x + f.width - 90 && y > f.y + 90 && y < f.y + f.height - 60 && document.elementFromPoint(x, y)?.closest('.at-pin') === pin) return { x, y };
+    }
+    return null;
+  }, frame);
+  expect(spot).not.toBeNull();
+
+  const before = await camera(page);
+  await page.mouse.move(spot!.x, spot!.y);
+  await page.mouse.down();
+  await page.mouse.move(spot!.x + 40, spot!.y + 10, { steps: 4 });
+  await page.mouse.up();
+  expect(await camera(page)).not.toBe(before);
+  await expect(page.locator('#at-card-title')).toHaveCount(0);
+
+  await page.mouse.click(spot!.x + 40, spot!.y + 10);
+  await expect(page.locator('#at-card-title')).toBeVisible();
+});
+
+test('on a phone the pin and the journey show above the card', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a wide screen has the card beside the map');
+  /** How far inside the gap between the header and the card a place is. */
+  const clearance = (selector: string) => page.locator(selector).evaluateAll((pins) => {
+    const top = document.querySelector('.ed-nav')!.getBoundingClientRect().bottom;
+    const bottom = window.innerHeight - document.querySelector<HTMLElement>('.at-sheet')!.offsetHeight;
+    return pins.length ? Math.min(...pins.map((pin) => {
+      const r = pin.getBoundingClientRect();
+      const y = r.y + r.height / 2;
+      return Math.min(y - top, bottom - y);
+    })) : null;
+  });
+
+  // From a link: the card used to open over the whole map.
+  await open(page);
+  await page.locator('.at-row').nth(4).evaluate((row: HTMLElement) => row.click());
+  await expect(page).toHaveURL(/story=/);
+  const link = page.url();
+  await page.goto('about:blank');
+  await page.goto(link);
+  await expect(page.locator('.at-pin.at-sel')).toBeVisible();
+  await expect.poll(() => clearance('.at-pin.at-sel')).toBeGreaterThan(30);
+
+  // A journey starts from below the map, and is drawn on it.
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  const journeys = page.locator('#at-tab-journeys');
+  test.skip(!(await journeys.count()), 'no journeys in this environment');
+  await journeys.click();
+  await page.getByRole('button', { name: 'Start the journey' }).first().click();
+  await expect(page.locator('.at-pin:has(.at-pin-num)').first()).toBeVisible();
+  await expect.poll(() => clearance('.at-pin:has(.at-pin-num)')).toBeGreaterThan(10);
+});
+
+test('back from a story returns to the same place in the list', async ({ page }) => {
+  await open(page);
+  const row = page.locator('.at-row').nth(9);
+  await row.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(200);
+  await row.evaluate((r: HTMLElement) => r.click());
+  await expect(page.locator('#at-card-title')).toBeVisible();
+  const place = await page.evaluate(() => Math.round(window.scrollY));
+  await page.locator('a.at-btn-gold[href*="/article/"]').evaluate((a: HTMLElement) => a.click());
+  await expect(page).toHaveURL(/\/article\//);
+  await page.goBack();
+  await expect(page.locator('#at-card-title')).toBeVisible();
+  // It went back to the top: choosing a story had changed the address.
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(place);
+});
+
+test('closing a story in the list gives the keyboard back its row', async ({ page, isMobile }) => {
+  await open(page, '/map?view=list');
+  const row = page.locator('.at-lv-title').nth(3);
+  await row.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#at-card-title')).toBeFocused();
+  if (isMobile) await page.locator('.at-card').getByRole('button', { name: 'Close' }).click();
+  else await page.keyboard.press('Escape');
+  await expect(row).toBeFocused();
+});
+
+test('years from a link that are off the timeline filter nothing', async ({ page }) => {
+  await open(page);
+  const all = await matchCount(page);
+  await open(page, '/map?from=5000&to=6000');
+  await expect(page.locator('.at-af-chip[data-clear="range"]')).toHaveCount(0);
+  expect(await matchCount(page)).toBe(all);
+});
+
+test('the timeline plays on from where it was after a while in another tab', async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  const play = page.locator('.at-play');
+  test.skip(!(await play.count()), 'no story has a date in this environment');
+  await play.click();
+  await page.clock.runFor(1000);
+  await expect(page.locator('.at-readout-yr')).not.toHaveText('');
+  // Half a minute with no frames drawn, then the tab is looked at again.
+  await page.clock.fastForward(30_000);
+  await page.clock.runFor(100);
+  await expect(page.locator('.at-readout-yr')).toHaveText(/\d/);
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
+});

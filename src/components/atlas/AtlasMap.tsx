@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import geo from '@/lib/atlas/atlas-geo.json';
+import { layoutPins, type Cluster, type View } from '@/lib/atlas/layout';
 import { invert, project, PLATE_H as H, PLATE_W as W } from '@/lib/atlas/projection';
 import { COUNTY_GEO, countyBBox, kindName, pick, whenOf, type AtlasStory, type Lang } from '@/lib/atlas/model';
 import { countLabel } from '@/lib/article-utils';
@@ -10,7 +11,7 @@ import { STAR_PATH } from './glyphs';
 /**
  * Past about 14x the county data's ~2-unit seams would show, so zoom stops
  * there; stories still too close to tell apart at that scale fan out
- * instead (see the spider in `layout` below).
+ * instead (see layoutPins).
  */
 const MAX_K = 14;
 /**
@@ -30,6 +31,9 @@ export type AtlasMapHandle = {
   fitCounty: (name: string) => void;
   reset: () => void;
   focus: () => void;
+  /** In client pixels: the top of the map, and how far down the screen the
+   *  place last flown to ends up, so a phone can show it clear of its card. */
+  landing: () => { top: number; y: number } | null;
 };
 
 type Props = {
@@ -56,8 +60,6 @@ type Props = {
   reduceMotion: boolean;
   hidden: boolean;
 };
-
-type View = { k: number; tx: number; ty: number };
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const clampView = (v: View): View => {
@@ -141,9 +143,6 @@ const LAYERS: [keyof AtlasLayers, 'layerRivers' | 'layerRegions' | 'layerUnwritt
   ['unwritten', 'layerUnwritten'],
 ];
 
-type Placed = AtlasStory & { sx: number; sy: number; dim: boolean };
-type Cluster = { key: string; x: number; y: number; m: Placed[] };
-
 const AtlasMap: React.FC<Props> = ({
   ref, stories, shown, stops, journeyKey, selected, selectedCounty, hover, onHover, onSelectStory, onSelectCounty,
   countiesWithStories, layers, onLayer, copy, lang, playing, readout, reduceMotion, hidden,
@@ -162,6 +161,8 @@ const AtlasMap: React.FC<Props> = ({
   const [spider, setSpider] = useState<string | null>(null);
   const [wheelHint, setWheelHint] = useState(false);
   const flight = useRef<number | null>(null);
+  /** The height on the plate at which the last flight's destination lands. */
+  const aim = useRef(H / 2);
   const key = usePopover();
   const layerPop = usePopover();
 
@@ -197,6 +198,7 @@ const AtlasMap: React.FC<Props> = ({
     // was asked for put a capped flight off-centre.
     const k = clamp(nk, 1, MAX_K);
     const end = clampView({ k, tx: W / 2 - cx * k, ty: H / 2 - cy * k });
+    aim.current = cy * k + end.ty;
     land();
     if (live.current.reduceMotion) { setView(end); return; }
     const start = viewRef.current;
@@ -229,10 +231,7 @@ const AtlasMap: React.FC<Props> = ({
 
   // The zoom for a chosen story: FOCUS_K, or closer if the reader is already
   // closer. Neighbours still too near to tell apart there merge into a
-  // numbered cluster beside the chosen pin (see `layout`). This used to work
-  // out the zoom that would separate the nearest neighbour, then cap it at a
-  // floor of 3 and a ceiling of FOCUS_K (2.6) — so the result was always
-  // FOCUS_K and the distance it measured never counted.
+  // numbered cluster beside the chosen pin (see layoutPins).
   const focusZoom = useCallback(() => clamp(Math.max(viewRef.current.k, FOCUS_K), 1, MAX_K), []);
 
   const zoomAt = useCallback((px: number, py: number, f: number) => {
@@ -252,59 +251,21 @@ const AtlasMap: React.FC<Props> = ({
     },
     reset: () => { setSpider(null); flyTo(W / 2, H / 2, 1); },
     focus: () => frameRef.current?.focus({ preventScroll: true }),
+    landing: () => {
+      const frame = frameRef.current?.getBoundingClientRect();
+      const svg = svgRef.current?.getBoundingClientRect();
+      if (!frame || !svg?.height) return null;
+      return { top: frame.top, y: svg.top + (aim.current * svg.height) / H };
+    },
   }), [flyTo, fitPoints, focusZoom]);
 
   const toScreen = (x: number, y: number): [number, number] => [x * view.k + view.tx, y * view.k + view.ty];
 
   // ---------------------------------------------------------------- pins
-  const layout = useMemo(() => {
-    const stopSet = stops ? new Set(stops) : null;
-    const visible: Placed[] = [];
-    for (const s of stories) {
-      if (s.x == null) continue;
-      const isStop = !!stopSet?.has(s.id);
-      if (!isStop && !shown.has(s.id)) continue;
-      visible.push({ ...s, sx: s.x * view.k + view.tx, sy: s.y! * view.k + view.ty, dim: !!stopSet && !isStop });
-    }
-    // Pins that would overlap on screen merge into a numbered cluster —
-    // never the selected story or a journey stop, so whatever the reader is
-    // following stays in view (unless it belongs to a fanned-out group).
-    const spiderSet = spider ? new Set(spider.split('|')) : null;
-    const R = 22 * us;
-    const groups: { x: number; y: number; m: Placed[] }[] = [];
-    const single: Placed[] = [];
-    for (const s of visible) {
-      const alone = s.dim || !!stopSet?.has(s.id) || (s.id === selected && !spiderSet?.has(s.id));
-      if (alone) { single.push(s); continue; }
-      const g = groups.find((c) => Math.hypot(c.x - s.sx, c.y - s.sy) < R);
-      if (g) {
-        g.m.push(s);
-        g.x = g.m.reduce((a, o) => a + o.sx, 0) / g.m.length;
-        g.y = g.m.reduce((a, o) => a + o.sy, 0) / g.m.length;
-      } else groups.push({ x: s.sx, y: s.sy, m: [s] });
-    }
-    const placed = new Map<string, Placed>(single.map((s) => [s.id, s]));
-    const legs: { x1: number; y1: number; x2: number; y2: number }[] = [];
-    const clusters: Cluster[] = [];
-    for (const g of groups) {
-      if (g.m.length === 1) { placed.set(g.m[0].id, g.m[0]); continue; }
-      // Stories that share a spot never separate by zooming, so their group
-      // fans out round its centre, each with a leg back to its true place.
-      if (spiderSet && g.m.some((s) => spiderSet.has(s.id))) {
-        const n = g.m.length;
-        const r = (n <= 2 ? 24 : n <= 4 ? 30 : 40) * us;
-        g.m.forEach((s, i) => {
-          const a = -Math.PI / 2 + (i * 2 * Math.PI) / n + (n === 2 ? Math.PI / 2 : 0);
-          const fanned = { ...s, sx: g.x + r * Math.cos(a), sy: g.y + r * Math.sin(a) };
-          legs.push({ x1: s.sx, y1: s.sy, x2: fanned.sx, y2: fanned.sy });
-          placed.set(s.id, fanned);
-        });
-      } else {
-        clusters.push({ key: g.m.map((s) => s.id).sort().join('|'), x: g.x, y: g.y, m: g.m });
-      }
-    }
-    return { placed, legs, clusters };
-  }, [stories, shown, stops, selected, spider, view, us]);
+  const layout = useMemo(
+    () => layoutPins({ stories, shown, stops, selected, spider, view, us }),
+    [stories, shown, stops, selected, spider, view, us]
+  );
 
   const openCluster = (c: Cluster, wasFocused: boolean) => {
     const ms = c.m;
@@ -327,6 +288,9 @@ const AtlasMap: React.FC<Props> = ({
   };
 
   // ---------------------------------------------------------------- gestures
+  // A press may begin anywhere on the map, pins included: on a phone they
+  // cover much of it, and a pinch or a drag that started on one did nothing.
+  // Only a press that never moved counts as a tap.
   const gesture = useRef<{
     pointers: Map<number, { x: number; y: number }>;
     drag: { start: { x: number; y: number }; tx: number; ty: number } | null;
@@ -340,19 +304,34 @@ const AtlasMap: React.FC<Props> = ({
     const r = svgRef.current!.getBoundingClientRect();
     return { x: (e.clientX - r.left) * usRef.current, y: (e.clientY - r.top) * usRef.current };
   }, []);
-  const isControl = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.at-pin, .at-cluster, .at-zoom, .at-tools');
+  const isControl = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.at-zoom, .at-tools');
+  const isPin = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.at-pin, .at-cluster');
+  /** Keeps a pointer's events coming to the map wherever it goes. */
+  const hold = (id: number) => { try { frameRef.current?.setPointerCapture(id); } catch { /* capture is best-effort */ } };
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (isControl(e.target)) return;
     land();
     const g = gesture.current;
-    g.downTarget = e.target as Element;
+    // A first finger starts afresh, even if the end of the last press never
+    // reached the map.
+    if (e.isPrimary) g.pointers.clear();
     g.pointers.set(e.pointerId, toPlate(e));
-    try { frameRef.current?.setPointerCapture(e.pointerId); } catch { /* capture is best-effort */ }
-    g.moved = false;
     const v = viewRef.current;
-    if (g.pointers.size === 1) g.drag = { start: toPlate(e), tx: v.tx, ty: v.ty };
+    if (g.pointers.size === 1) {
+      g.moved = false;
+      g.pinch = null;
+      g.downTarget = e.target as Element;
+      g.drag = { start: toPlate(e), tx: v.tx, ty: v.ty };
+      // A pin has to get its own click if this turns out to be a tap, so the
+      // map takes hold of that press only once it moves.
+      if (!isPin(e.target)) hold(e.pointerId);
+      return;
+    }
+    // Two fingers are never a tap.
+    g.moved = true;
+    g.pointers.forEach((_, id) => hold(id));
     if (g.pointers.size === 2) {
       const [a, b] = [...g.pointers.values()];
       g.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, k: v.k, tx: v.tx, ty: v.ty, m: [(a.x + b.x) / 2, (a.y + b.y) / 2] };
@@ -374,8 +353,12 @@ const AtlasMap: React.FC<Props> = ({
       const p = toPlate(e);
       const dx = p.x - g.drag.start.x;
       const dy = p.y - g.drag.start.y;
-      if (!g.moved && Math.hypot(dx, dy) < 4 * usRef.current) return;
-      if (!g.moved) setDragging(true);
+      if (!g.moved) {
+        // A finger wobbles more than a mouse does.
+        if (Math.hypot(dx, dy) < (e.pointerType === 'touch' ? 8 : 4) * usRef.current) return;
+        hold(e.pointerId);
+        setDragging(true);
+      }
       g.moved = true;
       setView(clampView({ ...viewRef.current, tx: g.drag.tx + dx, ty: g.drag.ty + dy }));
     }
@@ -394,7 +377,7 @@ const AtlasMap: React.FC<Props> = ({
       return;
     }
     setDragging(false);
-    if (!g.moved && e.type === 'pointerup' && g.downTarget) {
+    if (!g.moved && e.type === 'pointerup' && g.downTarget && !isPin(g.downTarget)) {
       if (spider) setSpider(null);
       const county = g.downTarget.closest?.('path[data-county]') as SVGPathElement | null;
       const name = county?.dataset.county;
@@ -406,6 +389,11 @@ const AtlasMap: React.FC<Props> = ({
     }
     g.drag = null;
     g.downTarget = null;
+  };
+  // Some browsers still click the pin a drag began on. (A click from the
+  // keyboard or a screen reader has no `detail` and always counts.)
+  const onClickCapture = (e: React.MouseEvent) => {
+    if (e.detail > 0 && gesture.current.moved && isPin(e.target)) e.stopPropagation();
   };
 
   // Wheel zoom needs a non-passive listener, which React can't attach.
@@ -490,9 +478,7 @@ const AtlasMap: React.FC<Props> = ({
   });
 
   const stopIndex = (id: string) => (stops ? stops.indexOf(id) : -1);
-  const journeyPts = stops
-    ? stops.map((id) => stories.find((s) => s.id === id)).filter((s): s is AtlasStory => !!s && s.x != null).map((s) => toScreen(s.x!, s.y!))
-    : [];
+  const journeyPts = (stops ?? []).flatMap((id) => { const p = layout.placed.get(id); return p ? [[p.sx, p.sy]] : []; });
 
   const label = (x: number, y: number) => `translate(${x} ${y}) scale(${us})`;
 
@@ -517,7 +503,8 @@ const AtlasMap: React.FC<Props> = ({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
-      onDoubleClick={(e) => { if (isControl(e.target)) return; const p = toPlate(e); zoomAt(p.x, p.y, 2); }}
+      onClickCapture={onClickCapture}
+      onDoubleClick={(e) => { if (isControl(e.target) || isPin(e.target)) return; const p = toPlate(e); zoomAt(p.x, p.y, 2); }}
       onKeyDown={onKeyDown}
     >
       <svg ref={svgRef} className={`at-svg${playing ? ' at-playing' : ''}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="group">
