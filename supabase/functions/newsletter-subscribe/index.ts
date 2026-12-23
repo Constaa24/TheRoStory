@@ -212,8 +212,8 @@ Deno.serve(async (req) => {
           from: FROM,
           to: [safeEmail],
           subject: lang === "ro"
-            ? "Confirmă-ți abonarea — The RoStory"
-            : "Confirm your subscription — The RoStory",
+            ? "Confirmă-ți abonarea - The RoStory"
+            : "Confirm your subscription - The RoStory",
           html: confirmEmailHtml(confirmUrl, lang),
           text: confirmEmailText(confirmUrl, lang),
         }),
