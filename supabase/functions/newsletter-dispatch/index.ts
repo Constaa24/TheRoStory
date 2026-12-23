@@ -4,6 +4,7 @@ import { getCorsHeaders, isAllowedOrigin } from "../_shared/cors.ts";
 import { createRateLimiter, getClientIp } from "../_shared/rate-limit.ts";
 import { jsonResponse } from "../_shared/http.ts";
 import { fillNewsletterSegment, newsletterSegmentId } from "../_shared/resend-segment.ts";
+import { emailPage, escapeHtml, languageOf } from "../_shared/email-page.ts";
 
 // The desk's dispatch (the redesign's AdminApp, Newsletter): a letter with
 // the stories it points to, sent to every confirmed subscriber.
@@ -26,8 +27,6 @@ const RESEND_GUARD_MS = 10 * 60 * 1000;
 
 const rateLimiter = createRateLimiter({ globalKey: "__rostoryDispatchRateLimit", windowMs: 60_000, max: 6 });
 
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 type Story = {
   id: string; title_en: string | null; title_ro: string | null; type: string | null;
@@ -54,10 +53,13 @@ const coverOf = (s: Story): string | null => {
     : raw;
 };
 
+/** A table that only places things, so it isn't read out as one. */
+const TABLE = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"`;
+
 /** The letter as email-safe HTML: tables, inline styles, absolute links. */
 const letterHtml = (subject: string, body: string, stories: Story[], unsubscribe: string) => {
   const paragraphs = body.trim().split(/\n\s*\n/).map((p) =>
-    `<p style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.65;color:#2a241b;">${escapeHtml(p.trim()).replace(/\n/g, "<br>")}</p>`
+    `<p lang="${languageOf(p)}" style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.65;color:#2a241b;">${escapeHtml(p.trim()).replace(/\n/g, "<br>")}</p>`
   ).join("");
   const storyRows = stories.map((s) => {
     // The letter goes to readers of both languages, so each title links to
@@ -70,40 +72,38 @@ const letterHtml = (subject: string, body: string, stories: Story[], unsubscribe
     const placeRo = s.place_name_ro || s.location || "";
     const where = placeEn && placeRo && placeEn !== placeRo ? `${placeEn} · ${placeRo}` : placeEn || placeRo;
     const leadUrl = s.title_en ? enUrl : roUrl;
+    const title = escapeHtml(s.title_en || s.title_ro || "");
     return `<tr><td style="padding-top:14px;padding-bottom:14px;border-top:1px solid #e6dcc8;">
-      <table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
-        ${cover ? `<td width="${THUMB_W}" valign="top" style="padding-right:16px;"><a href="${leadUrl}"><img src="${escapeHtml(cover)}" width="${THUMB_W}" height="${THUMB_H}" alt="" border="0" style="display:block;width:${THUMB_W}px;height:${THUMB_H}px;border-radius:36px 36px 6px 6px;"></a></td>` : ""}
+      ${TABLE}><tr>
+        ${cover ? `<td width="${THUMB_W}" valign="top" style="padding-right:16px;"><a href="${leadUrl}"><img src="${escapeHtml(cover)}" width="${THUMB_W}" height="${THUMB_H}" alt="${title}" border="0" style="display:block;width:${THUMB_W}px;height:${THUMB_H}px;border-radius:36px 36px 6px 6px;font-family:Arial,Helvetica,sans-serif;font-size:10px;line-height:1.3;color:#7a5f30;"></a></td>` : ""}
         <td valign="top">
-          ${where ? `<p style="margin:0 0 4px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;color:#8a6d3b;font-weight:bold;">${escapeHtml(where)}</p>` : ""}
-          <a href="${leadUrl}" style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.25;color:#1a1611;text-decoration:none;">${escapeHtml(s.title_en || s.title_ro || "")}</a>
+          ${where ? `<p style="margin:0 0 4px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.4;color:#7a5f30;font-weight:bold;">${escapeHtml(where)}</p>` : ""}
+          <a href="${leadUrl}" style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.25;color:#1a1611;text-decoration:none;">${title}</a>
           ${s.title_en && s.title_ro && s.title_ro !== s.title_en ? `<p style="margin:4px 0 0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px;line-height:1.4;"><a href="${roUrl}" lang="ro" style="color:#6b5f4c;text-decoration:none;">${escapeHtml(s.title_ro)}</a></p>` : ""}
         </td>
       </tr></table>
     </td></tr>`;
   }).join("");
-  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta http-equiv="X-UA-Compatible" content="IE=edge"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:0;background-color:#f6f1e6;">
-<table cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#f6f1e6" style="background-color:#f6f1e6;"><tr><td align="center" style="padding-top:32px;padding-bottom:32px;padding-left:16px;padding-right:16px;">
-  <table cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:600px;">
+  return emailPage({ lang: "en", title: subject, background: "#f6f1e6", body: `${TABLE} bgcolor="#f6f1e6" style="background-color:#f6f1e6;"><tr><td align="center" style="padding-top:32px;padding-bottom:32px;padding-left:16px;padding-right:16px;">
+  ${TABLE} style="max-width:600px;">
     <tr><td style="padding-bottom:20px;border-bottom:2px dashed #c9a96e;">
-      <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:26px;line-height:1.2;color:#8a6d3b;">The RoStory</p>
-      <p style="margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.4;letter-spacing:2px;text-transform:uppercase;color:#8a6d3b;font-weight:bold;">The dispatch · Buletinul</p>
+      <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:26px;line-height:1.2;color:#7a5f30;">The RoStory</p>
+      <p style="margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.4;letter-spacing:2px;text-transform:uppercase;color:#7a5f30;font-weight:bold;">The dispatch · <span lang="ro">Buletinul</span></p>
     </td></tr>
     <tr><td style="padding-top:28px;">
-      <h1 style="margin:0 0 20px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:30px;line-height:1.15;color:#1a1611;">${escapeHtml(subject)}</h1>
+      <h1 lang="${languageOf(subject)}" style="margin:0 0 20px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:30px;line-height:1.15;color:#1a1611;">${escapeHtml(subject)}</h1>
       ${paragraphs}
     </td></tr>
-    ${stories.length ? `<tr><td style="padding-top:12px;"><table cellpadding="0" cellspacing="0" border="0" width="100%">${storyRows}</table></td></tr>` : ""}
+    ${stories.length ? `<tr><td style="padding-top:12px;">${TABLE}>${storyRows}</table></td></tr>` : ""}
     <tr><td style="padding-top:28px;border-top:1px solid #e6dcc8;">
-      <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#8b7f6c;">
-        You're receiving this because you confirmed a subscription at <a href="${SITE_URL}" style="color:#8a6d3b;">therostory.com</a>.
-        Primești acest email pentru că ți-ai confirmat abonarea pe therostory.com.<br>
-        <a href="${unsubscribe}" style="color:#8a6d3b;">Unsubscribe · Dezabonează-te</a>
+      <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#6b5f4c;">
+        You're receiving this because you confirmed a subscription at <a href="${SITE_URL}" style="color:#7a5f30;">therostory.com</a>.
+        <span lang="ro">Primești acest email pentru că ți-ai confirmat abonarea pe therostory.com.</span><br>
+        <a href="${unsubscribe}" style="color:#7a5f30;">Unsubscribe · <span lang="ro">Dezabonează-te</span></a>
       </p>
     </td></tr>
   </table>
-</td></tr></table>
-</body></html>`;
+</td></tr></table>` });
 };
 
 const letterText = (subject: string, body: string, stories: Story[], unsubscribe: string) =>

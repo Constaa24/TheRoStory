@@ -2,15 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { getCorsHeaders, isAllowedOrigin } from "../_shared/cors.ts";
 import { createRateLimiter, getClientIp } from "../_shared/rate-limit.ts";
 import { jsonResponse } from "../_shared/http.ts";
-
-function escapeHtml(input: string) {
-  return input
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
+import { emailPage, escapeHtml } from "../_shared/email-page.ts";
 
 // Replace control chars (notably CR/LF) in name/subject so a crafted value
 // can't smuggle extra lines into the email Subject header. Resend builds
@@ -106,9 +98,9 @@ Deno.serve(async (req) => {
     const emailSubject = safeSubject
       ? `[${safeSubject}] New message from ${safeName}`
       : `New message from ${safeName}`;
-    const html = `
-      <div style="font-family: Arial, sans-serif; line-height: 1.5;">
-        <h2>New Contact Form Message</h2>
+    const html = emailPage({ lang: "en", title: emailSubject, body: `
+      <div style="padding: 24px; font-family: Arial, sans-serif; line-height: 1.5;">
+        <h1 style="margin-top: 0; font-size: 22px;">New Contact Form Message</h1>
         <p><strong>Name:</strong> ${escapeHtml(safeName)}</p>
         <p><strong>Email:</strong> ${escapeHtml(safeEmail)}</p>
         ${safeSubject ? `<p><strong>Subject:</strong> ${escapeHtml(safeSubject)}</p>` : ''}
@@ -116,8 +108,7 @@ Deno.serve(async (req) => {
         <pre style="white-space: pre-wrap; padding: 12px; border: 1px solid #eee; border-radius: 8px;">${escapeHtml(
           safeMessage
         )}</pre>
-      </div>
-    `;
+      </div>` });
 
     // The same in plain text: some mail apps show only that, and a letter
     // without it looks more like spam.

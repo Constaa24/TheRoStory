@@ -4,6 +4,7 @@ import { getCorsHeaders, isAllowedOrigin } from "../_shared/cors.ts";
 import { createRateLimiter, getClientIp } from "../_shared/rate-limit.ts";
 import { jsonResponse as json } from "../_shared/http.ts";
 import { isWaiting, tokenToSend } from "../_shared/newsletter-request.ts";
+import { emailPage } from "../_shared/email-page.ts";
 
 // Per-IP rate limiter (shared implementation in _shared/rate-limit.ts).
 const rateLimiter = createRateLimiter({
@@ -48,19 +49,19 @@ const confirmEmailHtml = (confirmUrl: string, lang: "en" | "ro") => {
         button: "Confirm subscription",
         ignore: "If you didn't request this, you can safely ignore this email — nothing is sent without confirmation.",
       };
-  return `
+  return emailPage({ lang, title: copy.title, body: `
     <div style="font-family: Georgia, serif; max-width: 520px; margin: 0 auto; padding: 32px 24px; color: #222;">
-      <h1 style="font-style: italic; font-size: 26px; margin: 0 0 16px;">The RoStory</h1>
-      <h2 style="font-size: 20px; margin: 0 0 12px;">${copy.title}</h2>
+      <p style="font-style: italic; font-size: 26px; margin: 0 0 16px;">The RoStory</p>
+      <h1 style="font-size: 20px; margin: 0 0 12px;">${copy.title}</h1>
       <p style="line-height: 1.6; margin: 0 0 24px;">${copy.body}</p>
       <p style="margin: 0 0 28px;">
         <a href="${confirmUrl}"
-           style="background: #c9a96e; color: #1a1611; text-decoration: none; padding: 12px 28px; border-radius: 999px; font-weight: bold;">
+           style="display: inline-block; background: #c9a96e; color: #1a1611; text-decoration: none; padding: 12px 28px; border-radius: 999px; font-weight: bold;">
           ${copy.button}
         </a>
       </p>
-      <p style="font-size: 13px; color: #777; line-height: 1.5;">${copy.ignore}</p>
-    </div>`;
+      <p style="font-size: 13px; color: #666; line-height: 1.5;">${copy.ignore}</p>
+    </div>` });
 };
 
 Deno.serve(async (req) => {
