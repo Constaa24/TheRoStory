@@ -5,7 +5,8 @@
  * one kind of story is in that kind's StorySpec (text-story.ts,
  * visual-essay.ts, film-story.ts).
  */
-import type { Article, NewArticleInput } from "@/lib/supabase";
+import type { Article } from "@/lib/data/story";
+import type { StoryInput } from "@/lib/data/save-story";
 import { draftFromArticle, draftToPlaceDate, EMPTY_PLACE_DATE, placeDateErrors, type PlaceDateDraft } from "@/lib/atlas/place-date";
 import type { StoryKind } from "@/lib/story-draft";
 
@@ -43,8 +44,9 @@ export type FieldError = { field: string; message: string; live?: boolean };
 /** Something a finished story has. The list advises; it never stops a save. */
 export type CheckItem = { label: string; done: boolean };
 
-type StoryInput = Omit<NewArticleInput, "userId" | "isPublished" | "publishAt">;
-type SharedInput = Pick<StoryInput, "titleEn" | "titleRo" | "categoryId" | "location" | "placeDate" | "note">;
+/** A form as a save sends it; the status and the schedule join it there. */
+type Written = Omit<StoryInput, "isPublished" | "publishAt">;
+type SharedPart = Pick<Written, "titleEn" | "titleRo" | "categoryId" | "location" | "placeDate" | "note">;
 
 /** Everything one kind of story adds to the form. */
 export type StorySpec<Own extends object> = {
@@ -53,7 +55,7 @@ export type StorySpec<Own extends object> = {
   read: (article: Article) => Own;
   /** From a copy kept in the browser: today's shape, or an earlier editor's. */
   revive: (kept: Record<string, unknown>) => Own;
-  write: (form: Own) => Omit<StoryInput, keyof SharedInput>;
+  write: (form: Own) => Omit<Written, keyof SharedPart>;
   /** The address of every file the story points at. */
   files: (form: Own) => string[];
   errors: (form: Own, lang: Lang) => FieldError[];
@@ -92,8 +94,7 @@ export const reviveStory = <Own extends object>(spec: StorySpec<Own>, kept: Reco
   };
 };
 
-/** What a save sends, apart from who and when. */
-export const writeStory = <Own extends object>(spec: StorySpec<Own>, form: StoryForm & Own): StoryInput => ({
+export const writeStory = <Own extends object>(spec: StorySpec<Own>, form: StoryForm & Own): Written => ({
   titleEn: form.titleEn,
   titleRo: form.titleRo,
   categoryId: form.categoryId,

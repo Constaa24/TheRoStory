@@ -1,5 +1,5 @@
 import React from "react";
-import type { Article } from "@/lib/supabase";
+import type { Article } from "@/lib/data/story";
 import { pinOf } from "@/lib/story-facts";
 import { cn } from "@/lib/utils";
 

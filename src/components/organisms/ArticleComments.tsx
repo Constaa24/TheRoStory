@@ -2,14 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
 import { NOTE_DRAFT_PREFIX } from "@/lib/story-draft";
-import {
-  Comment,
-  fetchComments,
-  fetchCommentsThroughPage,
-  postComment,
-  deleteComment,
-  updateComment,
-} from "@/lib/supabase";
+import type { Comment } from "@/lib/data/story";
+import { fetchComments, fetchCommentsThroughPage, postComment, deleteComment, updateComment, fetchMyFlags, flagNote } from "@/lib/data/notes";
 import { isAbortError } from "@/lib/utils";
 import { countLabel } from "@/lib/article-utils";
 import {
@@ -24,7 +18,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { Send } from "lucide-react";
-import { fetchMyFlags, flagNote } from "@/lib/desk";
 import { NOTE_MAX, ReaderNote } from "@/components/organisms/ReaderNote";
 
 interface Props {

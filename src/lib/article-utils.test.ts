@@ -10,7 +10,7 @@ import {
   toneFor,
   TONES,
 } from './article-utils';
-import { CHAPTER_DELIMITER, type Article } from './supabase';
+import { CHAPTER_DELIMITER, type Article } from './data/story';
 
 /**
  * These helpers produce almost every string a reader sees that isn't the

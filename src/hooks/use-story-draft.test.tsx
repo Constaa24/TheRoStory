@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React, { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { Article } from '@/lib/supabase';
+import type { Article } from '@/lib/data/story';
 import { memoryStorage } from '@/test/memory-storage';
 import { draftKey, readDraft, writeDraft, PREVIEW_CHANNEL, type PreviewMessage } from '@/lib/story-draft';
 import { useStoryDraft } from './use-story-draft';

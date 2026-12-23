@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { countLabel, formatArticleDate } from "@/lib/article-utils";
 import { cn } from "@/lib/utils";
-import { clearNoteFlags, deleteNote, fetchDeskNotes, groupNotes, setNoteHidden, type DeskNote } from "@/lib/desk";
+import { clearNoteFlags, deleteNote, fetchDeskNotes, groupNotes, setNoteHidden, type DeskNote } from "@/lib/data/desk";
 import { DeskFailed, DeskLoading } from "./DeskLines";
 import type { DeskConfirm } from "./types";
 

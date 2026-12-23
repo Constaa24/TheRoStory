@@ -1,6 +1,6 @@
 import React from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ARTICLE_LIMITS } from "@/lib/supabase";
+import { ARTICLE_LIMITS } from "@/lib/data/save-story";
 import { COUNTIES, LOCATION_NONE } from "@/lib/constants";
 import { countyName } from "@/lib/story-facts";
 import { Field, FormBlock } from "./Field";

@@ -4,10 +4,10 @@
  * them a set of filters keeps. Pure functions only, so the page and the
  * tests share one definition of "matches".
  */
-import type { Article } from '@/lib/supabase';
-import { articleCoverUrl, excerptText, getArticleKindLabel } from '@/lib/article-utils';
+import type { ArticleCard } from '@/lib/data/story';
+import { articleCoverUrl, getArticleKindLabel } from '@/lib/article-utils';
 import { storageCrop, storageImage } from '@/lib/image-url';
-import { formatYear } from '@/lib/story-facts';
+import { countyName, formatYear } from '@/lib/story-facts';
 import geo from './atlas-geo.json';
 import { project } from './projection';
 
@@ -18,7 +18,7 @@ export const pick = (pair: Pair, lang: Lang): string => pair[lang === 'ro' ? 1 :
 
 export type AtlasKind = 'essay' | 'visual' | 'film' | 'poem' | 'short';
 
-export const kindOf = (a: Pick<Article, 'type' | 'subtype'>): AtlasKind => {
+export const kindOf = (a: Pick<ArticleCard, 'type' | 'subtype'>): AtlasKind => {
   if (a.type === 'video') return 'film';
   if (a.type === 'carousel') return 'visual';
   if (a.subtype === 'poetry') return 'poem';
@@ -26,7 +26,7 @@ export const kindOf = (a: Pick<Article, 'type' | 'subtype'>): AtlasKind => {
   return 'essay';
 };
 
-const KIND_SOURCE: Record<AtlasKind, Pick<Article, 'type' | 'subtype'>> = {
+const KIND_SOURCE: Record<AtlasKind, Pick<ArticleCard, 'type' | 'subtype'>> = {
   essay: { type: 'text', subtype: 'essay' },
   visual: { type: 'carousel' },
   film: { type: 'video' },
@@ -116,7 +116,7 @@ export const countyAt = (x: number, y: number): string | null => {
   return null;
 };
 
-export const toAtlasStory = (a: Article): AtlasStory => {
+export const toAtlasStory = (a: ArticleCard): AtlasStory => {
   const county = a.location && countyByName.has(a.location) ? a.location : null;
   let x: number | null = null;
   let y: number | null = null;
@@ -131,7 +131,7 @@ export const toAtlasStory = (a: Article): AtlasStory => {
   }
   const placeEn = a.placeNameEn?.trim() || a.placeNameRo?.trim() || '';
   const placeRo = a.placeNameRo?.trim() || a.placeNameEn?.trim() || '';
-  const place: Pair = placeEn ? [placeEn, placeRo] : county ? [county, county] : ACROSS_ROMANIA;
+  const place: Pair = placeEn ? [placeEn, placeRo] : county ? [countyName(county, 'en'), county] : ACROSS_ROMANIA;
   const timeless = !!a.timeless;
   const y0 = timeless ? null : a.yearStart ?? null;
   const y1 = y0 == null ? null : Math.max(y0, a.yearEnd ?? y0);
@@ -344,13 +344,6 @@ export const centuriesSpanned = (stories: readonly AtlasStory[], lang: Lang): st
   if (lang === 'ro') return `${word}${n >= 20 ? ' de' : ''} secole`;
   return `${word} centuries`;
 };
-
-/**
- * A plain-text opening for the story card: chapters joined, markup marks
- * dropped, cut at a word boundary, and never an ellipsis straight after a
- * full stop ("glass.…"). Shared with the archive's cards; see excerptText.
- */
-export const excerpt = (text: string, max = 170, poem = false): string => excerptText(text, max, poem);
 
 // ---------------------------------------------------------------- layout
 

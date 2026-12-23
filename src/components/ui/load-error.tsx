@@ -3,18 +3,8 @@ import { AlertCircle } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
 
 /**
- * Failure state for a page whose data did not load.
- *
- * Categories, CategoryDetail and Map used to catch a fetch error, log it, and
- * render their empty grid — which looks exactly like "there is nothing here".
- * A reader hitting a transient Supabase blip was told, in effect, that the
- * archive was empty. This says what happened and offers the retry.
- *
- * Deliberately not a shadcn <Card>: these pages are in the storybook's
- * language (.ed-container, .sb-btn, the gold/parchment tokens), and a card
- * from the admin surface would read as a different site. Shared rather
- * than copied three times, because the thing this whole audit kept finding was
- * the same value drifting between the places that duplicated it.
+ * What a page shows when its data did not load: what happened, and a way to
+ * try again. (An empty grid in its place would say the archive is empty.)
  */
 export const LoadError: React.FC<{
   /** Optional override; defaults to a generic "could not load" line. */

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Clapperboard, Loader2, Trash2, Upload } from "lucide-react";
-import { asMb, MAX_VIDEO_BYTES } from "@/lib/supabase";
+import { asMb, MAX_VIDEO_BYTES } from "@/lib/data/storage";
 import { storageImage } from "@/lib/image-url";
 import { DropZone, useFilePicker } from "./DropZone";
 import { FormBlock } from "./Field";

@@ -1,14 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
-import { Article, Category, getLocalized } from "@/lib/supabase";
+import { getLocalized, type ArticleCard, type Category } from "@/lib/data/story";
 import { cn } from "@/lib/utils";
 import { toneFor, articleExcerpt, articleCoverUrl, countLabel, joinMeta } from "@/lib/article-utils";
 import { kindWord, placeAndTime, readPhrase } from "@/lib/story-facts";
 import { storageCrop, storageCropSet } from "@/lib/image-url";
 
 interface StoryCardProps {
-  article: Article;
+  article: ArticleCard;
   category?: Category;
   language: 'en' | 'ro';
   /**

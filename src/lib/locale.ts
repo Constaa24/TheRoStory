@@ -77,5 +77,12 @@ export const stripLanguage = (pathname: string): string => {
   return pathname || '/';
 };
 
+/** The language of the page being read, for code outside React (inside it, use useLanguage). */
+export const pageLanguage = (): Language =>
+  typeof window === 'undefined' ? DEFAULT_LANGUAGE : detectLanguage(window.location.pathname);
+
+/** A message made outside React, in the language of the page. */
+export const say = (en: string, ro: string): string => (pageLanguage() === 'ro' ? ro : en);
+
 /** og:locale value for a language. */
 export const ogLocaleFor = (language: Language): string => (language === 'ro' ? 'ro_RO' : 'en_US');

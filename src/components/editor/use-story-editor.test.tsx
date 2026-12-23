@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { Article } from '@/lib/supabase';
+import type { Article } from '@/lib/data/story';
 import { memoryStorage } from '@/test/memory-storage';
 import { draftKey, readDraft } from '@/lib/story-draft';
 import { textStory, type TextForm } from './text-story';
@@ -13,7 +13,17 @@ const api = vi.hoisted(() => ({
   fetchAnyArticle: vi.fn(), fetchCategories: vi.fn(), createArticle: vi.fn(), updateArticle: vi.fn(),
   uploadUserFile: vi.fn(), deleteStorageFileIfUnused: vi.fn(),
 }));
-vi.mock('@/lib/supabase', async (original) => ({ ...(await original<typeof import('@/lib/supabase')>()), ...api }));
+vi.mock('@/lib/data/save-story', async (original) => {
+  const { fetchAnyArticle, createArticle, updateArticle } = api;
+  return { ...(await original<typeof import('@/lib/data/save-story')>()), fetchAnyArticle, createArticle, updateArticle };
+});
+vi.mock('@/lib/data/archive', async (original) => ({
+  ...(await original<typeof import('@/lib/data/archive')>()), fetchCategories: api.fetchCategories,
+}));
+vi.mock('@/lib/data/storage', async (original) => {
+  const { uploadUserFile, deleteStorageFileIfUnused } = api;
+  return { ...(await original<typeof import('@/lib/data/storage')>()), uploadUserFile, deleteStorageFileIfUnused };
+});
 const auth = vi.hoisted(() => ({ user: { id: 'u1' }, isAdmin: true }));
 vi.mock('@/hooks/use-auth', () => ({ useAuth: () => auth }));
 vi.mock('@/hooks/use-language', () => ({ useLanguage: () => ({ language: 'en' }) }));
@@ -22,7 +32,7 @@ vi.mock('react-router-dom', async (original) => ({ ...(await original<typeof imp
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
 
-const { StoryChangedError } = await import('@/lib/supabase');
+const { StoryChangedError } = await import('@/lib/data/save-story');
 
 const FILES = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/articles/`;
 const OLD_COVER = 'u1/old.jpg';
@@ -132,9 +142,9 @@ describe('the story editor', () => {
       act(() => editor.set({ titleEn: 'The old mill' }));
       expect(editor.action).toBe('save');
       await press('save');
-      const [sent, since] = api.updateArticle.mock.calls[0];
-      expect(sent).toMatchObject({ id: 'a1', titleEn: 'The old mill', titleRo: 'Moara', isPublished: false, publishAt: null });
-      expect(since).toBe('2026-11-02T10:00:00Z');
+      const [sent, id, since] = api.updateArticle.mock.calls[0];
+      expect(sent).toMatchObject({ titleEn: 'The old mill', titleRo: 'Moara', isPublished: false, publishAt: null });
+      expect([id, since]).toEqual(['a1', '2026-11-02T10:00:00Z']);
       expect(navigate).toHaveBeenCalledWith('/admin');
       close();
       expect(readDraft(draftKey('u1', 'text', 'a1'))).toBeNull();
@@ -149,9 +159,9 @@ describe('the story editor', () => {
       expect(editor.saving).toBe(false);
       expect(navigate).not.toHaveBeenCalled();
       await press('save');
-      const ids = api.createArticle.mock.calls.map(([, id]) => id as string);
-      expect(ids).toHaveLength(2);
-      expect(ids[0]).toBe(ids[1]);
+      const [first, second] = api.createArticle.mock.calls.map(([, id, author]) => ({ id, author }));
+      expect(first).toEqual({ id: expect.stringMatching(/^art_/), author: 'u1' });
+      expect(second).toEqual(first);
       expect(navigate).toHaveBeenCalledWith('/admin');
     });
 
@@ -191,7 +201,7 @@ describe('the story editor', () => {
       await press('save');
       api.updateArticle.mockResolvedValue(undefined);
       await answer(true);
-      expect(api.updateArticle).toHaveBeenLastCalledWith(expect.objectContaining({ titleEn: 'Mine' }));
+      expect(api.updateArticle).toHaveBeenLastCalledWith(expect.objectContaining({ titleEn: 'Mine' }), 'a1');
       expect(navigate).toHaveBeenCalledWith('/admin');
     });
 

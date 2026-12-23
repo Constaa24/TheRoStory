@@ -44,8 +44,13 @@ export default defineConfig({
           '**/StoryPreview-*.js',
           '**/Map-*.js',
           '**/map-*.js',
-          // What the three story editors share (see chunkFileNames).
+          // The Atlas's rules, shared with the desk.
+          '**/model-*.js',
+          // What the three story editors share (see chunkFileNames), and the
+          // menus and tooltips only they and the desk have.
           '**/editor-*.js',
+          '**/select-*.js',
+          '**/desk-ui-*.js',
           // Every stylesheet but the site's own (index): the Atlas and the
           // story editors import theirs, and only they need them.
           '**/!(index)-*.css',
@@ -157,8 +162,8 @@ export default defineConfig({
     target: 'es2020',
     rollupOptions: {
       output: {
-        // The chunk the three story editors share (components/editor and the
-        // unsaved-work machinery) is named `editor`, so globIgnores can keep
+        // The chunk the three story editors share (components/editor, saving
+        // and the unsaved-work machinery) is named `editor`, so globIgnores can keep
         // it out of every reader's precache. Left alone,
         // Rollup names it after whichever module it meets first, which no
         // pattern can follow. It is only renamed while every module in it is
@@ -171,7 +176,7 @@ export default defineConfig({
           const editorOnly =
             chunk.moduleIds.length > 0 &&
             chunk.moduleIds.every((id) =>
-              /[\\/]src[\\/](?:components[\\/]editor[\\/]|hooks[\\/](?:use-story-draft|use-unsaved-changes)\.|lib[\\/]atlas[\\/]place-date\.)/.test(id)
+              /[\\/]src[\\/](?:components[\\/]editor[\\/]|hooks[\\/](?:use-story-draft|use-unsaved-changes)\.|lib[\\/](?:atlas[\\/]place-date|data[\\/]save-story)\.)/.test(id)
             );
           return editorOnly ? 'assets/editor-[hash].js' : 'assets/[name]-[hash].js';
         },
@@ -190,9 +195,15 @@ export default defineConfig({
           // landing page doesn't pay for them up-front.
 
           if (id.includes('lucide-react')) return 'icons';
-          if (id.includes('@radix-ui')) return 'radix';
-
-          if (id.includes('@supabase')) return 'supabase';
+          // tslib with it: Radix uses it too, and every page has this one.
+          if (/@supabase|[\\/]tslib[\\/]/.test(id)) return 'supabase';
+          // Menus, tooltips and what places them are on the desk and in the
+          // editors only: a third of Radix, kept away from the pages (a
+          // story's notes, the profile, sign-in) that use the rest.
+          if (/@radix-ui[\\/]react-(?:select|tooltip|popper)[\\/]|@floating-ui/.test(id)) return 'desk-ui';
+          // With the helpers its dialogs and menus share: left to Rollup,
+          // they could land in the chunk above and pull it in everywhere.
+          if (/@radix-ui|[\\/](?:aria-hidden|react-remove-scroll|react-remove-scroll-bar|react-style-singleton|use-callback-ref|use-sidecar|get-nonce|detect-node-es)[\\/]/.test(id)) return 'radix';
           if (
             id.includes('react-router-dom') ||
             id.includes('react-dom') ||

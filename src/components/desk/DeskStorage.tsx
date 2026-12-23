@@ -1,10 +1,9 @@
 import React, { useState } from "react";
 import { CheckCircle2, HardDrive, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { fetchOrphanedMedia, purgeOrphanedMedia, SWEEPABLE_BUCKETS, type OrphanedMediaReport } from "@/lib/supabase";
+import { fetchOrphanedMedia, purgeOrphanedMedia, SWEEPABLE_BUCKETS, type OrphanedMediaReport } from "@/lib/data/admin";
 import { countLabel } from "@/lib/article-utils";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { DeskHeading } from "./DeskLines";
 import type { DeskConfirm } from "./types";
 
@@ -79,7 +78,7 @@ export const DeskStorage: React.FC<{ language: "en" | "ro"; confirm: DeskConfirm
   });
 
   return (
-    <Card className="rs-desk-card shadow-none">
+    <div className="rs-desk-card">
       <div className="flex items-center gap-3 mb-3">
         <div className="grid place-items-center h-10 w-10 shrink-0 rounded-full bg-[color:var(--glow)] text-[color:var(--gold)]">
           <HardDrive className="h-5 w-5" />
@@ -133,6 +132,6 @@ export const DeskStorage: React.FC<{ language: "en" | "ro"; confirm: DeskConfirm
           ))}
         </div>
       )}
-    </Card>
+    </div>
   );
 };

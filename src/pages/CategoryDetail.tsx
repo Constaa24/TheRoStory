@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { Category, Article, Journey, getLocalized, fetchArticlesPage, fetchArchiveIndex, fetchArticleCardsByIds, fetchCategories, fetchJourneys, fetchViewCounts } from "@/lib/supabase";
+import { getLocalized, type Category, type ArticleCard, type Journey } from "@/lib/data/story";
+import { fetchArticlesPage, fetchCategories, fetchJourneysWithCards, fetchViewCounts } from "@/lib/data/archive";
 import { useLanguage } from "@/hooks/use-language";
 import { useFavorites } from "@/hooks/use-favorites";
 import { LayoutGrid, List, Loader2 } from "lucide-react";
@@ -25,7 +26,7 @@ type Sort = 'new' | 'old' | 'era' | 'read';
 type Layout = 'grid' | 'list';
 const LAYOUT_KEY = 'rostory_shelf_layout';
 
-const kindNoun = (a: Article): CountNoun =>
+const kindNoun = (a: ArticleCard): CountNoun =>
   a.type === 'video' ? 'film'
     : a.type === 'carousel' ? 'visualEssay'
       : a.subtype === 'poetry' ? 'poem'
@@ -38,7 +39,7 @@ const kindNoun = (a: Article): CountNoun =>
  * once every story on the shelf has loaded, so the line never describes half
  * a shelf as if it were all of it.
  */
-const shelfFacts = (articles: Article[], total: number, complete: boolean, language: 'en' | 'ro'): string => {
+const shelfFacts = (articles: ArticleCard[], total: number, complete: boolean, language: 'en' | 'ro'): string => {
   const parts = [countLabel(total, 'story', language)];
   if (!complete || !articles.length) return parts[0];
 
@@ -70,7 +71,7 @@ const CategoryDetail: React.FC = () => {
   const { language, t } = useLanguage();
   const { handleFavoriteToggle, isFavorited } = useFavorites();
   const [category, setCategory] = useState<Category | null>(null);
-  const [articles, setArticles] = useState<Article[]>([]);
+  const [articles, setArticles] = useState<ArticleCard[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -88,7 +89,7 @@ const CategoryDetail: React.FC = () => {
   const [notFound, setNotFound] = useState(false);
   const [moreFailed, setMoreFailed] = useState(false);
   const [otherShelves, setOtherShelves] = useState<Category[]>([]);
-  const [journey, setJourney] = useState<{ journey: Journey; stops: Article[] } | null>(null);
+  const [journey, setJourney] = useState<{ journey: Journey; stops: ArticleCard[] } | null>(null);
   const [kind, setKind] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>('new');
   const [views, setViews] = useState<Record<string, number> | null>(null);
@@ -166,21 +167,20 @@ const CategoryDetail: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     setJourney(null);
-    (async () => {
-      const [journeys, index] = await Promise.all([fetchJourneys(), fetchArchiveIndex()]);
-      const onShelf = new Set(index.filter((a) => a.categoryId === id).map((a) => a.id));
-      // The journey that spends the most stops on this shelf, if it spends
-      // at least two there.
-      const best = journeys
-        .map((j) => ({ j, n: j.stops.filter((s) => onShelf.has(s)).length }))
-        .filter((x) => x.n >= 2)
-        .sort((a, b) => b.n - a.n)[0];
-      if (!best) return;
-      const cards = await fetchArticleCardsByIds(best.j.stops);
-      const byId = new Map(cards.map((c) => [c.id, c]));
-      const stops = best.j.stops.map((s) => byId.get(s)).filter((s): s is Article => !!s);
-      if (!cancelled && stops.length >= 2) setJourney({ journey: best.j, stops });
-    })().catch(() => {});
+    fetchJourneysWithCards()
+      .then((journeys) => {
+        // The journey that spends the most stops on this shelf, if it spends
+        // at least two there.
+        const best = journeys
+          .map(({ journey, cards }) => {
+            const stops = journey.stops.flatMap((s) => cards.get(s) ?? []);
+            return { journey, stops, here: stops.filter((s) => s.categoryId === id).length };
+          })
+          .filter((j) => j.here >= 2)
+          .sort((a, b) => b.here - a.here)[0];
+        if (!cancelled && best) setJourney({ journey: best.journey, stops: best.stops });
+      })
+      .catch(() => {});
     return () => { cancelled = true; };
   }, [id]);
 

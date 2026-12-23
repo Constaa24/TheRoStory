@@ -4,7 +4,7 @@ import { Motif, Rosette } from "@/components/story/Ornaments";
 import { useLanguage } from "@/hooks/use-language";
 import { useAuth } from "@/hooks/use-auth";
 import { useCooldown } from "@/hooks/use-cooldown";
-import { sendContactMessage } from "@/lib/supabase";
+import { sendContactMessage } from "@/lib/data/contact";
 import { Loader2, Send } from "lucide-react";
 import { PageHead } from "@/components/layout/PageHead";
 
@@ -111,7 +111,7 @@ const ContactUs: React.FC = () => {
     setProblem("");
     try {
       const subjectLabel = SUBJECTS.find((s) => s.key === subject)?.[language] ?? subject;
-      const result = await sendContactMessage(name.trim(), email.trim(), message.trim(), website, subjectLabel);
+      const result = await sendContactMessage({ name: name.trim(), email: email.trim(), subject: subjectLabel, message: message.trim(), website });
       if (result.ok) {
         setSentFrom(email.trim());
         setLetter(BLANK);
@@ -119,7 +119,7 @@ const ContactUs: React.FC = () => {
         setCooldownRemaining(COOLDOWN_SECONDS);
         return;
       }
-      console.error("Error sending the letter:", result.status, result.error);
+
       setProblem(
         result.status === 429
           ? (en ? "Too many messages sent recently. Your letter is still here: please send it a little later." : "Prea multe mesaje trimise recent. Scrisoarea ta e încă aici: trimite-o puțin mai târziu.")

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, asMb } from './supabase';
+import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, asMb } from './storage';
 
 /**
  * Guards against the two upload-limit bugs this project has actually shipped.
@@ -9,7 +9,7 @@ import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, asMb } from './supabase';
  * and the number the user saw simply stopped matching the number enforced.
  */
 
-const ROOT = join(__dirname, '..', '..');
+const ROOT = join(__dirname, '..', '..', '..');
 const MB = 1024 * 1024;
 
 describe('the caps themselves', () => {
@@ -42,12 +42,11 @@ const sourceFiles = (dir: string, acc: string[] = []): string[] => {
 
 describe('no call site may loosen a cap', () => {
   it('every hard-coded maxBytes stays within the global ceiling', () => {
-    // VideoStoryCreate.tsx used to pass `maxBytes: 500 * 1024 * 1024`, which
-    // silently overrode MAX_VIDEO_BYTES. Lowering the constant to 150 MB
-    // therefore did nothing at all at that call site, while the hint beside
-    // the field went on advertising the new number. A call site tightening a
-    // limit is fine and intended — Profile.tsx caps avatars at 5 MB — but one
-    // raising it past the ceiling is the bug.
+    // The film editor once passed `maxBytes: 500 * 1024 * 1024`, which
+    // silently overrode MAX_VIDEO_BYTES: lowering the constant to 150 MB did
+    // nothing there, while the hint beside the field advertised the new
+    // number. A call site tightening a limit is fine (Profile.tsx caps
+    // profile pictures at 5 MB); raising one past the ceiling is the bug.
     const offenders: string[] = [];
 
     for (const file of sourceFiles(join(ROOT, 'src'))) {

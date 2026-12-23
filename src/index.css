@@ -516,7 +516,7 @@ main:focus-visible {
   section { height: auto !important; min-height: 0 !important; }
 
   img { max-width: 100% !important; break-inside: avoid; }
-  figure, blockquote, .pull { break-inside: avoid; }
+  figure, blockquote { break-inside: avoid; }
   h1, h2, h3 { break-after: avoid; color: #000 !important; }
   p { orphans: 3; widows: 3; }
 

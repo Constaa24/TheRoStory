@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   FileText, HardDrive, LayoutDashboard, Loader2, Lock, Mail, MessageSquare, Route, ShieldCheck, Tag, Users, type LucideIcon,
 } from "lucide-react";
-import { fetchDeskStats } from "@/lib/desk";
+import { fetchDeskStats } from "@/lib/data/desk";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
 import { useMediaQuery } from "@/hooks/use-media-query";

@@ -1,17 +1,15 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { getLocalized, type Article } from "@/lib/supabase";
+import { getLocalized } from "@/lib/data/story";
+import { fetchDeskArticles, fetchDeskStats, fetchDispatches, searchable, sendDispatch, DISPATCH_LIMITS, type DeskStory, type Dispatch } from "@/lib/data/desk";
 import { articleCoverUrl, countLabel, formatArticleDate } from "@/lib/article-utils";
 import { storageCrop } from "@/lib/image-url";
-import { fetchDeskArticles, fetchDeskStats, fetchDispatches, sendDispatch, DISPATCH_LIMITS, type Dispatch } from "@/lib/desk";
 import { DISPATCH_DRAFT_KEY } from "@/lib/story-draft";
 import type { DeskConfirm } from "./types";
 
 type Lang = "en" | "ro";
 const DRAFT_KEY = DISPATCH_DRAFT_KEY;
 
-/** Lower case without accents, so "tepes" finds "Țepeș". */
-const searchable = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 type Draft = { subject: string; body: string; storyIds: string[] };
 const loadDraft = (): Draft => {
@@ -35,7 +33,7 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
   const en = language === "en";
   const [draft, setDraft] = useState<Draft>(loadDraft);
   // null: still loading, or could not be read (storiesFailed tells which).
-  const [stories, setStories] = useState<Article[] | null>(null);
+  const [stories, setStories] = useState<DeskStory[] | null>(null);
   const [storiesFailed, setStoriesFailed] = useState(false);
   const [find, setFind] = useState("");
   const [subscribers, setSubscribers] = useState<number | null>(null);
@@ -77,7 +75,7 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
   // Until the list is here, the stories picked in the draft can't be matched
   // to anything, and the letter would leave without them.
   const ready = draft.subject.trim().length > 0 && draft.body.trim().length > 0 && stories !== null;
-  const picked = draft.storyIds.map((id) => stories?.find((s) => s.id === id)).filter((s): s is Article => !!s);
+  const picked = draft.storyIds.map((id) => stories?.find((s) => s.id === id)).filter((s): s is DeskStory => !!s);
   const full = picked.length >= DISPATCH_LIMITS.STORIES_MAX;
   // Picks no longer on the site (unpublished, deleted) drop out here, so they
   // don't use up the places of stories that can still be sent.

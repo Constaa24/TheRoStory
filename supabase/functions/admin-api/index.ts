@@ -33,16 +33,15 @@ const rateLimiter = createRateLimiter({
 const isRateLimited = (req: Request): boolean =>
   rateLimiter.isRateLimited(`ip:${getClientIp(req)}`)
 
-// Storage paths owned by a user — these are the prefixes that uploadUserFile
-// writes under. Keep this list in sync with the `subfolder:` values in
-// AdminDashboard, TextStoryCreate, VideoStoryCreate, CarouselStoryCreate.
+// Storage paths owned by a user: the prefixes the site uploads under. Keep
+// this list in step with uploadUserFile and uploadSubtitleFile
+// (src/lib/data/storage.ts) and the `folder`s the story editors pass them.
 const userStoragePrefixes = (userId: string): { bucket: string; prefix: string }[] => [
   { bucket: 'avatars', prefix: userId },
   { bucket: 'articles', prefix: userId },
   { bucket: 'articles', prefix: `carousels/${userId}` },
   { bucket: 'articles', prefix: `stories/videos/${userId}` },
   { bucket: 'articles', prefix: `stories/posters/${userId}` },
-  // A film's subtitles (uploadSubtitleFile in src/lib/supabase.ts).
   { bucket: 'articles', prefix: `stories/subtitles/${userId}` },
 ]
 

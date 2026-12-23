@@ -13,7 +13,7 @@
  * over a BroadcastChannel and the editor answers, and again after each
  * change.
  */
-import type { Article } from "@/lib/supabase";
+import type { Article } from "@/lib/data/story";
 
 export type StoryKind = "text" | "video" | "carousel";
 

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { validatePlaceDate, type Article } from '@/lib/supabase';
+import type { Article } from '@/lib/data/story';
+
 import {
   EMPTY_PLACE_DATE,
   draftFromArticle,
@@ -63,13 +64,11 @@ describe('draftToPlaceDate', () => {
       lat: 44.4355, lng: 26.1018, placeNameEn: 'University Square', placeNameRo: null,
       yearStart: 1989, yearEnd: null, eraLabelEn: '21–22 December 1989', eraLabelRo: null, timeless: false,
     });
-    expect(() => validatePlaceDate(p)).not.toThrow();
   });
 
   it('drops years and the period label from a timeless story', () => {
     const p = draftToPlaceDate(draft({ timeless: true, yearStart: '1500', eraLabelEn: 'Old' }));
     expect([p.yearStart, p.yearEnd, p.eraLabelEn, p.timeless]).toEqual([null, null, null, true]);
-    expect(() => validatePlaceDate(p)).not.toThrow();
   });
 });
 

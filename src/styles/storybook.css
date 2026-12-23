@@ -5,9 +5,9 @@
    capitals, a stitched gold thread instead of hairline rules, arched
    frames, chapters, and pages that read like a book.
 
-   Every class is prefixed `sb-` so nothing here can collide with Tailwind,
-   with the editorial classes the dashboard and editors still use, or with
-   the Atlas's own `at-` classes.
+   Every class is prefixed `sb-` or `rs-`, so nothing here can collide with
+   Tailwind, with the `ed-` classes of index.css and the editors, or with
+   the Atlas's `at-` ones.
 
    Width queries use min-width / max-width rather than the range syntax the
    linter prefers: Safari only understands `(width <= …)` from 16.4, and on

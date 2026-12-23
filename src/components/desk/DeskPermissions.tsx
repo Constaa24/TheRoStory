@@ -1,7 +1,6 @@
 import React from "react";
 import { BookOpen, Check, Eye, PenLine, ShieldCheck, X } from "lucide-react";
 import { useLanguage } from "@/hooks/use-language";
-import { Card } from "@/components/ui/card";
 import { DeskHeading } from "./DeskLines";
 
 type Two = [en: string, ro: string];
@@ -103,7 +102,7 @@ export const DeskPermissions: React.FC<{ language: "en" | "ro" }> = ({ language 
 
       <div className="grid grid-cols-1 sm:grid-cols-2 min-[1480px]:grid-cols-4 gap-4 sm:gap-6">
         {ROLES.map(({ key, icon: Icon, about, can, cannot }) => (
-          <Card key={key} className="rs-desk-card shadow-none">
+          <div key={key} className="rs-desk-card">
             <div className="flex items-center gap-3 mb-3">
               <div className="grid place-items-center h-10 w-10 shrink-0 rounded-full bg-[color:var(--glow)] text-[color:var(--gold)]"><Icon className="h-5 w-5" /></div>
               <h3 className="rs-display" style={{ fontSize: 26, lineHeight: 1.15, letterSpacing: 0 }}>{t(`role.${key}`)}</h3>
@@ -116,16 +115,16 @@ export const DeskPermissions: React.FC<{ language: "en" | "ro" }> = ({ language 
                 <ul aria-label={en ? "Can't" : "Nu poate"} className="list-none m-0 p-0 grid gap-2.5">{cannot.map((x) => row(x, false))}</ul>
               </>
             )}
-          </Card>
+          </div>
         ))}
       </div>
 
-      <Card className="rs-desk-card shadow-none">
+      <div className="rs-desk-card">
         <h3 className="rs-display mb-4" style={{ fontSize: 26, lineHeight: 1.15, letterSpacing: 0 }}>{en ? "How the rules are kept" : "Cum sunt păstrate regulile"}</h3>
         <ul className="m-0 pl-5 list-disc grid gap-2.5 max-w-[760px]" style={{ fontSize: 15.5, lineHeight: 1.55, color: "var(--text-dim)" }}>
           {RULES.map((r) => <li key={r[0]}>{say(r)}</li>)}
         </ul>
-      </Card>
+      </div>
     </>
   );
 };

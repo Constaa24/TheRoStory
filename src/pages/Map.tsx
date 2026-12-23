@@ -1,17 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useSearchParams } from "react-router-dom";
-import {
-  fetchAtlasArticles, fetchArticleExcerptSource, fetchCategories, fetchJourneys, getLocalized,
-  type Category, type Journey,
-} from "@/lib/supabase";
+import { getLocalized, type Category, type Journey } from "@/lib/data/story";
+import { fetchAtlasArticles, fetchArticleText, fetchCategories, fetchJourneys } from "@/lib/data/archive";
 import { useLanguage } from "@/hooks/use-language";
 import { PageHead } from "@/components/layout/PageHead";
 import { LoadError } from "@/components/ui/load-error";
 import { isAbortError } from "@/lib/utils";
-import { countLabel } from "@/lib/article-utils";
+import { articleExcerpt, countLabel } from "@/lib/article-utils";
 import {
-  buildTimeScale, centuriesSpanned, compareStories, excerpt as makeExcerpt, filtersActive, formatYear,
+  buildTimeScale, centuriesSpanned, compareStories, filtersActive, formatYear,
   matches, pick, toAtlasStory, xOf, yearOf, COUNTY_GEO, FORMATS, PLAY_DONE,
   type AtlasFilters, type AtlasKind, type AtlasStory,
 } from "@/lib/atlas/model";
@@ -121,7 +119,7 @@ const MapPage: React.FC = () => {
   const [tab, setTab] = useState<AtlasTab>("stories");
   const [hover, setHover] = useState<string | null>(null);
   const [play, setPlay] = useState<Play>(NOT_PLAYING);
-  const [excerpts, setExcerpts] = useState<Record<string, { en: string; ro: string } | null>>({});
+  const [excerpts, setExcerpts] = useState<Record<string, string>>({});
   const [announcement, setAnnouncement] = useState("");
 
   const filters: AtlasFilters = useMemo(
@@ -341,23 +339,22 @@ const MapPage: React.FC = () => {
     return () => document.removeEventListener("keydown", onKey);
   }, [selected, selectedCounty, journeyId, closeCard, leaveJourney]);
 
-  // The card's excerpt, fetched for the one story a reader opens.
+  // The card's opening lines, fetched for the one story a reader opens.
   const cardStory = selected ? byId.get(selected) : undefined;
   useEffect(() => {
     if (!cardStory || cardStory.id in excerpts) return;
     let cancelled = false;
-    fetchArticleExcerptSource(cardStory.id)
-      .then((src) => {
-        const poem = cardStory.kind === "poem";
-        if (!cancelled) setExcerpts((m) => ({ ...m, [cardStory.id]: src && { en: makeExcerpt(src.en, 170, poem), ro: makeExcerpt(src.ro, 170, poem) } }));
-      })
+    const keepLines = (lines: string) => { if (!cancelled) setExcerpts((m) => ({ ...m, [cardStory.id]: lines })); };
+    fetchArticleText(cardStory.id)
+      .then((text) => keepLines(articleExcerpt({ ...text, subtype: cardStory.kind === "poem" ? "poetry" : null }, lang, 170)))
       .catch((e) => {
         if (isAbortError(e)) return;
-        console.error("Error fetching excerpt:", e);
-        if (!cancelled) setExcerpts((m) => ({ ...m, [cardStory.id]: null }));
+        // The card does without them.
+        console.error("Error fetching the opening lines:", e);
+        keepLines("");
       });
     return () => { cancelled = true; };
-  }, [cardStory, excerpts]);
+  }, [cardStory, excerpts, lang]);
 
   // ---------------------------------------------------------------- URL state
   const categoryBySlug = useMemo(() => new Map((data?.categories ?? []).map((c) => [c.slug, c])), [data]);
@@ -433,16 +430,12 @@ const MapPage: React.FC = () => {
   // ---------------------------------------------------------------- render helpers
   const partOf = (id: string) =>
     journeys.filter((j) => j.stops.includes(id)).map((j) => ({ journey: j, at: j.stops.indexOf(id) }));
-  const excerptFor = (id: string): string | undefined => {
-    if (!(id in excerpts)) return undefined;
-    const e = excerpts[id];
-    return e ? pick([e.en, e.ro], lang) : "";
-  };
+
   const renderStoryCard = (s: AtlasStory, inPanel: boolean) => (
     <StoryCard
       story={s}
       categoryName={categoryName(s.categoryId)}
-      excerpt={excerptFor(s.id)}
+      excerpt={excerpts[s.id]}
       partOf={partOf(s.id)}
       onJourney={startJourney}
       onNearest={s.x != null ? () => selectNearest(s) : undefined}

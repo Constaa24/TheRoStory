@@ -1,10 +1,11 @@
-import { foreignMediaMessage, isArchiveMediaUrl } from "@/lib/supabase";
+import { FILM_LIMITS } from "@/lib/data/save-story";
+import { foreignMediaMessage, isArchiveMediaUrl } from "@/lib/data/storage";
 import { formatClock, parseClock } from "@/lib/subtitles";
 import type { StorySpec } from "./story-form";
 
 export type FilmChapter = { time: string; en: string; ro: string };
 /** The address of each language's subtitle file, and where the film's parts begin. */
-export type FilmExtras = { en: string | null; ro: string | null; chapters: FilmChapter[] };
+type FilmExtras = { en: string | null; ro: string | null; chapters: FilmChapter[] };
 export type FilmForm = { descriptionEn: string; descriptionRo: string; videoUrl: string; posterUrl: string; film: FilmExtras };
 
 const hasTitle = (c: FilmChapter): boolean => !!(c.en.trim() || c.ro.trim());
@@ -61,7 +62,8 @@ export const filmStory: StorySpec<FilmForm> = {
         // An empty row is ignored.
         if (!hasTitle(c) && !c.time.trim()) return [];
         const field = `film-chapter-${i}`;
-        if (parseClock(c.time) === null) {
+        const start = parseClock(c.time);
+        if (start === null || start > FILM_LIMITS.TIME_MAX) {
           return [{ field, message: en ? `Chapter ${i + 1}: write its start as minutes:seconds, like 1:05.` : `Capitolul ${i + 1}: scrie începutul ca minute:secunde, de exemplu 1:05.` }];
         }
         return hasTitle(c) ? [] : [{ field, message: en ? `Chapter ${i + 1} needs a title.` : `Capitolul ${i + 1} are nevoie de un titlu.` }];

@@ -58,7 +58,7 @@ export function useFilePicker({ accept, multiple, onFiles }: { accept: string; m
 }
 
 /** What an upload on its way shows: how far it is, where that is known, and a way to stop it. */
-export type Progress = { text: string; percent?: number; label?: string; onCancel?: () => void };
+type Progress = { text: string; percent?: number; label?: string; onCancel?: () => void };
 
 /** The dashed box: choose a file, or drop one on it. While one goes up it shows how far it is. */
 export const DropZone: React.FC<{

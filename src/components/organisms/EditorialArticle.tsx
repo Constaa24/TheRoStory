@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Article, ArticleSubtype, Category, JourneyStop, getLocalized, fetchCategories, fetchRelatedArticles } from "@/lib/supabase";
+import { getLocalized, type Article, type ArticleCard, type ArticleSubtype, type Category } from "@/lib/data/story";
+import { fetchCategories, fetchRelatedArticles, type JourneyStop } from "@/lib/data/archive";
 import { useLanguage } from "@/hooks/use-language";
 import { useFavorites } from "@/hooks/use-favorites";
 import { useActiveSection } from "@/hooks/use-active-section";
@@ -258,7 +259,7 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
   const { handleFavoriteToggle, isFavorited } = useFavorites();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<Category[]>([]);
-  const [related, setRelated] = useState<Article[]>([]);
+  const [related, setRelated] = useState<ArticleCard[]>([]);
   const [runtime, setRuntime] = useState(0);
   const neighbours = useStoryNeighbours(article, journeyStop);
   const text = useTextSize();

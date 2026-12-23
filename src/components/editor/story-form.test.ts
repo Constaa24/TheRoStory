@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTER_DELIMITER, type Article } from '@/lib/supabase';
+import { CHAPTER_DELIMITER, type Article } from '@/lib/data/story';
 import {
   emptyStory, fromLocalInput, insertAt, moveItem, readStory, reviveStory, scheduleProblem, statusFrom, storyChecklist,
   storyErrors, toLocalInput, writeStory, type StorySpec,
@@ -132,6 +132,12 @@ describe('a text story', () => {
     expect(sent.contentEn).toBe(chapters('One', 'Three'));
     expect(sent.contentRo).toBe(chapters('Unu', 'Trei'));
     expect(sent.moments!.map((m) => [m.chapter, m.when_en])).toEqual([[0, '1383'], [1, 'Today']]);
+  });
+
+  it('a moment is sent without the spaces and the fields left empty', () => {
+    const [one] = readStory(textStory, saved).chapters;
+    const sent = writeStory(textStory, { ...readStory(textStory, saved), chapters: [{ ...one, moment: { when_en: ' 1383 ', when_ro: '', label_en: ' ', label_ro: 'Primele pietre' } }] });
+    expect(sent.moments).toEqual([{ chapter: 0, when_en: '1383', label_ro: 'Primele pietre' }]);
   });
 
   it('a story with no moments says so, so old ones are cleared', () => {

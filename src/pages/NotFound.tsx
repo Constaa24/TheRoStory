@@ -3,7 +3,7 @@ import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useLanguage } from "@/hooks/use-language";
 import { PageHead } from "@/components/layout/PageHead";
-import { fetchRandomArticle } from "@/lib/supabase";
+import { fetchRandomArticle } from "@/lib/data/archive";
 
 /**
  * 404 view for unknown routes (the redesign's SystemPages, not found).

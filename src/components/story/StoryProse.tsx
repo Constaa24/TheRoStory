@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import type { Article } from "@/lib/supabase";
+import type { Article } from "@/lib/data/story";
 import { parseStoryChapters, splitOpening, splitTitle, toRoman, type StoryChapter } from "@/lib/story-facts";
 import { Divider, Motif, Rosette } from "@/components/story/Ornaments";
 import { alignStanzas, type StanzaPair } from "@/lib/poem";

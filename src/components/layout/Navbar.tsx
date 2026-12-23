@@ -8,7 +8,8 @@ import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { User, Menu, X, Search, Sun, Moon, Loader2, Heart, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
-import { Article, Category, searchArticles, fetchCategories, fetchRandomArticle, getLocalized, SEARCH_MIN_LENGTH } from "@/lib/supabase";
+import { getLocalized, type ArticleCard, type Category } from "@/lib/data/story";
+import { searchArticles, fetchCategories, fetchRandomArticle, SEARCH_MIN_LENGTH } from "@/lib/data/archive";
 import { articleCoverUrl, countLabel } from "@/lib/article-utils";
 import { kindPhrase, placeAndTime } from "@/lib/story-facts";
 import { storageCrop } from "@/lib/image-url";
@@ -345,7 +346,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
   const navigate = useNavigate();
   const location = useLocation();
   const [query, setQuery] = React.useState("");
-  const [results, setResults] = React.useState<Article[]>([]);
+  const [results, setResults] = React.useState<ArticleCard[]>([]);
   const [selected, setSelected] = React.useState(0);
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [isSearching, setIsSearching] = React.useState(false);
@@ -430,7 +431,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
   // "/" and silently dropped them on the homepage.
   const from = `${location.pathname}${location.search}`;
 
-  const open = (article: Article) => {
+  const open = (article: ArticleCard) => {
     onClose();
     navigate(`/article/${article.id}`, { state: { from } });
   };

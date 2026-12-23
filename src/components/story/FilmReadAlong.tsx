@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { Article, FilmChapter } from "@/lib/supabase";
+import type { Article, FilmChapter } from "@/lib/data/story";
 import { cueAt, formatClock, parseVtt, type Cue } from "@/lib/subtitles";
 import { scrollBehavior } from "@/lib/utils";
 

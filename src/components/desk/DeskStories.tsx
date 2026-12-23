@@ -2,15 +2,14 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Eye, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { fetchCategories, getLocalized, type Article, type Category } from "@/lib/supabase";
+import { getLocalized, type Category } from "@/lib/data/story";
+import { fetchCategories } from "@/lib/data/archive";
+import { deleteArticleWithMedia, fetchAllViewCounts, fetchDeskArticles, searchable, setArticlesPublished, statusOf, type DeskStory, type StoryStatus } from "@/lib/data/desk";
 import { articleCoverUrl, countLabel, formatArticleDate, joinMeta } from "@/lib/article-utils";
 import { placeOf } from "@/lib/story-facts";
 import { storageCrop } from "@/lib/image-url";
 import { FORMATS, kindName, kindOf, type AtlasKind } from "@/lib/atlas/model";
 import { isAbortError } from "@/lib/utils";
-import {
-  deleteArticleWithMedia, fetchAllViewCounts, fetchDeskArticles, setArticlesPublished, statusOf, type StoryStatus,
-} from "@/lib/desk";
 import { DeskEmpty, DeskFailed, DeskLoading } from "./DeskLines";
 import { editorPath } from "./DeskOverview";
 import type { DeskConfirm } from "./types";
@@ -27,8 +26,6 @@ const STATUS_ONE: Record<Lang, Record<StoryStatus, string>> = {
   ro: { published: "Publicată", scheduled: "Programată", draft: "Ciornă" },
 };
 
-/** Lowercase and without diacritics, so "brasov" finds "Brașov". */
-const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[‘’]/g, "'").toLowerCase();
 
 /**
  * The desk's Stories (the redesign's AdminApp): every story, searched by
@@ -38,7 +35,7 @@ const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/
  */
 export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?: string; confirm: DeskConfirm }> = ({ language, isAdmin, ownerId, confirm }) => {
   const en = language === "en";
-  const [rows, setRows] = useState<Article[] | null>(null);
+  const [rows, setRows] = useState<DeskStory[] | null>(null);
   const [views, setViews] = useState<Record<string, number>>({});
   const [shelves, setShelves] = useState<Map<string, Category>>(new Map());
   const [failed, setFailed] = useState(false);
@@ -74,11 +71,11 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
   }, [rows]);
 
   const list = useMemo(() => {
-    const needle = fold(q.trim());
+    const needle = searchable(q.trim());
     return (rows ?? []).filter((r) =>
       (status === "all" || statusOf(r) === status)
       && (!kind || kindOf(r) === kind)
-      && (!needle || fold([r.titleEn, r.titleRo, r.placeNameEn, r.placeNameRo, r.location].filter(Boolean).join(" ")).includes(needle)));
+      && (!needle || searchable([r.titleEn, r.titleRo, r.placeNameEn, r.placeNameRo, r.location].filter(Boolean).join(" ")).includes(needle)));
   }, [rows, q, status, kind]);
 
   // A filter that hides a selected story also drops it from the selection,
@@ -93,7 +90,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
 
   // Once an editor has published a story, only an editor changes it (the
   // database refuses anyone else): a writer reads it on the site instead.
-  const locked = (r: Article) => !isAdmin && statusOf(r) === "published";
+  const locked = (r: DeskStory) => !isAdmin && statusOf(r) === "published";
   const open = list.filter((r) => !locked(r));
   const allOn = open.length > 0 && open.every((r) => selected.has(r.id));
   const toggle = (id: string) => setSelected((prev) => {
@@ -154,7 +151,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
   const n = new Intl.NumberFormat(en ? "en-GB" : "ro-RO");
 
   // What a row shows, in the table and in the phone's cards alike.
-  const factsOf = (r: Article) => {
+  const factsOf = (r: DeskStory) => {
     const st = statusOf(r);
     const where = placeOf(r, language);
     const date = st === "scheduled" && r.publishAt ? r.publishAt : r.createdAt;
@@ -171,7 +168,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
   const thumb = (cover: string | null | undefined) => (
     <span className="rs-desk-thumb">{cover && <img src={storageCrop(cover, 100, "thumb")} alt="" loading="lazy" className="rs-desk-thumb-img" />}</span>
   );
-  const actions = (r: Article, title: string, st: StoryStatus) => (
+  const actions = (r: DeskStory, title: string, st: StoryStatus) => (
     <div className="flex justify-end gap-1.5">
       {st === "published" && (
         <Link to={`/article/${r.id}`} className="rs-icon-act" aria-label={en ? `View ${title}` : `Vezi ${title}`} title={en ? "View" : "Vezi"}><Eye className="w-4 h-4" /></Link>

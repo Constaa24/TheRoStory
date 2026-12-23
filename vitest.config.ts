@@ -23,8 +23,8 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'middleware.test.ts'],
     // Dummy credentials, deliberately not the real ones.
     //
-    // src/lib/supabase.ts calls createClient() at module scope, so merely
-    // importing anything from it needs these to be set. Hard-coding fakes
+    // src/lib/data/client.ts calls createClient() at module scope, so merely
+    // importing it needs these to be set. Hard-coding fakes
     // here does two things: the suite runs identically on a machine with no
     // .env file, and no test can ever reach the production project by
     // accident — the URL points at nothing.

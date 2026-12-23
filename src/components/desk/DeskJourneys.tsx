@@ -1,18 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import {
-  deleteJourney, fetchAdminJourneys, fetchAtlasArticles, saveJourney, JOURNEY_LIMITS, SLUG_PATTERN,
-  type Article, type Journey,
-} from "@/lib/supabase";
-import { slugify } from "@/lib/desk";
+import type { ArticleCard, Journey } from "@/lib/data/story";
+import { fetchAtlasArticles } from "@/lib/data/archive";
+import { deleteJourney, fetchAdminJourneys, saveJourney, JOURNEY_LIMITS, SLUG_PATTERN, slugify } from "@/lib/data/desk";
 import { countLabel } from "@/lib/article-utils";
 import { cn, isAbortError, scrollBehavior } from "@/lib/utils";
 import { useDiscardGuard } from "@/hooks/use-discard-guard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card } from "@/components/ui/card";
 import { DeskEmpty, DeskFailed, DeskHeading, DeskLoading } from "./DeskLines";
 import type { DeskConfirm } from "./types";
 
@@ -28,7 +25,7 @@ const label = "font-ui text-[13px] font-bold text-[color:var(--text-dim)]";
 export const DeskJourneys: React.FC<{ language: "en" | "ro"; confirm: DeskConfirm }> = ({ language, confirm }) => {
   const en = language === "en";
   const [journeys, setJourneys] = useState<Journey[] | undefined>(undefined);
-  const [stories, setStories] = useState<Article[]>([]);
+  const [stories, setStories] = useState<ArticleCard[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [draft, setDraft] = useState<Journey | null>(null);
   const [originalId, setOriginalId] = useState<string | undefined>(undefined);
@@ -183,7 +180,7 @@ export const DeskJourneys: React.FC<{ language: "en" | "ro"; confirm: DeskConfir
         <div className={cn("grid grid-cols-1 gap-3", !draft && "sm:grid-cols-2 min-[1480px]:grid-cols-3")}>
           {journeys.length === 0 && <div className="rs-desk-card col-span-full"><DeskEmpty>{en ? "No journeys yet." : "Încă nu există trasee."}</DeskEmpty></div>}
           {journeys.map((j) => (
-            <Card key={j.id} className="rs-desk-card shadow-none p-4" style={{ borderColor: draft && originalId === j.id ? "var(--gold-deep)" : undefined }}>
+            <div key={j.id} className="rs-desk-card" style={{ borderColor: draft && originalId === j.id ? "var(--gold-deep)" : undefined }}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="m-0 font-display text-[20px] leading-tight" style={{ color: "var(--parchment)", overflowWrap: "anywhere" }}>{en ? j.titleEn : j.titleRo}</p>
@@ -195,7 +192,7 @@ export const DeskJourneys: React.FC<{ language: "en" | "ro"; confirm: DeskConfir
                   <button type="button" className="rs-icon-act is-danger" onClick={() => askDelete(j)} aria-label={en ? `Delete ${j.titleEn}` : `Șterge ${j.titleRo}`} title={en ? "Delete" : "Șterge"}><Trash2 className="h-4 w-4" /></button>
                 </div>
               </div>
-            </Card>
+            </div>
           ))}
         </div>
 

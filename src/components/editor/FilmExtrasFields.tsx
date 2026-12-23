@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 import { Check, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
-import { FILM_LIMITS } from "@/lib/supabase";
+import { FILM_LIMITS } from "@/lib/data/save-story";
 import { countLabel } from "@/lib/article-utils";
 import { useFilePicker } from "./DropZone";
 import { FormBlock } from "./Field";

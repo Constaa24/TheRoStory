@@ -11,7 +11,6 @@ import { PageHead } from "@/components/layout/PageHead";
 import { Rosette, Thread } from "@/components/story/Ornaments";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const GoogleIcon: React.FC = () => (
@@ -71,7 +70,7 @@ type FieldProps = Omit<React.ComponentProps<"input">, "onChange"> & { id: string
 /** A label, its field with an icon in it, and what the field needs, if it needs saying. */
 const Field: React.FC<FieldProps> = ({ id, label, icon: Icon, hint, className, onChange, children, ...input }) => (
   <div className="space-y-2">
-    <Label className="rs-field-label" htmlFor={id}>{label}</Label>
+    <label className="rs-field-label" htmlFor={id}>{label}</label>
     <div className="relative">
       <Icon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
       <Input id={id} required className={cn("pl-10 h-[50px]", className)} aria-describedby={hint ? `${id}-hint` : undefined} onChange={(e) => onChange(e.target.value)} {...input} />

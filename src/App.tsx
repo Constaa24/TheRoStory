@@ -12,7 +12,8 @@ import { SocialLinks } from "@/components/ui/social-links";
 import { Divider, Motif, Rosette, StoryLoading } from "@/components/story/Ornaments";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { fetchCategories, fetchRandomArticle, Category } from "@/lib/supabase";
+import type { Category } from "@/lib/data/story";
+import { fetchCategories, fetchRandomArticle } from "@/lib/data/archive";
 import { ErrorBoundary, isChunkLoadError } from "@/components/ui/ErrorBoundary";
 
 // After a deploy, content-hashed chunk filenames change and the old ones are

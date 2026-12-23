@@ -5,7 +5,7 @@ import { createContext } from "react";
  * gets these as attributes from the Field itself. A Radix select's trigger
  * is a button that no label can point at, so it reads them from here.
  */
-export type FieldState = {
+type FieldState = {
   labelId: string;
   describedBy?: string;
   invalid?: boolean;

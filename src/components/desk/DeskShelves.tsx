@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { fetchArticleCategoryCounts, fetchCategories, invalidatePublicContentCache, SLUG_PATTERN, type Category } from "@/lib/supabase";
+import type { Category } from "@/lib/data/story";
+import { fetchArticleCategoryCounts, fetchCategories, invalidatePublicContentCache } from "@/lib/data/archive";
+import { SLUG_PATTERN, addShelf, deleteShelf, saveShelfOrder, slugify, updateShelf, SHELF_DESCRIPTION_MAX, SHELF_NAME_MAX } from "@/lib/data/desk";
 import { countLabel } from "@/lib/article-utils";
 import { categoryDescription, shelfBlurb } from "@/lib/category-copy";
 import { useDiscardGuard } from "@/hooks/use-discard-guard";
-import {
-  addShelf, deleteShelf, saveShelfOrder, slugify, updateShelf, SHELF_DESCRIPTION_MAX, SHELF_NAME_MAX,
-} from "@/lib/desk";
 import { DeskFailed, DeskHeading, DeskLoading } from "./DeskLines";
 import type { DeskConfirm } from "./types";
 

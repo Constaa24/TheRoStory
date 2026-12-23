@@ -4,7 +4,7 @@ import { invert, project, PLATE_H, PLATE_W } from "@/lib/atlas/projection";
 import { COUNTY_GEO, countyAt, countyBBox } from "@/lib/atlas/model";
 import { formatCoords, parseCoords, type PlaceDateDraft } from "@/lib/atlas/place-date";
 import { countyName } from "@/lib/story-facts";
-import { PLACE_DATE_LIMITS as L } from "@/lib/supabase";
+import { PLACE_DATE_LIMITS as L } from "@/lib/data/save-story";
 import { Field, FormBlock } from "./Field";
 import type { StoryEditor } from "./use-story-editor";
 

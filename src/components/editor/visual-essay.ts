@@ -1,4 +1,5 @@
-import { foreignMediaMessage, isArchiveMediaUrl, type MediaCaption } from "@/lib/supabase";
+import type { MediaCaption } from "@/lib/data/story";
+import { foreignMediaMessage, isArchiveMediaUrl } from "@/lib/data/storage";
 import type { StorySpec } from "./story-form";
 
 /** A sequence of pictures, each with its caption. */

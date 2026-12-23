@@ -7,7 +7,7 @@
  * instead, with an ID token, and that page hands the token to Supabase
  * (signInWithIdToken). Same Google client, so it is the same account either way.
  *
- * What PKCE did for the old route (see lib/supabase.ts), two one-time values
+ * What PKCE did for the old route (see lib/data/client.ts), two one-time values
  * do for this one, both made here and kept for this tab only:
  *   state  comes back in the address: an answer this tab didn't ask for (a
  *          link someone else made) is refused before it reaches Supabase;

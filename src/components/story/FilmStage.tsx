@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Play, Pause, Maximize2, Minimize2, Captions, CaptionsOff } from "lucide-react";
-import type { Article } from "@/lib/supabase";
+import type { Article } from "@/lib/data/story";
 import { storageImage } from "@/lib/image-url";
 import { toneFor } from "@/lib/article-utils";
 import { CaptionOverlay, ReadAlong, chapterIndexAt, chapterTitle, useActiveCue, useFilmSubtitles } from "@/components/story/FilmReadAlong";

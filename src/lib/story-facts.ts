@@ -4,8 +4,7 @@
  * chapters begin. Kept free of heavy imports (the projection reads a ~1 KB
  * file) so every card on every page can use it.
  */
-import type { Article } from './supabase';
-import { CHAPTER_DELIMITER } from './supabase';
+import { CHAPTER_DELIMITER, type Article } from './data/story';
 import { countLabel, readMinutes } from './article-utils';
 import { countyCentre, project, PLATE_H, PLATE_W } from './atlas/projection';
 
@@ -64,7 +63,7 @@ export const kindWord = (a: Pick<Article, 'type' | 'subtype' | 'mediaUrls' | 'me
   a.type === 'carousel' ? (lang === 'ro' ? 'Un eseu vizual' : 'A visual essay') : kindPhrase(a, lang);
 
 /** "3-minute read" / "Lectură de 3 minute"; films are watched, not read. */
-export const readPhrase = (a: Article, lang: Lang): string => {
+export const readPhrase = (a: Parameters<typeof readMinutes>[0], lang: Lang): string => {
   if (a.type === 'video') return lang === 'ro' ? 'Vezi filmul' : 'Watch the film';
   const n = readMinutes(a, lang);
   return lang === 'ro' ? `Lectură de ${countLabel(n, 'minute', lang)}` : `${n}-minute read`;

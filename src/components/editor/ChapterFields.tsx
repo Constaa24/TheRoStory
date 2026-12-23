@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { MOMENT_LIMITS } from "@/lib/supabase";
+import { MOMENT_LIMITS } from "@/lib/data/save-story";
 import { toRoman } from "@/lib/story-facts";
 import { Field } from "./Field";
 import { TwoLanguages } from "./TwoLanguages";

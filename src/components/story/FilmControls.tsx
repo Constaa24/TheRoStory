@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
-import type { FilmChapter } from "@/lib/supabase";
+import type { FilmChapter } from "@/lib/data/story";
 import { formatClock } from "@/lib/subtitles";
 import { useMediaQuery } from "@/hooks/use-media-query";
 

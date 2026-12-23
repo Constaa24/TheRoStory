@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/data/client";
 import type { AuthResponse, AuthTokenResponsePassword, User, UserResponse } from "@supabase/supabase-js";
 import { isAbortError } from "@/lib/utils";
 import { detectLanguage, localizedPath, stripLanguage } from "@/lib/locale";

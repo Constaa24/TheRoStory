@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Category, Article, ArchiveEntry, getLocalized, fetchCategories, fetchArticlesPage, fetchRandomArticle, fetchArchiveIndex } from "@/lib/supabase";
+import { getLocalized, type ArticleCard, type Category } from "@/lib/data/story";
+import { fetchCategories, fetchArticlesPage, fetchRandomArticle, fetchArchiveIndex, type ArchiveEntry } from "@/lib/data/archive";
 import { useLanguage, glueHyphens } from "@/hooks/use-language";
 import { useFavorites } from "@/hooks/use-favorites";
 import { ArrowRight, Pause, Play } from "lucide-react";
@@ -41,8 +42,8 @@ const Home: React.FC = () => {
   const navigate = useNavigate();
   const en = language === 'en';
   const [categories, setCategories] = useState<Category[]>([]);
-  const [front, setFront] = useState<Article[] | null>(null);
-  const [articles, setArticles] = useState<Article[]>([]);
+  const [front, setFront] = useState<ArticleCard[] | null>(null);
+  const [articles, setArticles] = useState<ArticleCard[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
   // A link to a page of the archive says which shelf it means (?shelf=), or
   // means all of it; only a plain visit brings back the reader's last shelf.
@@ -126,7 +127,7 @@ const Home: React.FC = () => {
     } catch { /* ignore */ }
   }, [selectedCategory]);
 
-  // The newest five, whole (the lead shows its opening lines).
+  // The newest five (the lead shows its opening lines).
   useEffect(() => {
     let cancelled = false;
     setFront(null);

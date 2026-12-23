@@ -1,5 +1,5 @@
 import React from "react";
-import type { StoryMoment } from "@/lib/supabase";
+import type { StoryMoment } from "@/lib/data/story";
 
 type Lang = "en" | "ro";
 

@@ -8,7 +8,7 @@ import { PictureField } from "@/components/editor/PictureField";
 import { textStory } from "@/components/editor/text-story";
 import { useStoryEditor } from "@/components/editor/use-story-editor";
 import { getArticleKindLabel } from "@/lib/article-utils";
-import type { ArticleSubtype } from "@/lib/supabase";
+import type { ArticleSubtype } from "@/lib/data/story";
 
 const FORMATS: Record<ArticleSubtype, { en: [string, string]; ro: [string, string] }> = {
   essay: {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Article } from '@/lib/supabase';
+import type { Article } from '@/lib/data/story';
 import { project, invert, PLATE_W, PLATE_H } from './projection';
 import {
   toAtlasStory,
@@ -11,7 +11,6 @@ import {
   eraOf,
   eraTicks,
   centuriesSpanned,
-  excerpt,
   stackDots,
   compareStories,
   countyAt,
@@ -89,6 +88,8 @@ describe('toAtlasStory', () => {
     expect(s.exact).toBe(false);
     expect([s.x, s.y]).toEqual([sibiu.cx, sibiu.cy]);
     expect(s.place).toEqual(['Sibiu', 'Sibiu']);
+    // The one county with an English name.
+    expect(toAtlasStory(article({ location: 'București' })).place).toEqual(['Bucharest', 'București']);
   });
 
   it('leaves a story with neither point nor county off the map', () => {
@@ -242,13 +243,6 @@ describe('copy helpers', () => {
     expect(centuriesSpanned([story({ y0: 1900, y1: 1989 })], 'en')).toBeNull();
   });
 
-  it('cuts an excerpt at a word and never after a full stop', () => {
-    expect(excerpt('Short.')).toBe('Short.');
-    const long = 'The light came through the glass. '.repeat(10);
-    const cut = excerpt(long, 34);
-    expect(cut).toBe('The light came through the glass…');
-    expect(excerpt('> A quote|||CHAPTER|||Next **bold**', 100)).toBe('A quote Next bold');
-  });
 });
 
 describe('order and lanes', () => {

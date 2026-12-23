@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { uploadSubtitleFile, uploadUserFile } from "@/lib/supabase";
+import { uploadSubtitleFile, uploadUserFile } from "@/lib/data/storage";
 import { countLabel } from "@/lib/article-utils";
 import { decodeSubtitleBytes, prepareSubtitleFile } from "@/lib/subtitles";
 import { createVideoPosterImageFile } from "@/lib/video-poster";

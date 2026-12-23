@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Article } from "@/lib/supabase";
+import type { Article } from "@/lib/data/story";
 import {
   claimNewSlot, draftKey, hasNewSlots, previewKey, pruneDrafts, readDraft, removeDraft, savedSince, writeDraft,
   PREVIEW_CHANNEL, type PreviewMessage, type StoryKind,

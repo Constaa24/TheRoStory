@@ -14,7 +14,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 import { isAbortError } from "./lib/utils";
 import { basenameFor, detectLanguage, localizedPath, stripLanguage } from "./lib/locale";
-import { prefetchPublicArticle } from "./lib/supabase";
+import { prefetchPublicArticle } from "./lib/data/archive";
 import { captureGoogleAnswer } from "./lib/google-sign-in";
 
 // next-themes@0.4.x dropped children from ThemeProviderProps for RSC compatibility;

@@ -1,5 +1,4 @@
-import type { Article, ArticleSubtype } from "@/lib/supabase";
-import { getLocalized, CHAPTER_DELIMITER } from "@/lib/supabase";
+import { getLocalized, CHAPTER_DELIMITER, type Article, type ArticleCard, type ArticleSubtype } from "@/lib/data/story";
 
 /**
  * Human label for an article's kind, shown on cards, the article masthead,
@@ -130,7 +129,7 @@ export const toneFor = (id: string): Tone => {
  * story read in Romanian resolved to '' — which silently zeroed the word
  * count and blanked the excerpt.
  */
-const localizedContent = (article: Article, language: 'en' | 'ro'): string => {
+const localizedContent = (article: Pick<ArticleCard, 'contentEn' | 'contentRo'>, language: 'en' | 'ro'): string => {
   const primary = getLocalized(article, 'content', language);
   if (primary.trim()) return primary;
   return getLocalized(article, 'content', language === 'en' ? 'ro' : 'en');
@@ -155,7 +154,10 @@ const WORDS_PER_MINUTE = 200;
  * so their words count too — without them a ten-frame essay with 340 words
  * of captions claimed to be a one-minute read.
  */
-export const readMinutes = (article: Article, language: 'en' | 'ro'): number => {
+export const readMinutes = (
+  article: Pick<ArticleCard, 'type' | 'contentEn' | 'contentRo' | 'mediaCaptions'>,
+  language: 'en' | 'ro',
+): number => {
   const other = language === 'en' ? 'ro' : 'en';
   const captions = article.type === 'carousel'
     ? (article.mediaCaptions || []).map((c) => (c?.[language] || c?.[other] || '')).join(' ')
@@ -181,7 +183,7 @@ export const readMinutes = (article: Article, language: 'en' | 'ro'): number => 
  * The cut lands between words, never mid-word ("before s…"), and never
  * leaves an ellipsis after a full stop or a slash ("glass.…").
  */
-export const excerptText = (raw: string, maxLength: number, poem = false): string => {
+const excerptText = (raw: string, maxLength: number, poem = false): string => {
   let text = (raw || '')
     .split(CHAPTER_DELIMITER)
     .map((chapter) => chapter.replace(/^\s*#\s+[^\n]*\n?/, ''))
@@ -215,7 +217,7 @@ export const joinMeta = (parts: (string | null | undefined | false)[]): string =
 
 /** Plain-text excerpt safe for cards and meta descriptions; see excerptText. */
 export const articleExcerpt = (
-  article: Article,
+  article: Pick<ArticleCard, 'contentEn' | 'contentRo' | 'subtype'>,
   language: 'en' | 'ro',
   maxLength: number
 ): string => excerptText(localizedContent(article, language), maxLength, article.subtype === 'poetry');

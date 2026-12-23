@@ -92,7 +92,7 @@ export const storageSrcSet = (url: string | undefined | null, surfaces: ImageSur
     : undefined;
 
 /** The frames that crop their picture (object-fit: cover): height over width. */
-export const SHAPES = {
+const SHAPES = {
   /** Story cards, 4:5. */
   card: 5 / 4,
   /** The small arches beside a line: search, "Just added", the desk. */
@@ -105,7 +105,7 @@ export const SHAPES = {
   avatar: 1,
 } as const;
 
-export type ImageShape = keyof typeof SHAPES;
+type ImageShape = keyof typeof SHAPES;
 
 /**
  * A picture cut to the shape of its frame, `width` wide.

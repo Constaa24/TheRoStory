@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { deleteUser, fetchAllUsers, setUserSuspended, updateUserRole, type AdminUserSummary } from "@/lib/supabase";
-import { fetchNoteCounts } from "@/lib/desk";
+import { fetchNoteCounts } from "@/lib/data/desk";
+import { deleteUser, fetchAllUsers, setUserSuspended, updateUserRole, type AdminUserSummary } from "@/lib/data/admin";
 import { countLabel, formatArticleDate, joinMeta } from "@/lib/article-utils";
 import { storageCrop } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DeskEmpty, DeskFailed, DeskHeading, DeskLoading } from "./DeskLines";
@@ -218,7 +217,7 @@ export const DeskReaders: React.FC<{ language: Lang; ownId?: string; confirm: De
           {/* Phones: a card per reader. */}
           <div className="md:hidden grid grid-cols-1 gap-3">
             {readers.map((u) => (
-              <Card key={u.id} className="rs-desk-card shadow-none p-4">
+              <div key={u.id} className="rs-desk-card">
                 <div className="flex items-start gap-3">
                   {portrait(u)}
                   <div className="flex-1 min-w-0">
@@ -238,7 +237,7 @@ export const DeskReaders: React.FC<{ language: Lang; ownId?: string; confirm: De
                   {rolePicker(u)}
                   {suspendButton(u)}
                 </div>
-              </Card>
+              </div>
             ))}
           </div>
 

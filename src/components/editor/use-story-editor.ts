@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  createArticle, deleteStorageFileIfUnused, extractStoragePath, fetchAnyArticle, fetchCategories, newArticleId,
-  previewArticle, publicationDate, StoryChangedError, updateArticle, uploadUserFile,
-  type Article, type Category,
-} from "@/lib/supabase";
+import { publicationDate, type Article, type Category } from "@/lib/data/story";
+import { fetchCategories } from "@/lib/data/archive";
+import { deleteStorageFileIfUnused, extractStoragePath, uploadUserFile } from "@/lib/data/storage";
+import { createArticle, fetchAnyArticle, newArticleId, previewArticle, StoryChangedError, updateArticle } from "@/lib/data/save-story";
 import { isAbortError } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
@@ -186,9 +185,9 @@ export function useStoryEditor<Own extends object>(spec: StorySpec<Own>, storyId
     buildPreview: () => {
       const at = form.published ? null : fromLocalInput(form.publishAt);
       return previewArticle(
-        { ...writeStory(spec, form), userId, isPublished: form.published, publishAt: at },
+        { ...writeStory(spec, form), isPublished: form.published, publishAt: at },
         // A scheduled story takes its time as its date; otherwise the date it has, or today's.
-        { id: storyId ?? "preview", createdAt: at ?? opened?.date ?? new Date().toISOString() },
+        { id: storyId ?? "preview", userId, createdAt: at ?? opened?.date ?? new Date().toISOString() },
       );
     },
     onRestore: (kept) => {
@@ -290,15 +289,15 @@ export function useStoryEditor<Own extends object>(spec: StorySpec<Own>, storyId
       };
       if (storyId) {
         try {
-          await updateArticle({ ...input, id: storyId }, opened.updatedAt);
+          await updateArticle(input, storyId, opened.updatedAt);
         } catch (error) {
           // Saved somewhere else since it was opened: the author decides.
           if (!(error instanceof StoryChangedError)) throw error;
           if (!(await ask("conflict"))) return;
-          await updateArticle({ ...input, id: storyId });
+          await updateArticle(input, storyId);
         }
       } else {
-        await createArticle({ ...input, userId }, newId);
+        await createArticle(input, newId, userId);
       }
       saved.current = true;
       draft.clear();

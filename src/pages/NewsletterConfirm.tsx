@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/data/client";
 import { useLanguage } from "@/hooks/use-language";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { PageHead } from "@/components/layout/PageHead";

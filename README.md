@@ -73,6 +73,21 @@ Browse stories organized by thematic categories with article counts and filterin
 
 Every route also exists under `/ro` for Romanian, e.g. `/ro/article/:id`.
 
+## Where things are
+
+| Folder | What it holds |
+|---|---|
+| `src/pages` | A file for each page |
+| `src/components/story`, `organisms`, `ui`, `layout` | What the reader's pages are built from |
+| `src/components/atlas`, `src/lib/atlas` | The Atlas: its parts, and the rules behind them |
+| `src/components/desk` | The admin dashboard's sections |
+| `src/components/editor` | The three story editors: one form, one way of saving, and what each kind of story adds (`text-story.ts`, `visual-essay.ts`, `film-story.ts`) |
+| `src/lib/data` | Everything that talks to Supabase, by subject: reading the archive, notes, the shelf of favourites, accounts, uploads, saving a story, the desk |
+| `src/styles`, `src/index.css` | The site's stylesheets; the Atlas and the editors have their own beside their parts |
+| `api`, `middleware.ts` | On Vercel: the sitemap, and the cards other sites show for a shared link |
+| `supabase` | The database (`migrations`) and the edge functions |
+| `e2e` | The browser tests; unit tests sit beside what they test |
+
 ## Getting Started
 
 ```bash

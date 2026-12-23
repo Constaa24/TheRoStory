@@ -1,7 +1,6 @@
-import {
-  ARTICLE_LIMITS, CHAPTER_DELIMITER, foreignMediaMessage, isArchiveMediaUrl, parseChapters,
-  type ArticleSubtype, type StoryMoment,
-} from "@/lib/supabase";
+import { CHAPTER_DELIMITER, parseChapters, type ArticleSubtype, type StoryMoment } from "@/lib/data/story";
+import { foreignMediaMessage, isArchiveMediaUrl } from "@/lib/data/storage";
+import { ARTICLE_LIMITS } from "@/lib/data/save-story";
 import type { StorySpec } from "./story-form";
 
 /** An essay, a short story or a poem: up to ten chapters in two languages. */
@@ -22,6 +21,10 @@ const EMPTY_MOMENT: Moment = { when_en: "", when_ro: "", label_en: "", label_ro:
 export const EMPTY_CHAPTER: Chapter = { en: "", ro: "", moment: EMPTY_MOMENT };
 
 const hasText = (c: Chapter): boolean => !!(c.en.trim() || c.ro.trim());
+
+/** Only what was filled in, without spaces around it. */
+const filledIn = (moment: Moment): Partial<Moment> =>
+  Object.fromEntries(Object.entries(moment).map(([key, value]) => [key, value.trim()]).filter(([, value]) => value));
 
 /** Chapters kept apart by language (the database, and copies from before 23 December 2026), side by side. */
 const pair = (en: string[], ro: string[], momentOf: (i: number) => Partial<StoryMoment> | undefined): Chapter[] => {
@@ -60,8 +63,8 @@ export const textStory: StorySpec<TextForm> = {
     // Empty chapters are left out; the moments are numbered after that.
     const filled = chapters.filter(hasText);
     const moments = filled
-      .map((c, chapter) => ({ chapter, ...c.moment }))
-      .filter((m) => m.when_en.trim() || m.when_ro.trim());
+      .map((c, chapter) => ({ chapter, ...filledIn(c.moment) }))
+      .filter((m) => m.when_en || m.when_ro);
     return {
       type: "text",
       subtype,

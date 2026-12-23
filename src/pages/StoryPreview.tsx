@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import type { Article } from "@/lib/supabase";
+import type { Article } from "@/lib/data/story";
 import { useLanguage } from "@/hooks/use-language";
 import { EditorialArticle } from "@/components/organisms/EditorialArticle";
 import { PageHead } from "@/components/layout/PageHead";

@@ -87,7 +87,18 @@ export const signInAs = async (
   }, session);
   await context.route('**/auth/v1/**', (route) =>
     route.request().url().includes('/logout') ? route.fulfill({ status: 204, body: '' }) : route.fulfill({ json: user }));
-  await context.route('**/functions/v1/**', (route) => route.fulfill({ json: {} }));
+  // The functions answer for a site with one person and nothing to clean up.
+  await context.route('**/functions/v1/**', (route) => {
+    const { action, page, perPage, bucket } = JSON.parse(route.request().postData() || '{}');
+    const self = {
+      id: STAND_IN, email: user.email, displayName: 'Editor', avatarUrl: '', role, createdAt: user.created_at, emailVerified: true, suspended: false,
+    };
+    return route.fulfill({
+      json: action === 'getUsers' ? { users: [self], page, perPage, total: 1, hasMore: false }
+        : action === 'listOrphanedMedia' ? { bucket, count: 0, totalBytes: 0, files: [] }
+          : {},
+    });
+  });
   let roleLookups = 0;
   await context.route('**/rest/v1/**', async (route) => {
     const req = route.request();

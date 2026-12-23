@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Article, JourneyStop, getLocalized } from "@/lib/supabase";
-import { fetchJourneyStop, fetchPublicArticle, incrementView, takePrefetchedArticle } from "@/lib/supabase";
+import { getLocalized, type Article } from "@/lib/data/story";
+import { fetchJourneyStop, fetchPublicArticle, incrementView, takePrefetchedArticle, type JourneyStop } from "@/lib/data/archive";
 import { useLanguage } from "@/hooks/use-language";
 import { useAuth } from "@/hooks/use-auth";
 import { EditorialArticle } from "@/components/organisms/EditorialArticle";

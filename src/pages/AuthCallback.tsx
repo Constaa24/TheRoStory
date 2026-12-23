@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/data/client";
 import { takeReturnPath } from "@/lib/return-path";
 import { takeGoogleAnswer } from "@/lib/google-sign-in";
 import type { EmailOtpType } from "@supabase/supabase-js";

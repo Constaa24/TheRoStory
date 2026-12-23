@@ -7,7 +7,7 @@ import { PictureField } from "@/components/editor/PictureField";
 import { TwoLanguages } from "@/components/editor/TwoLanguages";
 import { useStoryEditor } from "@/components/editor/use-story-editor";
 import { visualEssay } from "@/components/editor/visual-essay";
-import { ARTICLE_LIMITS } from "@/lib/supabase";
+import { ARTICLE_LIMITS } from "@/lib/data/save-story";
 
 const VisualEssayEditor: React.FC<{ id: string | null }> = ({ id }) => {
   const editor = useStoryEditor(visualEssay, id);

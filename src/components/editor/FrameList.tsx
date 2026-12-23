@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpToLine, ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { ARTICLE_LIMITS } from "@/lib/supabase";
+import { ARTICLE_LIMITS } from "@/lib/data/save-story";
 import { countLabel } from "@/lib/article-utils";
 import { storageCrop } from "@/lib/image-url";
 import { DropZone } from "./DropZone";

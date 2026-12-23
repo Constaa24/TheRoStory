@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { ARTICLE_LIMITS, asMb, isArchiveMediaUrl, MAX_IMAGE_BYTES } from "@/lib/supabase";
+import { asMb, isArchiveMediaUrl, MAX_IMAGE_BYTES } from "@/lib/data/storage";
+import { ARTICLE_LIMITS } from "@/lib/data/save-story";
 import { storageImage } from "@/lib/image-url";
 import { DropZone, useFileDrop, useFilePicker } from "./DropZone";
 import { Field } from "./Field";

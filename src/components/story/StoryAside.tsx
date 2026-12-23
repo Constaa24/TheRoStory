@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Article, JourneyStop, fetchJourneyStop, fetchNearbyArticles, getLocalized } from "@/lib/supabase";
+import { getLocalized, type Article, type ArticleCard } from "@/lib/data/story";
+import { fetchJourneyStop, fetchNearbyArticles, type JourneyStop } from "@/lib/data/archive";
 import { articleCoverUrl, joinMeta, toneFor } from "@/lib/article-utils";
 import { countyName, kindPhrase, pinOf, placeOf, whenOf } from "@/lib/story-facts";
 import { storageCrop } from "@/lib/image-url";
@@ -19,7 +20,7 @@ type Lang = "en" | "ro";
  * undefined means it is still to be found, and it is asked for here.
  */
 export const useStoryNeighbours = (article: Pick<Article, "id" | "location">, known?: JourneyStop | null) => {
-  const [nearby, setNearby] = useState<Article[]>([]);
+  const [nearby, setNearby] = useState<ArticleCard[]>([]);
   const [found, setFound] = useState<JourneyStop | null>(null);
   const isKnown = known !== undefined;
 
@@ -83,7 +84,7 @@ export const PlaceCard: React.FC<{
 };
 
 /** A small linked line for another story: arch thumb, what and when, title. */
-const StoryLine: React.FC<{ story: Article; language: Lang; meta?: string; from: string }> = ({ story, language, meta, from }) => {
+const StoryLine: React.FC<{ story: ArticleCard; language: Lang; meta?: string; from: string }> = ({ story, language, meta, from }) => {
   const cover = storageCrop(articleCoverUrl(story), 200, "thumb");
   return (
     <Link to={`/article/${story.id}`} state={{ from }} className="sb-card grid items-center gap-3" style={{ gridTemplateColumns: "52px minmax(0, 1fr)" }}>
@@ -101,7 +102,7 @@ const StoryLine: React.FC<{ story: Article; language: Lang; meta?: string; from:
 };
 
 /** Other stories from the same county. */
-export const NearbyCard: React.FC<{ county: string; stories: Article[]; language: Lang; from: string }> = ({ county, stories, language, from }) => {
+export const NearbyCard: React.FC<{ county: string; stories: ArticleCard[]; language: Lang; from: string }> = ({ county, stories, language, from }) => {
   if (!stories.length) return null;
   const shown = countyName(county, language);
   return (
@@ -117,7 +118,7 @@ export const JourneyCard: React.FC<{ stop: JourneyStop; language: Lang; from: st
   const en = language === "en";
   const { journey, index, prev, next } = stop;
   const intro = getLocalized(journey, "intro", language);
-  const where = (s: Article) => placeOf(s, language) || whenOf(s, language) || (en ? "across the country" : "în toată țara");
+  const where = (s: ArticleCard) => placeOf(s, language) || whenOf(s, language) || (en ? "across the country" : "în toată țara");
   return (
     <div className="sb-place-card">
       <p className="sb-kicker-sm">

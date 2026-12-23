@@ -1,5 +1,5 @@
 import React from "react";
-import { NOTE_MAX } from "@/lib/supabase";
+import { NOTE_MAX } from "@/lib/data/save-story";
 import { FormBlock } from "./Field";
 import { TwoLanguages } from "./TwoLanguages";
 import type { StoryEditor } from "./use-story-editor";

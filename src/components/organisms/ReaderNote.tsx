@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, Flag, Pencil, Trash2, X } from "lucide-react";
-import type { Comment } from "@/lib/supabase";
+import type { Comment } from "@/lib/data/story";
 import { formatArticleDate } from "@/lib/article-utils";
 
 /** The longest note the database takes (comments_content_length). */

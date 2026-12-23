@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { countLabel } from '@/lib/article-utils';
 import { countyName } from '@/lib/story-facts';
-import type { Journey } from '@/lib/supabase';
+import type { Journey } from '@/lib/data/story';
 import {
   eraName, eraOf, formatYear, kindName, pick, whenOf, ACROSS_ROMANIA,
   type AtlasStory, type Lang, type TimeScale,

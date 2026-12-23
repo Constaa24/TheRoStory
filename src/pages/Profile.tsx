@@ -16,8 +16,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
-import { Article, Category, ReaderNote, fetchReaderNotes, getLocalized } from "@/lib/supabase";
-import { fetchUserFavorites, fetchCategories, deleteOwnAccount, exportOwnData, supabase, deleteStorageFile, extractStoragePath, uploadUserFile } from "@/lib/supabase";
+import { supabase } from "@/lib/data/client";
+import { getLocalized, type ArticleCard, type Category } from "@/lib/data/story";
+import { fetchCategories } from "@/lib/data/archive";
+import { fetchReaderNotes, type ReaderNote } from "@/lib/data/notes";
+import { fetchUserFavorites } from "@/lib/data/favorites";
+import { deleteOwnAccount, exportOwnData } from "@/lib/data/account";
+import { deleteStorageFile, extractStoragePath, uploadUserFile } from "@/lib/data/storage";
 import { useFavorites } from "@/hooks/use-favorites";
 import { isAbortError } from "@/lib/utils";
 import { StoryCard } from "@/components/ui/story-card";
@@ -48,7 +53,7 @@ const Profile: React.FC = () => {
   const pictureInput = useRef<HTMLInputElement>(null);
 
   // The shelf: the stories this reader saved.
-  const [favorites, setFavorites] = useState<Article[]>([]);
+  const [favorites, setFavorites] = useState<ArticleCard[]>([]);
   const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
   const [favoritesFailed, setFavoritesFailed] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -156,12 +161,7 @@ const Profile: React.FC = () => {
   const handleExportData = async () => {
     setIsExporting(true);
     try {
-      const data = await exportOwnData();
-      if (!data) {
-        toast.error(en ? "Your data could not be prepared. Please try again." : "Datele tale nu au putut fi pregătite. Te rugăm să încerci din nou.");
-        return;
-      }
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify(await exportOwnData(), null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -171,7 +171,8 @@ const Profile: React.FC = () => {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       toast.success(en ? "Your data was downloaded." : "Datele tale au fost descărcate.");
-    } catch {
+    } catch (error) {
+      console.error("Error preparing the reader's data:", error);
       toast.error(en ? "Your data could not be prepared. Please try again." : "Datele tale nu au putut fi pregătite. Te rugăm să încerci din nou.");
     } finally {
       setIsExporting(false);

@@ -3,7 +3,8 @@
  * types, and how it becomes the ArticlePlaceDate the database stores.
  * Pure functions, shared by all three story editors.
  */
-import { PLACE_DATE_LIMITS, type Article, type ArticlePlaceDate } from '@/lib/supabase';
+import type { Article } from '@/lib/data/story';
+import { PLACE_DATE_LIMITS, type ArticlePlaceDate } from '@/lib/data/save-story';
 
 export type PlaceDateDraft = {
   /** "lat, lng" as typed, pasted from a map app, or set by the pin picker. */

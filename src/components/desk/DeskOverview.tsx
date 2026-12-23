@@ -1,20 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { getLocalized, type Article } from "@/lib/supabase";
+import { getLocalized } from "@/lib/data/story";
+import { fetchAllViewCounts, fetchDailyReads, fetchDeskArticles, fetchDeskStats, lastDays, statusOf, type DailyRead, type DeskStats, type DeskStory } from "@/lib/data/desk";
 import { COUNTY_NAMES } from "@/lib/atlas/projection";
 import { formatArticleDate, countLabel } from "@/lib/article-utils";
 import { countyName, kindWord } from "@/lib/story-facts";
 import { isAbortError } from "@/lib/utils";
-import {
-  fetchAllViewCounts, fetchDailyReads, fetchDeskArticles, fetchDeskStats, lastDays, statusOf,
-  type DailyRead, type DeskStats,
-} from "@/lib/desk";
 import { DeskFailed, DeskLoading } from "./DeskLines";
 
 type Lang = "en" | "ro";
 
 /** Where each kind of story is edited. */
-export const editorPath = (a: Pick<Article, "id" | "type">) =>
+export const editorPath = (a: Pick<DeskStory, "id" | "type">) =>
   a.type === "video" ? `/admin/video-story/edit/${a.id}`
     : a.type === "carousel" ? `/admin/carousel-story/edit/${a.id}`
       : `/admin/text-story/edit/${a.id}`;
@@ -32,7 +29,7 @@ const DAYS = 30;
  */
 export const DeskOverview: React.FC<{ language: Lang; ownerId?: string; onOpen: (tab: string) => void }> = ({ language, ownerId, onOpen }) => {
   const en = language === "en";
-  const [rows, setRows] = useState<Article[] | null>(null);
+  const [rows, setRows] = useState<DeskStory[] | null>(null);
   const [views, setViews] = useState<Record<string, number>>({});
   const [daily, setDaily] = useState<DailyRead[]>([]);
   const [stats, setStats] = useState<DeskStats | null>(null);

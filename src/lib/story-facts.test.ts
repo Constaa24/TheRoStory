@@ -12,7 +12,7 @@ import {
   splitOpening,
   pinOf,
 } from './story-facts';
-import { CHAPTER_DELIMITER, type Article } from './supabase';
+import { CHAPTER_DELIMITER, type Article } from './data/story';
 
 /**
  * The facts every storybook card and title page leads with — where, when,

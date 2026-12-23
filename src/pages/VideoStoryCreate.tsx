@@ -8,7 +8,7 @@ import { filmStory } from "@/components/editor/film-story";
 import { TwoLanguages } from "@/components/editor/TwoLanguages";
 import { useFilmFiles } from "@/components/editor/use-film-files";
 import { useStoryEditor } from "@/components/editor/use-story-editor";
-import { ARTICLE_LIMITS } from "@/lib/supabase";
+import { ARTICLE_LIMITS } from "@/lib/data/save-story";
 
 const FilmEditor: React.FC<{ id: string | null }> = ({ id }) => {
   const editor = useStoryEditor(filmStory, id);
