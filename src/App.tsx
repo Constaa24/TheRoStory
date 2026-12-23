@@ -197,7 +197,7 @@ function StorybookFooter({ language }: { language: 'en' | 'ro' }) {
           <div className="flex flex-col gap-1.5" style={{ fontFamily: 'var(--ui)', fontSize: 13, fontWeight: 500, color: 'var(--text-mute)' }}>
             <p className="m-0">
               {/* From 2028 on, the second year is the current one. */}
-              © 2026–{Math.max(2027, new Date().getFullYear())} The RoStory · {en ? 'Made in Bucharest, inspired from everywhere.' : 'Creat în București, inspirat de pretutindeni.'}
+              © 2026–{Math.max(2027, new Date().getFullYear())} The RoStory · {en ? 'Made in Bucharest, with inspiration from everywhere.' : 'Creat în București, inspirat de pretutindeni.'}
             </p>
             {/* Site-wide AI disclosure; each story also says it beside its
                 title. See aiPhrase in EditorialArticle. */}
