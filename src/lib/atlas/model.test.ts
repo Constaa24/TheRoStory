@@ -10,7 +10,6 @@ import {
   matches,
   eraOf,
   eraTicks,
-  centuriesSpanned,
   stackDots,
   compareStories,
   countyAt,
@@ -232,17 +231,6 @@ describe('matches', () => {
     expect(matches(myth, all, scale, PLAY_DONE)).toBe(true);
     expect(matches(undated, all, scale, PLAY_DONE)).toBe(false);
   });
-});
-
-describe('copy helpers', () => {
-  it('counts whole centuries in both languages', () => {
-    const stories = [story({ y0: 1350, y1: 1676 }), story({ y0: 1989, y1: 2004 })];
-    expect(centuriesSpanned(stories, 'en')).toBe('six centuries');
-    expect(centuriesSpanned(stories, 'ro')).toBe('șase secole');
-    expect(centuriesSpanned([story({ y0: -82, y1: -82 }), story({ y0: 1989, y1: 1989 })], 'ro')).toBe('douăzeci de secole');
-    expect(centuriesSpanned([story({ y0: 1900, y1: 1989 })], 'en')).toBeNull();
-  });
-
 });
 
 describe('order and lanes', () => {

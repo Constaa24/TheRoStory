@@ -249,7 +249,7 @@ export const Navbar: React.FC = () => {
                           : "Păstrează poveștile dragi pe raftul tău și lasă o notă scriitorilor."}
                       </p>
                       <button type="button" onClick={() => { setProfileOpen(false); login(); }} className="sb-btn w-full">
-                        {en ? "Continue with email" : "Continuă cu email"}
+                        {en ? "Continue with Email" : "Continuă cu Email"}
                       </button>
                       <div className="flex items-center gap-3 my-3.5" style={{ fontFamily: "var(--ui)", fontSize: 12, color: "var(--text-mute)" }}>
                         <span aria-hidden="true" className="sb-thread" style={{ flex: 1, opacity: 0.35 }} />
@@ -274,7 +274,7 @@ export const Navbar: React.FC = () => {
                       <p className="text-center m-0 mt-4" style={{ fontFamily: "var(--ui)", fontSize: 13, color: "var(--text-dim)" }}>
                         {en ? "New here? " : "Nou aici? "}
                         <Link to="/auth?mode=signup" onClick={() => setProfileOpen(false)} className="rs-underline">
-                          {en ? "Create an account" : "Creează cont"}
+                          {en ? "Create an Account" : "Creează Cont"}
                         </Link>
                       </p>
                     </div>

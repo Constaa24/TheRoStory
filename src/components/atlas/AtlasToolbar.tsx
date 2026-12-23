@@ -14,7 +14,7 @@ type Props = {
   scale: TimeScale;
   onTheme: (id: string | null) => void;
   onFormat: (kind: AtlasKind | null) => void;
-  /** An era chip: its years, or the whole axis for "Any time". */
+  /** An era chip: its years, or the whole axis for "All Time". */
   onRange: (range: [number, number]) => void;
   onClear: (kind: FilterKind) => void;
   copy: AtlasCopy;

@@ -356,10 +356,7 @@ const Home: React.FC = () => {
             )}
 
             <aside aria-labelledby="just-added">
-              <div className="flex items-baseline justify-between gap-3 mb-[18px]">
-                <h2 id="just-added" className="rs-display" style={{ fontSize: 34, lineHeight: 1, letterSpacing: 0 }}>{en ? 'Just added' : 'Abia adăugate'}</h2>
-                <span style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 600, color: 'var(--text-mute)' }}>{en ? 'Newest first' : 'Cele mai noi întâi'}</span>
-              </div>
+              <h2 id="just-added" className="rs-display" style={{ margin: '0 0 18px', fontSize: 34, lineHeight: 1, letterSpacing: 0 }}>{en ? 'Just Added' : 'Recente'}</h2>
               <Thread style={{ opacity: 0.4 }} />
               {/* Holds the four places while they load, so nothing jumps. */}
               {front === null && [0, 1, 2, 3].map((i) => (

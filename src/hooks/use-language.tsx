@@ -97,16 +97,16 @@ const translations = {
     "auth.cancel": "Cancel",
     "auth.continueJourney": "Continue your journey",
     "auth.startStory": "Start your story",
-    "auth.signIn": "Sign in",
-    "auth.signUp": "Sign up",
+    "auth.signIn": "Sign In",
+    "auth.signUp": "Sign Up",
     "auth.displayName": "Display name",
     "auth.displayNameHint": "Shown beside the notes you leave.",
     "auth.password": "Password",
     "auth.showPassword": "Show password",
     "auth.hidePassword": "Hide password",
     "auth.forgotPassword": "Forgot password?",
-    "auth.orContinueWith": "Or continue with",
-    "auth.createAccount": "Create account",
+    "auth.orContinueWith": "Or",
+    "auth.createAccount": "Create Account",
   },
   ro: {
     "role.guest": "Vizitator",
@@ -190,8 +190,8 @@ const translations = {
     "auth.showPassword": "Afișează parola",
     "auth.hidePassword": "Ascunde parola",
     "auth.forgotPassword": "Ai uitat parola?",
-    "auth.orContinueWith": "Sau continuă cu",
-    "auth.createAccount": "Creează cont",
+    "auth.orContinueWith": "Sau",
+    "auth.createAccount": "Creează Cont",
   }
 };
 

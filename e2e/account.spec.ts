@@ -11,7 +11,7 @@ test.describe('the sign-in page', () => {
     await page.goto('/auth');
     await page.getByLabel('Email').fill('ana@example.com');
     await page.getByLabel('Password', { exact: true }).fill('a wrong one');
-    await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
+    await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
   };
 
   test('says in the form that the password is wrong', async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe('the sign-in page', () => {
       await page.getByLabel('Display name').fill('Ana');
       await page.getByLabel('Email').fill('ana@example.com');
       await page.getByLabel('Password', { exact: true }).fill('a long enough one');
-      await page.getByRole('button', { name: 'Create account' }).click();
+      await page.getByRole('button', { name: 'Create Account' }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check your email');
       return page.locator('main').innerText();
     };
@@ -70,7 +70,7 @@ test.describe('the sign-in page', () => {
     await page.locator('#name').fill('Ana');
     await page.locator('#signup-email').fill('ana@example.com');
     await page.locator('#signup-password').fill('password123');
-    await page.getByRole('button', { name: 'Creează cont' }).click();
+    await page.getByRole('button', { name: 'Creează Cont' }).click();
     await expect(page.locator('form').getByRole('alert')).toContainText('prea ușor de ghicit');
   });
 });

@@ -152,10 +152,10 @@ const MyStory: React.FC = () => {
         <h2 className="rs-display" style={{ margin: '0 0 16px', fontStyle: 'italic', fontSize: 'clamp(40px, 5vw, 72px)', lineHeight: 1, color: 'var(--gold-2)' }}>{t.callToAction}</h2>
         <p className="mx-auto mb-7 mt-0 max-w-[640px]" style={{ fontSize: 19, lineHeight: 1.7, color: 'var(--text-dim)' }}>{t.callToActionText}</p>
         <p className="m-0 mb-8 font-display italic" style={{ fontSize: 24, color: 'var(--parchment)' }}>
-          — {t.signature} <span aria-hidden="true" style={{ color: 'var(--oxblood-2)' }}>❤</span>
+          {t.signature} <span aria-hidden="true" style={{ color: 'var(--oxblood-2)' }}>❤</span>
         </p>
         <div className="flex flex-wrap justify-center gap-2.5">
-          <Link to="/" className="rs-btn">{en ? 'Begin with a story →' : 'Începe cu o poveste →'}</Link>
+          <Link to="/" className="rs-btn">{en ? 'Start wandering' : 'Începe călătoria'}</Link>
           <Link to="/map" className="rs-btn rs-btn-ghost">{en ? 'Open the Atlas' : 'Deschide Atlasul'}</Link>
         </div>
       </section>

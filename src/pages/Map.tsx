@@ -10,7 +10,7 @@ import { isAbortError, scrollBehavior } from "@/lib/utils";
 import { savedScroll } from "@/lib/scroll-memory";
 import { articleExcerpt, countLabel } from "@/lib/article-utils";
 import {
-  buildTimeScale, centuriesSpanned, compareStories, filtersActive, formatYear,
+  buildTimeScale, compareStories, filtersActive, formatYear,
   matches, pick, toAtlasStory, xOf, yearOf, COUNTY_GEO, FORMATS, PLAY_DONE,
   type AtlasFilters, type AtlasKind, type AtlasStory,
 } from "@/lib/atlas/model";
@@ -20,7 +20,7 @@ import AtlasToolbar, { type FilterKind } from "@/components/atlas/AtlasToolbar";
 import AtlasPanel, { CountyCard, StoryCard, CARD_TITLE_ID, type AtlasTab } from "@/components/atlas/AtlasPanel";
 import AtlasList from "@/components/atlas/AtlasList";
 import { countyName } from "@/lib/story-facts";
-import { ATLAS_COPY, fill } from "@/components/atlas/copy";
+import { ATLAS_COPY } from "@/components/atlas/copy";
 import { useMediaQuery, useReducedMotion } from "@/hooks/use-media-query";
 import "@/components/atlas/atlas.css";
 
@@ -505,13 +505,11 @@ const MapPage: React.FC = () => {
     return counts;
   }, [stories]);
 
-  const span = centuriesSpanned(stories, lang);
-
   const playLabel = play.playing
     ? copy.pause
     : play.year != null && play.year !== PLAY_DONE
       ? copy.resume
-      : span ? fill(copy.play, { span }) : copy.playPlain;
+      : copy.play;
   const dated = stories.filter((s) => s.y0 != null);
   const facts: [string, string][] = [
     [copy.statStories, String(stories.length)],

@@ -235,7 +235,7 @@ const Support: React.FC = () => {
         <Motif className="mx-auto mb-9" style={{ width: 260, maxWidth: '100%' }} />
         <h2 className="rs-display" style={{ margin: '0 0 14px', fontStyle: 'italic', fontSize: 'clamp(44px, 5vw, 72px)', color: 'var(--gold-2)' }}>{t.thank}</h2>
         <p className="m-0 mb-6" style={{ fontSize: 19, lineHeight: 1.7, color: 'var(--text-dim)' }}>{t.thankMsg}</p>
-        <Link to="/" className="rs-btn rs-btn-ghost">{en ? 'Back to the stories' : 'Înapoi la povești'}</Link>
+        <Link to="/" className="rs-btn rs-btn-ghost">{en ? 'Back to Stories' : 'Înapoi la Povești'}</Link>
       </section>
     </div>
   );

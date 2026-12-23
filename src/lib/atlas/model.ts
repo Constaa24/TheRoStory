@@ -190,9 +190,9 @@ export type TimeScale = {
 const BASE_SEG: readonly (readonly [number, number])[] = [[1300, 0], [1500, 16], [1800, 26], [1900, 56], [2000, 92], [2030, 100]];
 const BASE_ERAS: readonly Era[] = [
   { id: 'medieval', from: 1300, to: 1500, long: ['Medieval', 'Evul Mediu'], short: ['Med.', 'Ev M.'] },
-  { id: 'early-modern', from: 1500, to: 1800, long: ['Early modern', 'Epoca modernă timpurie'], short: ['Early', 'Mod.'] },
-  { id: 'c19', from: 1800, to: 1900, long: ['19th century', 'Secolul al XIX-lea'], short: ['19th c.', 'Sec. XIX'] },
-  { id: 'c20', from: 1900, to: 2000, long: ['20th century', 'Secolul XX'], short: ['20th c.', 'Sec. XX'] },
+  { id: 'early-modern', from: 1500, to: 1800, long: ['Early Modern', 'Epoca modernă timpurie'], short: ['Early', 'Mod.'] },
+  { id: 'c19', from: 1800, to: 1900, long: ['19th Century', 'Secolul al XIX-lea'], short: ['19th c.', 'Sec. XIX'] },
+  { id: 'c20', from: 1900, to: 2000, long: ['20th Century', 'Secolul XX'], short: ['20th c.', 'Sec. XX'] },
   { id: 'today', from: 2000, to: 2030, long: ['Today', 'Astăzi'], short: ['Now', 'Azi'] },
 ];
 
@@ -320,29 +320,6 @@ export const matches = (s: AtlasStory, f: AtlasFilters, scale: TimeScale, playYe
   if (s.y1! < f.range[0] || s.y0 > f.range[1]) return false;
   if (playYear != null && s.y0 > playYear) return false;
   return true;
-};
-
-// ---------------------------------------------------------------- copy helpers
-
-const CENTURY_WORDS: Record<Lang, readonly string[]> = {
-  en: ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
-  ro: ['', 'un', 'două', 'trei', 'patru', 'cinci', 'șase', 'șapte', 'opt', 'nouă', 'zece', 'unsprezece', 'douăsprezece', 'treisprezece', 'paisprezece', 'cincisprezece', 'șaisprezece', 'șaptesprezece', 'optsprezece', 'nouăsprezece', 'douăzeci'],
-};
-
-/**
- * Whole centuries the dated stories span, in words ("six centuries",
- * "șase secole"), or null when they span less than two — the headline then
- * falls back to wording that promises no number.
- */
-export const centuriesSpanned = (stories: readonly AtlasStory[], lang: Lang): string | null => {
-  const dated = stories.filter((s) => s.y0 != null);
-  if (!dated.length) return null;
-  const span = Math.max(...dated.map((s) => s.y1!)) - Math.min(...dated.map((s) => s.y0!));
-  const n = Math.floor(span / 100);
-  if (n < 2) return null;
-  const word = CENTURY_WORDS[lang][n] ?? String(n);
-  if (lang === 'ro') return `${word}${n >= 20 ? ' de' : ''} secole`;
-  return `${word} centuries`;
 };
 
 // ---------------------------------------------------------------- layout

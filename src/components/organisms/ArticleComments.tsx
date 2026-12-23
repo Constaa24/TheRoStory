@@ -360,7 +360,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
                 {en ? "Sign in to leave a note." : "Intră în cont ca să lași o notă."}
               </p>
               <button type="button" onClick={login} className="rs-btn rs-btn-ghost" style={{ minHeight: 42, borderColor: "var(--gold)", color: "var(--gold)" }}>
-                {en ? "Sign in" : "Autentificare"}
+                {en ? "Sign In" : "Autentificare"}
               </button>
             </div>
           )}
