@@ -199,8 +199,8 @@ function StorybookFooter({ language }: { language: 'en' | 'ro' }) {
               {/* From 2028 on, the second year is the current one. */}
               © 2026–{Math.max(2027, new Date().getFullYear())} The RoStory · {en ? 'Made in Bucharest, with inspiration from everywhere.' : 'Creat în București, inspirat de pretutindeni.'}
             </p>
-            {/* Site-wide AI disclosure; each story also says it beside its
-                title. See aiPhrase in EditorialArticle. */}
+            {/* Site-wide AI disclosure; each story also says it in its
+                "How this was made" note. See aiPhrase in EditorialArticle. */}
             <p className="m-0">
               <Link to="/terms#pictures" className="rs-underline">{en ? 'Visuals created with AI' : 'Imagini și clipuri generate cu AI'}</Link>.
             </p>

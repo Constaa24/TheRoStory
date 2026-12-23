@@ -182,7 +182,7 @@ const cardHtml = ({ title, description, image, path, language, open, story }: Ca
 <html lang="${language}">
 <head>
 <meta charset="utf-8" />
-<title>${t} — ${SITE_NAME}</title>
+<title>${t}: ${SITE_NAME}</title>
 <meta name="description" content="${d}" />
 <link rel="canonical" href="${url}" />
 <link rel="alternate" hreflang="en" href="${enUrl}" />
@@ -265,7 +265,7 @@ export const PAGE_CARDS: Record<string, Record<Lang, { title: string; descriptio
     ro: { title: "Devino susținător", description: "The RoStory este susținut de cititori. Contribuția ta finanțează cercetarea pe teren, imaginile și filmele, traducerea și munca lentă de a asculta." },
   },
   "/contact-us": {
-    en: { title: "Contact us", description: "Have a question or a story to share? We'd love to hear from you!" },
+    en: { title: "Contact Us", description: "Have a question or a story to share? We'd love to hear from you!" },
     ro: { title: "Contactează-ne", description: "Ai o întrebare sau o poveste de împărtășit? Ne-ar plăcea să te ascultăm!" },
   },
   "/privacy": {

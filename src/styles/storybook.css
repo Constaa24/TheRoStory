@@ -163,12 +163,6 @@
   padding: var(--pad); border: 1px solid var(--line);
   border-radius: 50% 50% var(--foot) var(--foot) / var(--rise) var(--rise) var(--foot) var(--foot);
 }
-/* With a caption under the picture (4 / 4.6) the outline is taller than the
-   picture, so its arch is worked out from the width they share. */
-@supports (width: 1cqw) {
-  .rs-arch-room { container-type: inline-size; }
-  .rs-arch-room > .rs-arch-frame { --rise: calc((100cqw - 2 * (var(--pad) + 1px)) * 1.15 * var(--arch) + var(--pad) + 1px); }
-}
 .sb-arch-thumb { border-radius: 50% 50% 9px 9px / 36% 36% 9px 9px; }
 .sb-frame > img,
 .sb-arch > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

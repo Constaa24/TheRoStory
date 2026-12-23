@@ -14,7 +14,7 @@ const Terms: React.FC = () => {
   // picture and film is AI-made, which the EU AI Act requires saying),
   // providers' fees on donations, and naming the operator. 2026-12-22 added
   // the line against sexual or intimate AI images.
-  const lastUpdated = "2026-12-22";
+  const lastUpdated = "2026-12-23";
 
   const content = {
     en: {
@@ -53,7 +53,7 @@ const Terms: React.FC = () => {
         {
           id: "pictures",
           heading: "Pictures and films",
-          body: "Every picture and film on The RoStory is made with generative AI. They are illustrations — imagined scenes inspired by real places, people, and events — not photographs or documentary footage, so they may differ from how a place looks or how something happened. Every story that shows one says so beside its title. We don't make, publish or allow sexual or intimate AI images of anyone. If you spot something wrong in a story, write to support@therostory.com.",
+          body: "Every picture and film on The RoStory is made with generative AI. They are illustrations — imagined scenes inspired by real places, people, and events — not photographs or documentary footage, so they may differ from how a place looks or how something happened. Every story says so on its own page, under “How this was made”. We don't make, publish or allow sexual or intimate AI images of anyone. If you spot something wrong in a story, write to support@therostory.com.",
         },
         {
           heading: "Donations",
@@ -117,7 +117,7 @@ const Terms: React.FC = () => {
         {
           id: "pictures",
           heading: "Imagini și filme",
-          body: "Toate imaginile și filmele de pe The RoStory sunt realizate cu inteligență artificială generativă. Sunt ilustrații, scene imaginate, inspirate de locuri, oameni și evenimente reale, nu fotografii sau înregistrări documentare, așa că pot diferi de felul în care arată un loc sau în care s-a petrecut ceva. Fiecare poveste care conține una spune asta lângă titlu. Nu realizăm, nu publicăm și nu permitem imagini AI cu caracter sexual sau intim ale nimănui. Dacă observi o greșeală într-o poveste, scrie-ne la support@therostory.com.",
+          body: "Toate imaginile și filmele de pe The RoStory sunt realizate cu inteligență artificială generativă. Sunt ilustrații, scene imaginate, inspirate de locuri, oameni și evenimente reale, nu fotografii sau înregistrări documentare, așa că pot diferi de felul în care arată un loc sau în care s-a petrecut ceva. Fiecare poveste spune asta pe pagina ei, la „Cum a fost făcută”. Nu realizăm, nu publicăm și nu permitem imagini AI cu caracter sexual sau intim ale nimănui. Dacă observi o greșeală într-o poveste, scrie-ne la support@therostory.com.",
         },
         {
           heading: "Donații",

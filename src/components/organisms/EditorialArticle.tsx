@@ -95,10 +95,9 @@ const kindOf = (article: Article): Kind => {
  * AI Act (Article 50(4), applying since 2 August 2026) requires AI-made
  * images and video that resemble real places, people or events to be
  * disclosed as such: clearly, on first sight, and, for creative work, in a
- * way that doesn't get in the way of it. So a story's picture says so in its
- * caption, and a film or a visual essay says so in the facts beside its
- * title. The footer and the Terms ("Pictures and films") say it for the
- * whole site.
+ * way that doesn't get in the way of it. A film or a visual essay says so in
+ * the facts beside its title, and every story in its "How this was made"
+ * note, which the Terms point to. The footer says it for the whole site.
  */
 const aiPhrase = (language: Lang, film = false) =>
   film
@@ -406,23 +405,18 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
             </div>
           </div>
           {showHero && (
-            <div className="rs-arch-room">
-              <figure className="rs-arch-frame m-0">
-                <div className="relative overflow-hidden" style={{ aspectRatio: "4 / 4.6", borderRadius: "50% 50% 14px 14px / 30% 30% 14px 14px", background: "var(--paper)" }}>
-                  <img
-                    src={storageCrop(coverSrc, 1200, "cover")}
-                    srcSet={storageCropSet(coverSrc, [600, 800, 1200], "cover")}
-                    sizes="(min-width: 1000px) 45vw, 94vw"
-                    alt={title}
-                    fetchPriority="high"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                </div>
-                <figcaption className="text-center" style={{ padding: "12px 8px 2px", fontFamily: "var(--ui)", fontSize: 12, fontWeight: 500, color: "var(--text-mute)" }}>
-                  {en ? "An AI illustration, not a photograph." : "O ilustrație AI, nu o fotografie."}
-                </figcaption>
-              </figure>
-            </div>
+            <figure className="rs-arch-frame m-0">
+              <div className="relative overflow-hidden" style={{ aspectRatio: "4 / 4.6", borderRadius: "50% 50% 14px 14px / 30% 30% 14px 14px", background: "var(--paper)" }}>
+                <img
+                  src={storageCrop(coverSrc, 1200, "cover")}
+                  srcSet={storageCropSet(coverSrc, [600, 800, 1200], "cover")}
+                  sizes="(min-width: 1000px) 45vw, 94vw"
+                  alt={title}
+                  fetchPriority="high"
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+              </div>
+            </figure>
           )}
         </div>
       </header>
@@ -469,11 +463,11 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
             <p className="m-0" style={{ fontSize: 15, lineHeight: 1.6, color: "var(--text-dim)" }}>
               {kind === "poem"
                 ? (en
-                  ? "The poem belongs to its author. The pictures on this site are made with AI tools and marked as illustrations."
-                  : "Poezia îi aparține autorului ei. Imaginile de pe acest site sunt realizate cu instrumente AI și marcate ca ilustrații.")
+                  ? "The poem belongs to its author. The pictures on this site are illustrations made with AI tools."
+                  : "Poezia îi aparține autorului ei. Imaginile de pe acest site sunt ilustrații realizate cu instrumente AI.")
                 : (en
-                  ? "Researched and written by hand from archives and field notes. The pictures and films are made with AI tools and marked as illustrations."
-                  : "Documentată și scrisă de mână, din arhive și note de teren. Imaginile și filmele sunt realizate cu instrumente AI și marcate ca ilustrații.")}
+                  ? "Researched and written by hand from archives and field notes. The pictures and films are illustrations made with AI tools."
+                  : "Documentată și scrisă de mână, din arhive și note de teren. Imaginile și filmele sunt ilustrații realizate cu instrumente AI.")}
             </p>
             <Link to="/terms#pictures" className="rs-underline no-print inline-flex items-center min-h-[28px] mt-1.5" style={{ fontFamily: "var(--ui)", fontSize: 13, fontWeight: 700 }}>
               {en ? "About the pictures" : "Despre imagini"}

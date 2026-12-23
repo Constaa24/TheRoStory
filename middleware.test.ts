@@ -103,7 +103,7 @@ describe('share cards (middleware.ts)', () => {
 
     it('names a shelf', async () => {
       answer([{ name_en: 'Myths & Legends', name_ro: 'Mituri și legende' }]);
-      expect(await (await visit('/ro/category/cat_1'))!.text()).toContain('<title>Mituri și legende — The RoStory</title>');
+      expect(await (await visit('/ro/category/cat_1'))!.text()).toContain('<title>Mituri și legende: The RoStory</title>');
     });
 
     it('leaves it to the site when there is nothing to say', async () => {

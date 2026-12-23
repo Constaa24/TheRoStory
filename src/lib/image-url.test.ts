@@ -146,7 +146,7 @@ describe('storageCrop', () => {
 
   it('offers each width with its w descriptor, or nothing when there is nothing to resize', () => {
     expect(storageCropSet(OBJECT, [480, 800], 'card')!.split(', ').map((e) => e.split(' ')[1])).toEqual(['480w', '800w']);
-    expect(storageCropSet('/hero/castle.jpg', [480], 'card')).toBeUndefined();
+    expect(storageCropSet('/hero/my-story.jpg', [480], 'card')).toBeUndefined();
     expect(storageCropSet(undefined, [480], 'card')).toBeUndefined();
   });
 });
@@ -164,7 +164,7 @@ describe('storageSrcSet', () => {
   });
 
   it('gives nothing to resize for non-storage, video, missing or already-rendered URLs', () => {
-    expect(storageSrcSet('/hero/castle.jpg', all)).toBeUndefined();
+    expect(storageSrcSet('/hero/my-story.jpg', all)).toBeUndefined();
     expect(storageSrcSet('https://abc.supabase.co/storage/v1/object/public/article-media/film.mp4', all)).toBeUndefined();
     expect(storageSrcSet(undefined, all)).toBeUndefined();
     expect(storageSrcSet(storageImage(OBJECT, 'card'), all)).toBeUndefined();

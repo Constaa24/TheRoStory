@@ -38,7 +38,7 @@ const translations = {
     "nav.openMenu": "Open menu",
     "nav.closeMenu": "Close menu",
     "articles.noArticles": "No stories on this shelf yet.",
-    "contact.title": "Contact us",
+    "contact.title": "Contact Us",
     "contact.subtitle": "Have a question or a story to share? We'd love to hear from you!",
     "contact.namePlaceholder": "Your full name",
     "contact.emailPlaceholder": "you@example.com",
