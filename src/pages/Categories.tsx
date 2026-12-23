@@ -97,8 +97,8 @@ const Categories: React.FC = () => {
           </h1>
           <p className="m-0 mb-2" style={{ fontSize: 19, lineHeight: 1.6, color: 'var(--text-dim)', textWrap: 'pretty' }}>
             {en
-              ? 'The archive, sorted the way a reader wanders: by what a story is about. Pick a shelf and pull something down.'
-              : 'Arhiva, ordonată așa cum rătăcește un cititor: după ce e povestea. Alege un raft și ia ceva de pe el.'}
+              ? 'The archive, organized the way a reader wanders: by theme and story. Pick a shelf and pull something down.'
+              : 'Arhiva, ordonată așa cum rătăcește un cititor: după firul poveștii. Alege un raft și ia ceva de pe el.'}
           </p>
         </div>
 
