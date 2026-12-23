@@ -338,7 +338,7 @@ const Home: React.FC = () => {
                   </h2>
                   <p className="rs-lede max-w-[620px]">{articleExcerpt(lead, language, 240)}</p>
                   <span className="inline-flex items-center gap-2 mt-[18px]" style={{ fontFamily: 'var(--ui)', fontSize: 14, fontWeight: 700, color: 'var(--gold)' }}>
-                    {en ? 'Begin the Story →' : 'Începe povestea →'}
+                    {en ? 'Begin the Story →' : 'Începe Povestea →'}
                   </span>
                 </Link>
               </article>
