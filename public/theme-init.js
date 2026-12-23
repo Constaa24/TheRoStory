@@ -42,19 +42,21 @@
   var check = function (tries) {
     var files = missing.filter(function (url) { return /\.css$/.test(url) || !started(); });
     if (!files.length) return;
-    Promise.all([
-      fetch("/", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }),
-      Promise.all(files.map(function (url) {
-        return fetch(url, { cache: "reload" }).then(function (r) { return r.ok; });
-      })),
-    ]).then(function (answers) {
-      var page = answers[0];
-      // Either the files are there after all, or the page itself is an old
-      // one and today's names others.
+    fetch("/", { cache: "no-store" }).then(function (r) {
+      return r.ok ? r.text() : "";
+    }).then(function (page) {
+      // An old page names files that are gone for good, and today's page names
+      // others. Those can be missing for a moment too: reloading before they
+      // are there only trades one empty page for another.
       var newer = page && files.some(function (url) { return page.indexOf(new URL(url).pathname) < 0; });
-      return (newer || answers[1].every(Boolean)) && reload();
+      var needed = newer ? page.match(/\/assets\/[^"]+\.(?:js|css)/g) || [] : files;
+      return Promise.all(needed.map(function (url) {
+        return fetch(url, { cache: "reload" }).then(function (r) { return r.ok; });
+      }));
+    }).then(function (there) {
+      return there.length > 0 && there.every(Boolean) && reload();
     }).catch(function () { return false; }).then(function (done) {
-      if (!done && tries < 5) setTimeout(function () { check(tries + 1); }, 2000 * tries);
+      if (!done && tries < 15) setTimeout(function () { check(tries + 1); }, 2000);
     });
   };
   // Capturing: a file that fails to load says so on its own tag only.

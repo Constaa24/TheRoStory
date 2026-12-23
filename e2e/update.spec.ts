@@ -35,3 +35,20 @@ test('a main file that stays missing never sets the page reloading in circles', 
   await page.waitForTimeout(9_000);
   expect(opened).toBe(1);
 });
+
+test('the new page is opened only once its own files are there', async ({ page }) => {
+  let opened = 0;
+  let ready = false;
+  await page.route('**/support', async (route) => {
+    if (opened++) return route.fallback();
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, body: (await answer.text()).replace(/\/assets\/index-[^/"]+\.js/, '/assets/index-0ld.js') });
+  });
+  await page.route(MAIN, (route) => (ready && !route.request().url().includes('0ld') ? route.fallback() : route.fulfill({ status: 404, body: '' })));
+  await page.goto('/support');
+  await page.waitForTimeout(4_000);
+  expect(opened).toBe(1);
+  ready = true;
+  await expect(page.locator('main h1')).toBeVisible({ timeout: 8_000 });
+  expect(opened).toBe(2);
+});
