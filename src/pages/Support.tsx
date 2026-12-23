@@ -28,7 +28,7 @@ const Support: React.FC = () => {
       paypalDesc: "International. Card, bank, or PayPal balance.",
       bankDesc: "Larger amounts or recurring transfers in RON.",
       whereTitle: "Where it will go",
-      wherePlan: "A plan for how donations will be spent, not audited accounts.",
+      wherePlan: "This outlines our intended use of contributions and does not serve as audited financial accounts.",
       whereLead: "Behind this archive is one mind, a suite of neural networks, and the occasional train ticket.",
       whereRows: [
         { label: "Pictures & Films (AI Tools)", pct: 46 },
@@ -58,7 +58,7 @@ const Support: React.FC = () => {
       paypalDesc: "Internațional. Card, bancă sau sold PayPal.",
       bankDesc: "Sume mai mari sau transferuri recurente în RON.",
       whereTitle: "Unde vor merge banii",
-      wherePlan: "Un plan pentru felul în care vor fi folosite donațiile, nu un raport contabil auditat.",
+      wherePlan: "Acesta prezintă modul în care intenționăm să folosim contribuțiile și nu ține loc de raport financiar auditat.",
       whereLead: "În spatele acestei arhive se află o singură minte, o suită de rețele neuronale și, din când în când, un bilet de tren.",
       whereRows: [
         { label: "Imagini și Filme (Instrumente AI)", pct: 46 },

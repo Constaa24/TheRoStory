@@ -91,8 +91,8 @@ export const NewsletterForm: React.FC<{ language: "en" | "ro" }> = ({ language }
       {problem && <p id="nl-problem" role="alert" className="sb-error">{problem}</p>}
       <p className="m-0" style={{ fontFamily: "var(--ui)", fontSize: 12.5, fontWeight: 500, lineHeight: 1.5, color: "var(--text-mute)" }}>
         {en
-          ? "We’ll send a link to confirm first. Leave any time. For readers aged 16 and over. "
-          : "Îți trimitem întâi un link de confirmare. Pleci oricând. Pentru cititori de la 16 ani. "}
+          ? "We’ll send a quick confirmation link first. Unsubscribe whenever you like. For readers aged 16 and over. "
+          : "Îți trimitem întâi un link de confirmare. Poți renunța oricând. Pentru cititori de peste 16 ani. "}
         <Link to="/privacy" className="rs-underline">{en ? "Privacy" : "Confidențialitate"}</Link>.
       </p>
     </form>

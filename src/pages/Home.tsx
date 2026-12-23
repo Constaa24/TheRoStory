@@ -15,7 +15,7 @@ import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { localizedPath } from "@/lib/locale";
 import { storageCrop, storageCropSet } from "@/lib/image-url";
 import { toneFor, articleExcerpt, articleCoverUrl } from "@/lib/article-utils";
-import { countyName, kindWord, placeAndTime } from "@/lib/story-facts";
+import { countyName, placeAndTime } from "@/lib/story-facts";
 import { Knot, Motif, Thread } from "@/components/story/Ornaments";
 
 // Full rows in one, two, three or four columns.
@@ -243,7 +243,6 @@ const Home: React.FC = () => {
   const lead = front?.[0];
   const recent = front?.slice(1) ?? [];
   const leadCover = lead ? articleCoverUrl(lead) : undefined;
-  const leadKind = lead ? kindWord(lead, language) : '';
 
   const chip = (id: string | null, name: string, n: number | undefined) => (
     <button
@@ -321,12 +320,8 @@ const Home: React.FC = () => {
                         <div className="ph absolute inset-0" data-tone={toneFor(lead.id)} style={{ border: 0 }} />
                       )}
                       <div className="sb-scrim" />
-                      {/* On a phone the whole label ran to two lines in the
-                          pill; the heading beside it already says these are
-                          new, so there it names the format alone. */}
                       <span className="rs-card-kind left-[14px] bottom-[14px] sm:left-[22px] sm:bottom-[22px]" style={{ padding: '6px 14px' }}>
-                        <span className="hidden sm:inline">{en ? 'The newest' : 'Cea mai nouă'} · {leadKind.charAt(0).toLowerCase() + leadKind.slice(1)}</span>
-                        <span className="sm:hidden">{leadKind}</span>
+                        {en ? 'Latest Story' : 'Cea Mai Nouă Poveste'}
                       </span>
                     </div>
                   </div>
@@ -539,10 +534,10 @@ const Home: React.FC = () => {
             <div>
               <p className="rs-eyebrow" style={{ marginBottom: 12 }}>{en ? 'The dispatch' : 'Buletinul'}</p>
               <h2 className="rs-display" style={{ margin: '0 0 12px', fontSize: 'clamp(34px, 3.6vw, 52px)', lineHeight: 1.02 }}>
-                {en ? 'One letter a month, from the road.' : 'O scrisoare pe lună, de pe drum.'}
+                {en ? 'A monthly letter from the road.' : 'O scrisoare lunară, de pe drum.'}
               </h2>
               <p className="m-0" style={{ fontSize: 18, color: 'var(--text-dim)' }}>
-                {en ? 'Field notes, pictures, and the occasional recipe. Free.' : 'Note de teren, imagini și, ocazional, o rețetă. Gratuit.'}
+                {en ? 'Field notes, images, and a recipe now and then. Free.' : 'Însemnări de teren, imagini și, din când în când, câte o rețetă. Gratuit.'}
               </p>
             </div>
             <NewsletterForm language={language} />
