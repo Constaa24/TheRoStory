@@ -33,7 +33,7 @@ describe('share cards (middleware.ts)', () => {
     expect(ro).toContain('Povești din România');
     expect(ro).toContain('<link rel="canonical" href="https://therostory.com/ro" />');
     expect(await (await visit('/support/'))!.text()).toContain('Become a supporter');
-    expect(await (await visit('/ro/terms'))!.text()).toContain('Termeni și condiții');
+    expect(await (await visit('/ro/terms'))!.text()).toContain('Termeni și Condiții');
   });
 
   describe('for a story or a shelf', () => {
@@ -102,8 +102,8 @@ describe('share cards (middleware.ts)', () => {
     });
 
     it('names a shelf', async () => {
-      answer([{ name_en: 'Myths & Legends', name_ro: 'Mituri și legende' }]);
-      expect(await (await visit('/ro/category/cat_1'))!.text()).toContain('<title>Mituri și legende: The RoStory</title>');
+      answer([{ name_en: 'Myths & Legends', name_ro: 'Mituri și Legende' }]);
+      expect(await (await visit('/ro/category/cat_1'))!.text()).toContain('<title>Mituri și Legende: The RoStory</title>');
     });
 
     it('leaves it to the site when there is nothing to say', async () => {

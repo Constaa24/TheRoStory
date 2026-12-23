@@ -82,7 +82,7 @@ const Terms: React.FC = () => {
       ],
     },
     ro: {
-      title: "Termeni și condiții",
+      title: "Termeni și Condiții",
       subtitle: "Acordul dintre tine și The RoStory",
 
       sections: [
@@ -186,7 +186,7 @@ const Terms: React.FC = () => {
                 ? 'Donations are voluntary — “Donations” explains what they do and don’t buy.'
                 : 'Donațiile sunt voluntare — „Donații” explică ce cumpără și ce nu.'}
             </p>
-            <Link to="/support" className="sb-btn sb-btn-ghost justify-self-start">{en ? 'Support the archive' : 'Susține arhiva'}</Link>
+            <Link to="/support" className="sb-btn sb-btn-ghost justify-self-start">{en ? 'Support the Archive' : 'Susține Arhiva'}</Link>
           </div>
         </>
       }

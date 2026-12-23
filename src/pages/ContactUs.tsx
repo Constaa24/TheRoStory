@@ -316,7 +316,7 @@ const ContactUs: React.FC = () => {
                   ? 'We use your letter and email only to reply. See our '
                   : 'Folosim scrisoarea și adresa ta doar pentru a-ți răspunde. Vezi '}
                 <Link to="/privacy" className="rs-underline">
-                  {en ? 'Privacy Policy' : 'Politica de confidențialitate'}
+                  {en ? 'Privacy Policy' : 'Politica de Confidențialitate'}
                 </Link>.
               </p>
               <button type="submit" className="rs-btn" style={{ minHeight: 50 }} aria-disabled={busy || undefined}>

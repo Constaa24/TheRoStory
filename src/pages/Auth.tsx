@@ -478,7 +478,7 @@ const Auth: React.FC = () => {
           {en ? (
             <>By creating an account or continuing with Google, you confirm you're at least 16 and agree to our <Link to="/terms" className="sb-link">Terms of Service</Link>. Our <Link to="/privacy" className="sb-link">Privacy Policy</Link> explains how we handle your data.</>
           ) : (
-            <>Creând un cont sau continuând cu Google, confirmi că ai cel puțin 16 ani și ești de acord cu <Link to="/terms" className="sb-link">Termenii și condițiile</Link>. <Link to="/privacy" className="sb-link">Politica de confidențialitate</Link> explică cum îți gestionăm datele.</>
+            <>Creând un cont sau continuând cu Google, confirmi că ai cel puțin 16 ani și ești de acord cu <Link to="/terms" className="sb-link">Termenii și Condițiile</Link>. <Link to="/privacy" className="sb-link">Politica de Confidențialitate</Link> explică cum îți gestionăm datele.</>
           )}
         </p>
       </footer>

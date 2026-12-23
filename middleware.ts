@@ -270,11 +270,11 @@ export const PAGE_CARDS: Record<string, Record<Lang, { title: string; descriptio
   },
   "/privacy": {
     en: { title: "Privacy Policy", description: "How we handle your data, in plain language" },
-    ro: { title: "Politica de confidențialitate", description: "Cum gestionăm datele tale, pe înțelesul tuturor" },
+    ro: { title: "Politica de Confidențialitate", description: "Cum gestionăm datele tale, pe înțelesul tuturor" },
   },
   "/terms": {
     en: { title: "Terms of Service", description: "The agreement between you and The RoStory" },
-    ro: { title: "Termeni și condiții", description: "Acordul dintre tine și The RoStory" },
+    ro: { title: "Termeni și Condiții", description: "Acordul dintre tine și The RoStory" },
   },
 };
 

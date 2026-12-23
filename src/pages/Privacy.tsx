@@ -126,7 +126,7 @@ const Privacy: React.FC = () => {
       ],
     },
     ro: {
-      title: "Politica de confidențialitate",
+      title: "Politica de Confidențialitate",
       subtitle: "Cum gestionăm datele tale, pe înțelesul tuturor",
 
       sections: [

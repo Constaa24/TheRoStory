@@ -48,7 +48,7 @@ export const LegalPage: React.FC<{
 
   const docs = [
     { key: "privacy", to: "/privacy", label: en ? "Privacy Policy" : "Confidențialitate" },
-    { key: "terms", to: "/terms", label: en ? "Terms of Service" : "Termeni și condiții" },
+    { key: "terms", to: "/terms", label: en ? "Terms of Service" : "Termeni și Condiții" },
   ] as const;
 
   return (

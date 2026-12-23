@@ -176,15 +176,15 @@ function StorybookFooter({ language }: { language: 'en' | 'ro' }) {
           )))}
           {column(en ? 'Explore' : 'Explorează', [
             <Link key="map" to="/map" className="rs-foot-link">{en ? 'The Atlas' : 'Atlasul'}</Link>,
-            <Link key="shelves" to="/categories" className="rs-foot-link">{en ? 'All shelves' : 'Toate rafturile'}</Link>,
+            <Link key="shelves" to="/categories" className="rs-foot-link">{en ? 'All Shelves' : 'Toate Rafturile'}</Link>,
             <button key="random" type="button" onClick={randomStory} className="rs-foot-link text-left p-0 border-0 bg-transparent cursor-pointer" style={{ fontFamily: 'inherit' }}>
-              {en ? 'Wander the archive' : 'Rătăcește prin arhivă'}
+              {en ? 'Wander the Archive' : 'Rătăcește prin Arhivă'}
             </button>,
             <Link key="about" to="/my-story" className="rs-foot-link">{en ? 'My Story' : 'Povestea mea'}</Link>,
-            <Link key="support" to="/support" className="rs-foot-link">{en ? 'Support the archive' : 'Susține arhiva'}</Link>,
+            <Link key="support" to="/support" className="rs-foot-link">{en ? 'Support the Archive' : 'Susține Arhiva'}</Link>,
           ])}
           {column(en ? 'The fine print' : 'Detalii', [
-            <Link key="privacy" to="/privacy" className="rs-foot-link">{en ? 'Privacy policy' : 'Politica de confidențialitate'}</Link>,
+            <Link key="privacy" to="/privacy" className="rs-foot-link">{en ? 'Privacy Policy' : 'Politica de Confidențialitate'}</Link>,
             <Link key="terms" to="/terms" className="rs-foot-link">{en ? 'Terms' : 'Termeni'}</Link>,
             <Link key="cookies" to="/privacy#cookies" className="rs-foot-link">{en ? 'Cookies' : 'Cookie-uri'}</Link>,
             <Link key="contact" to="/contact-us" className="rs-foot-link">Contact</Link>,

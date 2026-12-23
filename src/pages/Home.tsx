@@ -293,7 +293,7 @@ const Home: React.FC = () => {
                   <ArrowRight className="w-[15px] h-[15px]" strokeWidth={2} aria-hidden="true" />
                 </Link>
                 <button type="button" className="rs-btn rs-btn-ghost" onClick={handleRandomStory}>
-                  {en ? 'Wander the archive' : 'Rătăcește prin arhivă'}
+                  {en ? 'Wander the Archive' : 'Rătăcește prin Arhivă'}
                 </button>
               </div>
             </div>
@@ -338,7 +338,7 @@ const Home: React.FC = () => {
                   </h2>
                   <p className="rs-lede max-w-[620px]">{articleExcerpt(lead, language, 240)}</p>
                   <span className="inline-flex items-center gap-2 mt-[18px]" style={{ fontFamily: 'var(--ui)', fontSize: 14, fontWeight: 700, color: 'var(--gold)' }}>
-                    {en ? 'Begin the story →' : 'Începe povestea →'}
+                    {en ? 'Begin the Story →' : 'Începe povestea →'}
                   </span>
                 </Link>
               </article>
@@ -470,7 +470,7 @@ const Home: React.FC = () => {
                 <h2 id="archive-title" tabIndex={-1} className="rs-display outline-none" style={{ fontSize: 'clamp(40px, 4.6vw, 68px)', lineHeight: 1 }}>{en ? 'From the field.' : 'Din teren.'}</h2>
               </div>
               <Link to="/categories" className="rs-btn rs-btn-ghost" style={{ minHeight: 46 }}>
-                {en ? 'All shelves →' : 'Toate rafturile →'}
+                {en ? 'All Shelves →' : 'Toate Rafturile →'}
               </Link>
             </div>
 
@@ -514,13 +514,13 @@ const Home: React.FC = () => {
                 {totalPages > 1 && (
                   <nav aria-label={en ? 'Pages' : 'Pagini'} className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4" style={{ marginTop: 'clamp(48px, 6vw, 72px)' }}>
                     <button type="button" className="rs-btn rs-btn-ghost" style={{ minHeight: 46 }} onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1}>
-                      {en ? '← Newer' : '← Mai noi'}
+                      {en ? '← Newer' : '← Mai Noi'}
                     </button>
                     <span className="order-first w-full text-center sm:order-none sm:w-auto" style={{ fontFamily: 'var(--ui)', fontSize: 13, fontWeight: 600, color: 'var(--text-dim)' }}>
                       {en ? `Page ${currentPage} of ${totalPages}` : `Pagina ${currentPage} din ${totalPages}`}
                     </span>
                     <button type="button" className="rs-btn rs-btn-ghost" style={{ minHeight: 46 }} onClick={() => goToPage(currentPage + 1)} disabled={currentPage === totalPages}>
-                      {en ? 'Earlier stories →' : 'Povești mai vechi →'}
+                      {en ? 'Earlier →' : 'Mai Vechi →'}
                     </button>
                   </nav>
                 )}
@@ -582,8 +582,8 @@ const Home: React.FC = () => {
                   : 'Imaginile și filmele sunt ilustrații ale poveștilor, realizate cu AI de cei care se ocupă de site. Cititorii nu pot genera imagini aici, iar nimic din contul tău Google nu este folosit la realizarea lor.'}
               </p>
               <p className="m-0 flex flex-wrap gap-x-6 gap-y-2" style={{ fontFamily: 'var(--ui)', fontSize: 15, fontWeight: 600 }}>
-                <Link to="/privacy" className="rs-underline">{en ? 'Privacy policy' : 'Politica de confidențialitate'}</Link>
-                <Link to="/terms" className="rs-underline">{en ? 'Terms of service' : 'Termeni și condiții'}</Link>
+                <Link to="/privacy" className="rs-underline">{en ? 'Privacy Policy' : 'Politica de Confidențialitate'}</Link>
+                <Link to="/terms" className="rs-underline">{en ? 'Terms of Service' : 'Termeni și Condiții'}</Link>
               </p>
             </div>
           </div>
