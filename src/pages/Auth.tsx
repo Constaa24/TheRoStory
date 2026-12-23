@@ -30,6 +30,9 @@ const QUIET = "w-full rounded-full h-11 font-display italic text-[19px] text-[co
 const LEDE = "m-0 text-[17px] leading-relaxed text-[color:var(--text-dim)] [overflow-wrap:anywhere]";
 const HINT = "m-0 font-ui text-[13px] leading-relaxed text-[color:var(--text-mute)]";
 
+/** The title of the view on show. The button that led there is gone, so the keyboard carries on from here. */
+const TITLE = { id: "auth-title", tabIndex: -1 } as const;
+
 /** Every view of this page: the castle in an arch, its line written across it, beside the form. */
 const AuthFrame: React.FC<{ language: "en" | "ro"; children: React.ReactNode }> = ({ language, children }) => (
   <div className="ed-container rs-in" style={{ paddingTop: "clamp(40px, 6vw, 72px)", paddingBottom: "clamp(32px, 5vw, 64px)" }}>
@@ -60,7 +63,7 @@ const Head: React.FC<{ eyebrow: string; title: string; children?: React.ReactNod
   <header className="grid grid-cols-1 gap-3">
     <Rosette size="sm" className="mb-1 justify-self-start" />
     <p className="rs-eyebrow">{eyebrow}</p>
-    <h1 className="rs-display" style={{ fontSize: "clamp(36px, 4.2vw, 56px)", lineHeight: 1.02 }}>{title}</h1>
+    <h1 {...TITLE} className="rs-display" style={{ fontSize: "clamp(36px, 4.2vw, 56px)", lineHeight: 1.02, outline: "none" }}>{title}</h1>
     {children && <p className={LEDE}>{children}</p>}
   </header>
 );
@@ -193,6 +196,14 @@ const Auth: React.FC = () => {
 
   // Each view starts without the last one's error.
   useEffect(() => { setProblem(null); }, [view, activeTab, awaiting]);
+
+  const viewName = awaiting ?? view;
+  const shownView = useRef(viewName);
+  useEffect(() => {
+    if (shownView.current === viewName) return;
+    shownView.current = viewName;
+    document.getElementById(TITLE.id)?.focus();
+  }, [viewName]);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -329,14 +340,14 @@ const Auth: React.FC = () => {
     return (
       <AuthFrame language={language}>
         {pageHead}
-        <div role="status" className="grid grid-cols-1 gap-3 justify-items-center text-center">
+        <div className="grid grid-cols-1 gap-3 justify-items-center text-center">
           <span className="grid place-items-center h-16 w-16 mb-1 rounded-full" style={{ border: "1px solid var(--line)", color: "var(--gold)" }}>
             <Mail className="h-8 w-8" aria-hidden="true" />
           </span>
-          <h1 className="rs-display" style={{ fontSize: "clamp(34px, 4vw, 44px)", lineHeight: 1.05 }}>
+          <h1 {...TITLE} aria-describedby="auth-awaiting" className="rs-display" style={{ fontSize: "clamp(34px, 4vw, 44px)", lineHeight: 1.05, outline: "none" }}>
             {unconfirmed ? t("auth.emailNotConfirmedTitle") : t("auth.checkEmail")}
           </h1>
-          <p className={LEDE}>
+          <p id="auth-awaiting" className={LEDE}>
             {unconfirmed ? t("auth.emailNotConfirmedDesc")
               : awaiting === "reset"
                 ? (en ? `If ${email.trim()} has an account here, a link to choose a new password is on its way.` : `Dacă ${email.trim()} are un cont aici, linkul pentru o parolă nouă este pe drum.`)

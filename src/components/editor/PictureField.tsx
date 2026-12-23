@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { asMb, isArchiveMediaUrl, MAX_IMAGE_BYTES } from "@/lib/data/storage";
+import { asMb, isArchiveMediaUrl, MAX_IMAGE_BYTES, PICTURE_TYPES } from "@/lib/data/storage";
 import { ARTICLE_LIMITS } from "@/lib/data/save-story";
 import { storageImage } from "@/lib/image-url";
 import { DropZone, useFileDrop, useFilePicker } from "./DropZone";
 import { Field } from "./Field";
 import type { StoryEditor } from "./use-story-editor";
 
-export const PICTURE_TYPES = "image/jpeg,image/png,image/webp,image/avif,image/gif";
 export const PICTURE_LIMIT = `JPG · PNG · WebP · ${asMb(MAX_IMAGE_BYTES)} MB`;
 
 /** An `onError` for a resized picture that can't be made: the original takes its place. */

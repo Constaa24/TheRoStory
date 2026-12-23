@@ -16,13 +16,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
-import { supabase } from "@/lib/data/client";
 import { getLocalized, type ArticleCard, type Category } from "@/lib/data/story";
 import { fetchCategories } from "@/lib/data/archive";
 import { fetchReaderNotes, type ReaderNote } from "@/lib/data/notes";
 import { fetchUserFavorites } from "@/lib/data/favorites";
-import { deleteOwnAccount, exportOwnData } from "@/lib/data/account";
-import { deleteStorageFile, extractStoragePath, uploadUserFile } from "@/lib/data/storage";
+import { deleteOwnAccount, exportOwnData, updateOwnProfile } from "@/lib/data/account";
+import { deleteStorageFile, extractStoragePath, uploadUserFile, PICTURE_TYPES } from "@/lib/data/storage";
 import { useFavorites } from "@/hooks/use-favorites";
 import { isAbortError } from "@/lib/utils";
 import { StoryCard } from "@/components/ui/story-card";
@@ -205,20 +204,8 @@ const Profile: React.FC = () => {
     setIsLoading(true);
 
     try {
-      const { data: saved, error } = await supabase
-        .from('profiles')
-        .update({
-          display_name: displayName.trim(),
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', user.id)
-        .select('id');
-
-      if (error) throw error;
-      // An update that matched no row isn't a save, whatever the status says.
-      if (!saved?.length) throw new Error('Profile not found');
-      
-      // Refresh user data to update the UI
+      await updateOwnProfile(user.id, { display_name: displayName.trim() });
+      // The menu and the greeting take the new name from here.
       await refreshUser();
       toast.success(t("profile.success"));
     } catch (error) {
@@ -253,18 +240,12 @@ const Profile: React.FC = () => {
         maxBytes: 5 * 1024 * 1024,
       });
 
-      // Update profile — clean up uploaded file if this fails
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({
-          avatar_url: publicUrl,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', user.id);
-
-      if (profileError) {
+      try {
+        await updateOwnProfile(user.id, { avatar_url: publicUrl });
+      } catch (error) {
+        // Not on the profile, so nothing would ever show or remove the file.
         void deleteStorageFile('avatars', storagePath);
-        throw profileError;
+        throw error;
       }
 
       // The profile update succeeded — only now is it safe to remove the
@@ -301,13 +282,7 @@ const Profile: React.FC = () => {
     setPictureBusy("remove");
     const storagePath = extractStoragePath(avatarUrl, 'avatars');
     try {
-      const { data: saved, error } = await supabase
-        .from('profiles')
-        .update({ avatar_url: null, updated_at: new Date().toISOString() })
-        .eq('id', user.id)
-        .select('id');
-      if (error) throw error;
-      if (!saved?.length) throw new Error('Profile not found');
+      await updateOwnProfile(user.id, { avatar_url: null });
       if (storagePath) void deleteStorageFile('avatars', storagePath);
       await refreshUser();
       if (isMountedRef.current) setAvatarUrl("");
@@ -428,7 +403,7 @@ const Profile: React.FC = () => {
                       {initial}
                     </AvatarFallback>
                   </Avatar>
-                  <input ref={pictureInput} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                  <input ref={pictureInput} type="file" accept={PICTURE_TYPES} className="hidden" onChange={handleAvatarUpload} />
                   <button type="button" className="sb-btn sb-btn-ghost" onClick={() => pictureInput.current?.click()} disabled={!!pictureBusy}>
                     {pictureBusy === 'upload' ? <Loader2 className="sb-ico animate-spin" aria-hidden="true" /> : <Camera className="sb-ico" aria-hidden="true" />}
                     {avatarUrl ? (en ? 'Change the picture' : 'Schimbă poza') : (en ? 'Upload a picture' : 'Încarcă o poză')}

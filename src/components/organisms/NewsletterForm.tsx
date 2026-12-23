@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/data/client";
 import { isAbortError } from "@/lib/utils";
@@ -15,6 +15,9 @@ export const NewsletterForm: React.FC<{ language: "en" | "ro" }> = ({ language }
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
   const [problem, setProblem] = useState("");
+  const nextRef = useRef<HTMLParagraphElement>(null);
+  // The button that sent it is gone: carry on from what to do next.
+  useEffect(() => { if (sent) nextRef.current?.focus({ preventScroll: true }); }, [sent]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +52,7 @@ export const NewsletterForm: React.FC<{ language: "en" | "ro" }> = ({ language }
   // and there is nothing left to send twice.
   if (sent) {
     return (
-      <p role="status" className="m-0 font-display italic" style={{ fontSize: 26, lineHeight: 1.3, color: "var(--parchment)" }}>
+      <p ref={nextRef} tabIndex={-1} className="m-0 font-display italic" style={{ fontSize: 26, lineHeight: 1.3, color: "var(--parchment)", outline: "none" }}>
         {en ? "Almost there — check your inbox to confirm." : "Aproape gata — verifică-ți inboxul pentru confirmare."}
       </p>
     );

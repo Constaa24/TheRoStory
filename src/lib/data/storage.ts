@@ -162,6 +162,13 @@ export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
 // cost, not a bug fix.
 export const MAX_VIDEO_BYTES = 150 * 1024 * 1024; // 150 MB
 
+/**
+ * The pictures taken, as a file picker's `accept`. Named one by one rather
+ * than image/*: an iPhone then hands over a JPEG instead of its own HEIC,
+ * which most browsers can't show.
+ */
+export const PICTURE_TYPES = 'image/jpeg,image/png,image/webp,image/avif,image/gif';
+
 /** Megabytes, for rendering a cap in the UI. */
 export const asMb = (bytes: number): number => Math.round(bytes / (1024 * 1024));
 
