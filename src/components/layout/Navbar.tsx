@@ -253,7 +253,7 @@ export const Navbar: React.FC = () => {
                       </button>
                       <div className="flex items-center gap-3 my-3.5" style={{ fontFamily: "var(--ui)", fontSize: 12, color: "var(--text-mute)" }}>
                         <span aria-hidden="true" className="sb-thread" style={{ flex: 1, opacity: 0.35 }} />
-                        <span>{en ? "or" : "sau"}</span>
+                        <span>{en ? "Or" : "Sau"}</span>
                         <span aria-hidden="true" className="sb-thread" style={{ flex: 1, opacity: 0.35 }} />
                       </div>
                       <button

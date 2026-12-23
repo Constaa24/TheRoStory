@@ -155,7 +155,7 @@ const MyStory: React.FC = () => {
           {t.signature} <span aria-hidden="true" style={{ color: 'var(--oxblood-2)' }}>❤</span>
         </p>
         <div className="flex flex-wrap justify-center gap-2.5">
-          <Link to="/" className="rs-btn">{en ? 'Start wandering' : 'Începe călătoria'}</Link>
+          <Link to="/" className="rs-btn">{en ? 'Start Wandering' : 'Începe Călătoria'}</Link>
           <Link to="/map" className="rs-btn rs-btn-ghost">{en ? 'Open the Atlas' : 'Deschide Atlasul'}</Link>
         </div>
       </section>

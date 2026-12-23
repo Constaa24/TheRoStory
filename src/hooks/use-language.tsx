@@ -34,7 +34,7 @@ const translations = {
     "nav.myStory": "My Story",
     "nav.contactUs": "Contact",
     "nav.admin": "Admin",
-    "nav.logout": "Sign out",
+    "nav.logout": "Sign Out",
     "nav.openMenu": "Open menu",
     "nav.closeMenu": "Close menu",
     "articles.noArticles": "No stories on this shelf yet.",
