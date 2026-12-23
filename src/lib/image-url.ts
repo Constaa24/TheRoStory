@@ -139,7 +139,8 @@ export const OG_IMAGE_HEIGHT = 630;
  *   images are fetched once per share by a crawler rather than by every
  *   reader, so the bytes barely matter, while WebP support across every
  *   scraper (LinkedIn in particular) is not something worth betting a share
- *   card on. 1233 KB is comfortably inside every platform's limit.
+ *   card on. 1233 KB is inside every platform's limit but WhatsApp's: its
+ *   cards come from middleware.ts, which gives it a smaller picture.
  */
 export const storageOgImage = (url: string | undefined | null): string | undefined =>
   rendition(url, { width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, resize: 'cover', quality: 75, format: 'origin' });

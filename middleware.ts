@@ -94,26 +94,32 @@ export const excerpt = (raw: string, maxLength: number, poem: boolean): string =
 //
 // Social bots were handed the raw storage object — 7.2 MB for the article I
 // measured, against an 8 MB ceiling at Facebook and 5 MB at X, so the larger
-// covers rendered as cards with no image at all. Cropped to exactly the
-// 1200x630 the og:image:width/height tags below declare. format=origin rather
-// than webp: these are fetched once per share by a scraper, not by readers, so
-// the bytes hardly matter next to universal scraper support.
+// covers rendered as cards with no image at all. Cropped to exactly the size
+// the og:image:width/height tags below declare. format=origin rather than
+// webp: not every scraper reads webp.
 const OBJECT_MARKER = "/storage/v1/object/public/";
 const RENDER_MARKER = "/storage/v1/render/image/public/";
-const OG_W = 1200;
-const OG_H = 630;
 
-const ogRendition = (url: string): string => {
-  if (!url.includes(OBJECT_MARKER)) return url;
-  if (/\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(url)) return url;
+type Picture = { url: string; width: number; height: number };
+const LARGE = { width: 1200, height: 630 };
+
+// WhatsApp may drop a picture over 600 KB, and most covers are PNGs that
+// weigh 1 to 1.7 MB at the large size. At this one all are well under it.
+// It is only for WhatsApp, which draws its cards small: the others are sharper
+// with the large one. (Signal calls itself WhatsApp too.)
+const WHATSAPP_RE = /whatsapp/i;
+const SMALL = { width: 600, height: 315 };
+
+const ogRendition = (url: string, size: typeof LARGE): Picture => {
+  if (!url.includes(OBJECT_MARKER) || /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(url)) return { url, ...LARGE };
   const [base, query] = url.replace(OBJECT_MARKER, RENDER_MARKER).split("?");
   const params = new URLSearchParams(query);
-  params.set("width", String(OG_W));
-  params.set("height", String(OG_H));
+  params.set("width", String(size.width));
+  params.set("height", String(size.height));
   params.set("resize", "cover");
   params.set("quality", "75");
   params.set("format", "origin");
-  return `${base}?${params.toString()}`;
+  return { url: `${base}?${params.toString()}`, ...size };
 };
 
 // Mirrors src/lib/article-utils.ts:articleCoverUrl — videos never fall back
@@ -162,7 +168,7 @@ const fetchShelfName = (id: string) => fetchRow<{ name_en: string | null; name_r
 type Card = {
   title: string;
   description: string;
-  image: string;
+  image: Picture;
   /** The address without its language: "/article/x", or "" for the home page. */
   path: string;
   language: Lang;
@@ -174,7 +180,7 @@ type Card = {
 const cardHtml = ({ title, description, image, path, language, open, story }: Card): string => {
   const t = escapeHtml(title);
   const d = escapeHtml(description);
-  const img = escapeHtml(image);
+  const img = escapeHtml(image.url);
   const enUrl = escapeHtml(`${SITE_URL}${path || "/"}`);
   const roUrl = escapeHtml(`${SITE_URL}/ro${path}`);
   const url = language === "ro" ? roUrl : enUrl;
@@ -192,8 +198,8 @@ const cardHtml = ({ title, description, image, path, language, open, story }: Ca
 <meta property="og:title" content="${t}" />
 <meta property="og:description" content="${d}" />
 <meta property="og:image" content="${img}" />
-<meta property="og:image:width" content="${OG_W}" />
-<meta property="og:image:height" content="${OG_H}" />
+<meta property="og:image:width" content="${image.width}" />
+<meta property="og:image:height" content="${image.height}" />
 <meta property="og:image:alt" content="${t}" />
 <meta property="og:url" content="${url}" />
 <meta property="og:site_name" content="${SITE_NAME}" />
@@ -217,7 +223,7 @@ ${story?.modified ? `<meta property="article:modified_time" content="${escapeHtm
 
 // The language the link was shared in comes first; a story missing that
 // translation falls back to the other one.
-const articleCard = (article: ArticleRow, language: Lang): string => {
+const articleCard = (article: ArticleRow, language: Lang, size: typeof LARGE): string => {
   const [title, otherTitle, body, otherBody] = language === "ro"
     ? [article.title_ro, article.title_en, article.content_ro, article.content_en]
     : [article.title_en, article.title_ro, article.content_en, article.content_ro];
@@ -227,7 +233,7 @@ const articleCard = (article: ArticleRow, language: Lang): string => {
       (language === "ro"
         ? "Povestiri vizuale despre România — cultură, istorie, tradiții și locuri ascunse."
         : "Visual storytelling about Romania — culture, history, traditions, and hidden gems."),
-    image: ogRendition(coverUrl(article)),
+    image: ogRendition(coverUrl(article), size),
     path: `/article/${article.id}`,
     language,
     open: language === "ro" ? `Citește povestea pe ${SITE_NAME}` : `Read the full story on ${SITE_NAME}`,
@@ -237,7 +243,7 @@ const articleCard = (article: ArticleRow, language: Lang): string => {
 
 const pageCard = (title: string, description: string, path: string, language: Lang): string => cardHtml({
   title, description, path, language,
-  image: `${SITE_URL}/og-image.jpg`,
+  image: { url: `${SITE_URL}/og-image.jpg`, ...LARGE },
   open: language === "ro" ? `Deschide pe ${SITE_NAME}` : `Open on ${SITE_NAME}`,
 });
 
@@ -261,8 +267,8 @@ export const PAGE_CARDS: Record<string, Record<Lang, { title: string; descriptio
     ro: { title: "Povestea mea", description: "Povestea din spatele The RoStory — de ce există acest proiect, cine este în spatele lui și dragostea pentru România." },
   },
   "/support": {
-    en: { title: "Become a supporter", description: "The RoStory is reader-supported. Every contribution directly supports our visual storytelling, web hosting, careful fact-checking, and the unhurried work of listening to every story." },
-    ro: { title: "Devino susținător", description: "The RoStory este susținut de cititori. Fiecare contribuție susține direct producția vizuală, găzduirea platformei, verificarea riguroasă a informațiilor și timpul necesar pentru a asculta cu adevărat fiecare poveste." },
+    en: { title: "Become a supporter", description: "Every contribution directly supports our visual storytelling, web hosting, careful fact-checking, and the unhurried work of listening to every story." },
+    ro: { title: "Devino susținător", description: "Fiecare contribuție susține direct producția vizuală, găzduirea platformei, verificarea informațiilor și timpul necesar pentru a asculta fiecare poveste." },
   },
   "/contact-us": {
     en: { title: "Contact Us", description: "Have a question or a story to share? We'd love to hear from you!" },
@@ -340,5 +346,5 @@ export default async function middleware(request: Request): Promise<Response | u
   const article = await fetchArticle(id);
   if (!article) return undefined;
 
-  return cardResponse(articleCard(article, language));
+  return cardResponse(articleCard(article, language, WHATSAPP_RE.test(userAgent) ? SMALL : LARGE));
 }

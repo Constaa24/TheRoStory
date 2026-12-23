@@ -27,6 +27,11 @@ describe('share cards (middleware.ts)', () => {
     }
   });
 
+  // Google, Facebook and WhatsApp cut a longer one off.
+  it.each(Object.keys(PAGE_CARDS))('is short enough to be shown whole: "%s"', (path) => {
+    for (const lang of ['en', 'ro'] as const) expect(PAGE_CARDS[path][lang].description.length).toBeLessThanOrEqual(160);
+  });
+
   it('answers a preview bot in the language of the address', async () => {
     const ro = await (await visit('/ro'))!.text();
     expect(ro).toContain('<html lang="ro">');
@@ -63,6 +68,17 @@ describe('share cards (middleware.ts)', () => {
       expect(html).toContain('<meta property="article:published_time" content="2026-01-02T00:00:00Z" />');
       expect(html).toContain('<meta property="article:modified_time" content="2026-01-02T00:00:00Z" />');
       expect(asked.mock.calls[0][0]).toContain('is_published=eq.true');
+    });
+
+    // It shows no picture over 600 KB, and the large ones weigh up to 1.7 MB.
+    it('gives WhatsApp a smaller picture, and says so', async () => {
+      answer([story]);
+      const html = await (await visit('/article/art_1', 'WhatsApp/2.22.20.72 A'))!.text();
+      expect(html).toContain(`<meta property="og:image" content="${STORAGE}/render/image/public/articles/a.jpg?width=600&amp;height=315&amp;`);
+      expect(html).toContain('<meta property="og:image:width" content="600" />');
+      expect(html).toContain('<meta property="og:image:height" content="315" />');
+      // The site's own picture has one size, whoever asks.
+      expect(await (await visit('/ro/support', 'WhatsApp/2.22.20.72 A'))!.text()).toContain('<meta property="og:image:width" content="1200" />');
     });
 
     it('speaks the language of the address, or the one the story has', async () => {

@@ -22,6 +22,8 @@ const Support: React.FC = () => {
     en: {
       title: "Help keep the\narchive open.",
       subtitle: "Become a supporter",
+      // For search results and link previews, which cut anything over ~160 letters.
+      description: "Every contribution directly supports our visual storytelling, web hosting, careful fact-checking, and the unhurried work of listening to every story.",
       intro: "The RoStory is reader-supported. Every contribution directly supports our visual storytelling, web hosting, careful fact-checking, and the unhurried work of listening to every story.",
       revolut: "Revolut", paypal: "PayPal", bankTransfer: "Bank transfer",
       revolutDesc: "Quickest. Direct from your Revolut wallet.",
@@ -52,6 +54,7 @@ const Support: React.FC = () => {
     ro: {
       title: "Ajută să ținem\narhiva deschisă.",
       subtitle: "Devino susținător",
+      description: "Fiecare contribuție susține direct producția vizuală, găzduirea platformei, verificarea informațiilor și timpul necesar pentru a asculta fiecare poveste.",
       intro: "The RoStory este susținut de cititori. Fiecare contribuție susține direct producția vizuală, găzduirea platformei, verificarea riguroasă a informațiilor și timpul necesar pentru a asculta cu adevărat fiecare poveste.",
       revolut: "Revolut", paypal: "PayPal", bankTransfer: "Transfer bancar",
       revolutDesc: "Cel mai rapid. Direct din portofelul tău Revolut.",
@@ -124,7 +127,7 @@ const Support: React.FC = () => {
 
   return (
     <div className="rs-in">
-      <PageHead title={t.subtitle} description={t.intro} language={language} />
+      <PageHead title={t.subtitle} description={t.description} language={language} />
 
       <section className="ed-container" style={{ paddingTop: 'clamp(40px, 6vw, 80px)' }}>
         <div className="grid grid-cols-1 min-[1000px]:grid-cols-[1.2fr_1fr] gap-x-[72px] gap-y-7 items-end" style={{ marginBottom: 'clamp(40px, 5vw, 64px)' }}>
