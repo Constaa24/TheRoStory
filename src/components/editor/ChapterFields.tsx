@@ -5,7 +5,7 @@ import { toRoman } from "@/lib/story-facts";
 import { Field } from "./Field";
 import { TwoLanguages } from "./TwoLanguages";
 import { insertAt } from "./story-form";
-import { useFocusAfter } from "./use-focus-after";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { CHAPTER_MAX, EMPTY_CHAPTER, MAX_CHAPTERS, type Chapter, type Moment, type TextForm } from "./text-story";
 import type { StoryEditor } from "./use-story-editor";
 

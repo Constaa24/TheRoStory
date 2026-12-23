@@ -23,7 +23,7 @@ import { fetchUserFavorites } from "@/lib/data/favorites";
 import { deleteOwnAccount, exportOwnData, updateOwnProfile } from "@/lib/data/account";
 import { deleteStorageFile, extractStoragePath, uploadUserFile, PICTURE_TYPES } from "@/lib/data/storage";
 import { useFavorites } from "@/hooks/use-favorites";
-import { isAbortError } from "@/lib/utils";
+import { isAbortError, resting } from "@/lib/utils";
 import { StoryCard } from "@/components/ui/story-card";
 import { LoadError } from "@/components/ui/load-error";
 import { Camera, Loader2, Shield, Heart, CheckCircle2, AlertCircle, Trash2, Download } from "lucide-react";
@@ -197,6 +197,7 @@ const Profile: React.FC = () => {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     if (!displayName.trim()) {
       toast.error(en ? "Please write a name." : "Te rugăm să scrii un nume.");
       return;
@@ -323,7 +324,7 @@ const Profile: React.FC = () => {
         <meta name="robots" content="noindex, nofollow" />
       </PageHead>
 
-      <section className="ed-container" style={{ paddingTop: 'clamp(40px, 6vw, 64px)', paddingBottom: 'clamp(0px, 8vw - 32px, 56px)' }}>
+      <section className="ed-container" style={{ paddingTop: 'clamp(40px, 6vw, 64px)', paddingBottom: 0 }}>
         <div className="flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-7">
           {/* The reader's initial, or picture, in an arch. */}
           <div
@@ -404,12 +405,12 @@ const Profile: React.FC = () => {
                     </AvatarFallback>
                   </Avatar>
                   <input ref={pictureInput} type="file" accept={PICTURE_TYPES} className="hidden" onChange={handleAvatarUpload} />
-                  <button type="button" className="sb-btn sb-btn-ghost" onClick={() => pictureInput.current?.click()} disabled={!!pictureBusy}>
+                  <button type="button" className="sb-btn sb-btn-ghost" {...resting(!!pictureBusy, () => pictureInput.current?.click())}>
                     {pictureBusy === 'upload' ? <Loader2 className="sb-ico animate-spin" aria-hidden="true" /> : <Camera className="sb-ico" aria-hidden="true" />}
                     {avatarUrl ? (en ? 'Change the picture' : 'Schimbă poza') : (en ? 'Upload a picture' : 'Încarcă o poză')}
                   </button>
                   {avatarUrl && (
-                    <button type="button" className="rs-link-quiet" style={{ minHeight: 40 }} onClick={handleAvatarRemove} disabled={!!pictureBusy}>
+                    <button type="button" className="rs-link-quiet" style={{ minHeight: 40 }} {...resting(!!pictureBusy, handleAvatarRemove)}>
                       {pictureBusy === 'remove' && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" aria-hidden="true" />}
                       {en ? 'Remove it' : 'Șterge-o'}
                     </button>
@@ -448,7 +449,7 @@ const Profile: React.FC = () => {
                 <input id="email" type="email" className="sb-input" value={user.email ?? ''} readOnly autoComplete="off" style={{ color: 'var(--text-dim)' }} />
               </div>
 
-              <button type="submit" className="sb-btn justify-self-start" disabled={isLoading}>
+              <button type="submit" className="sb-btn justify-self-start" aria-disabled={isLoading || undefined}>
                 {isLoading ? (
                   <>
                     <Loader2 className="sb-ico animate-spin" aria-hidden="true" />
@@ -472,7 +473,7 @@ const Profile: React.FC = () => {
                     : 'Descarcă o copie JSON a contului, profilului, poveștilor, notelor și poveștilor păstrate — sau închide contul definitiv.')}
               </p>
               <div className="flex flex-wrap gap-2.5">
-                <button type="button" className="sb-btn sb-btn-ghost" onClick={handleExportData} disabled={isExporting}>
+                <button type="button" className="sb-btn sb-btn-ghost" {...resting(isExporting, handleExportData)}>
                   {isExporting
                     ? <Loader2 className="sb-ico animate-spin" aria-hidden="true" />
                     : <Download className="sb-ico" aria-hidden="true" />}
@@ -513,9 +514,9 @@ const Profile: React.FC = () => {
                           // Radix closes the dialog on any action click. Keep it
                           // open so "Deleting…" shows until the account is gone.
                           e.preventDefault();
-                          void handleDeleteAccount();
+                          if (!isDeleting) void handleDeleteAccount();
                         }}
-                        disabled={isDeleting}
+                        aria-disabled={isDeleting || undefined}
                         className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
                       >
                         {isDeleting ? (

@@ -147,7 +147,7 @@ export const NoteCard: React.FC<{ article: Article; language: Lang; label?: stri
   return (
     <div className="sb-place-card" style={{ gap: 10 }}>
       <p className="sb-kicker-sm">{label ?? (language === "en" ? "About this story" : "Despre această poveste")}</p>
-      <div lang={own ? language : language === "en" ? "ro" : "en"} className="grid gap-2.5">
+      <div lang={own ? language : language === "en" ? "ro" : "en"} className="grid grid-cols-1 gap-2.5">
         {text.split(/\n+/).map((p, i) => (
           <p key={i} className="sb-dim m-0" style={{ fontSize: 16.5, lineHeight: 1.6 }}>{p}</p>
         ))}

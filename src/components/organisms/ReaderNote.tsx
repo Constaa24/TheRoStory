@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Check, Flag, Pencil, Trash2, X } from "lucide-react";
 import type { Comment } from "@/lib/data/story";
 import { formatArticleDate } from "@/lib/article-utils";
+import { resting } from "@/lib/utils";
 
 /** The longest note the database takes (comments_content_length). */
 export const NOTE_MAX = 2000;
@@ -14,7 +15,7 @@ const Action = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HT
   <button
     ref={ref}
     type="button"
-    className="grid place-items-center w-8 h-8 [@media(pointer:coarse)]:w-10 [@media(pointer:coarse)]:h-10 rounded-full transition-colors disabled:opacity-50 hover:text-gold"
+    className="grid place-items-center w-8 h-8 [@media(pointer:coarse)]:w-10 [@media(pointer:coarse)]:h-10 rounded-full transition-colors aria-disabled:opacity-50 aria-disabled:cursor-default hover:text-gold"
     style={{ color: "var(--text-mute)" }}
     {...props}
   />
@@ -73,7 +74,7 @@ export const ReaderNote: React.FC<{
   const name = note.userDisplayName?.trim() || (en ? "Anonymous" : "Anonim");
 
   return (
-    <article className="group flex items-start gap-3.5" style={{ padding: "18px 0", borderTop: "1px solid var(--line-soft)" }}>
+    <article data-note={note.id} tabIndex={-1} className="group flex items-start gap-3.5" style={{ padding: "18px 0", borderTop: "1px solid var(--line-soft)" }}>
       <div
         className="grid place-items-center font-display italic shrink-0"
         style={{ width: 40, height: 48, borderRadius: "50% 50% 9px 9px / 36% 36% 9px 9px", border: "1px solid var(--line)", background: "var(--paper)", color: "var(--gold)", fontSize: 19 }}
@@ -97,7 +98,7 @@ export const ReaderNote: React.FC<{
                 <Action ref={editRef} onClick={() => setDraft(note.content)} aria-label={en ? "Edit your note" : "Editează-ți nota"}>
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                 </Action>
-                <Action onClick={onDelete} disabled={deleting} aria-label={en ? "Delete your note" : "Șterge-ți nota"}>
+                <Action {...resting(deleting, onDelete)} aria-label={en ? "Delete your note" : "Șterge-ți nota"}>
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </Action>
               </div>
@@ -142,7 +143,7 @@ export const ReaderNote: React.FC<{
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 {en ? "Cancel" : "Anulează"}
               </button>
-              <button type="button" onClick={() => void save()} disabled={saving || !draft.trim()} className="sb-btn" style={{ minHeight: 40, padding: "8px 16px" }}>
+              <button type="button" {...resting(saving || !draft.trim(), () => void save())} className="sb-btn" style={{ minHeight: 40, padding: "8px 16px" }}>
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
                 {saving ? (en ? "Saving…" : "Se salvează…") : (en ? "Save" : "Salvează")}
               </button>

@@ -5,7 +5,7 @@ import { fetchNoteCounts } from "@/lib/data/desk";
 import { deleteUser, fetchAllUsers, setUserSuspended, updateUserRole, type AdminUserSummary } from "@/lib/data/admin";
 import { countLabel, formatArticleDate, joinMeta } from "@/lib/article-utils";
 import { storageCrop } from "@/lib/image-url";
-import { cn } from "@/lib/utils";
+import { cn, resting } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -65,7 +65,9 @@ export const DeskReaders: React.FC<{ language: Lang; ownId?: string; confirm: De
   // of the next page: that one starts from its top.
   const turn = (by: 1 | -1, fromFoot = false) => {
     setPage((p) => Math.max(1, p + by));
-    if (fromFoot) topRef.current?.scrollIntoView({ block: "start" });
+    if (!fromFoot) return;
+    topRef.current?.scrollIntoView({ block: "start" });
+    topRef.current?.focus({ preventScroll: true });
   };
 
   const nameOf = (u: AdminUserSummary) => u.displayName || (en ? "Anonymous" : "Anonim");
@@ -127,6 +129,7 @@ export const DeskReaders: React.FC<{ language: Lang; ownId?: string; confirm: De
         return;
       }
       toast.success(en ? "Account deleted." : "Cont șters.");
+      setReaders((list) => list?.filter((r) => r.id !== u.id) ?? list);
       // The last one on a later page: back a page. Otherwise the same page is
       // read again, so the count and the page buttons stay right.
       if (readers?.length === 1 && page > 1) setPage(page - 1);
@@ -191,14 +194,14 @@ export const DeskReaders: React.FC<{ language: Lang; ownId?: string; confirm: De
       : (en ? `Page ${page}` : `Pagina ${page}`);
   const pager = (atFoot: boolean) => (page > 1 || hasMore) && (
     <div className="flex items-center gap-2">
-      <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => turn(-1, atFoot)} aria-label={en ? "Previous page" : "Pagina anterioară"}>{en ? "Previous" : "Anterioara"}</Button>
-      <Button variant="outline" size="sm" disabled={!hasMore || loading} onClick={() => turn(1, atFoot)} aria-label={en ? "Next page" : "Pagina următoare"}>{en ? "Next" : "Următoarea"}</Button>
+      <Button variant="outline" size="sm" {...resting(page <= 1 || loading, () => turn(-1, atFoot))} aria-label={en ? "Previous page" : "Pagina anterioară"}>{en ? "Previous" : "Anterioara"}</Button>
+      <Button variant="outline" size="sm" {...resting(!hasMore || loading, () => turn(1, atFoot))} aria-label={en ? "Next page" : "Pagina următoare"}>{en ? "Next" : "Următoarea"}</Button>
     </div>
   );
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div ref={topRef} className="flex flex-wrap items-center justify-between gap-3">
+      <div ref={topRef} tabIndex={-1} className="flex flex-wrap items-center justify-between gap-3 outline-none">
         <DeskHeading>{en ? "Readers" : "Cititori"}</DeskHeading>
         <div className="flex flex-wrap items-center gap-3">
           {range && !failed && <span className="font-ui tabular-nums" style={{ fontSize: 13, color: "var(--text-mute)" }}>{range}</span>}

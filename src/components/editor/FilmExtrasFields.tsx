@@ -2,10 +2,11 @@ import React, { useRef } from "react";
 import { Check, Loader2, Plus, Trash2, Upload, X } from "lucide-react";
 import { FILM_LIMITS } from "@/lib/data/save-story";
 import { countLabel } from "@/lib/article-utils";
+import { resting } from "@/lib/utils";
 import { useFilePicker } from "./DropZone";
 import { FormBlock } from "./Field";
 import { insertAt, type Lang } from "./story-form";
-import { useFocusAfter } from "./use-focus-after";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import type { FilmChapter, FilmForm } from "./film-story";
 import type { FilmFiles } from "./use-film-files";
 import type { StoryEditor } from "./use-story-editor";
@@ -32,8 +33,7 @@ const SubtitleRow: React.FC<{ lang: Lang; url: string | null; files: FilmFiles; 
         <button
           type="button"
           className="ed-small"
-          disabled={files.subtitlesFor !== null}
-          onClick={picker.open}
+          {...resting(files.subtitlesFor !== null, picker.open)}
           aria-label={en ? `${url ? "Replace" : "Upload"} the ${name} subtitles` : `${url ? "Înlocuiește" : "Încarcă"} subtitrarea în ${name.toLowerCase()}`}
         >
           {sending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Upload className="w-4 h-4" aria-hidden="true" />}

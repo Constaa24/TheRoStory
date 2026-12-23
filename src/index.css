@@ -178,6 +178,9 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
+    /* A web address or a very long word breaks at the edge of its column
+       rather than stretching the page past the screen. */
+    overflow-wrap: break-word;
     transition: background-color 0.3s, color 0.3s;
     letter-spacing: var(--tracking-normal);
   }
@@ -201,6 +204,9 @@
     font-family: var(--serif);
   }
   input::placeholder, textarea::placeholder { color: var(--text-mute); }
+  /* A hint too long for its box ends in "…", not in half a letter (browsers
+     only do so while the box is empty and not in use). */
+  input:placeholder-shown { text-overflow: ellipsis; }
   input:focus, textarea:focus, select:focus {
     outline: none;
     border-color: var(--gold);
@@ -254,6 +260,15 @@ select:focus-visible,
   .ticker { overflow-x: auto; }
 }
 
+/* What lies over what, from the page up. Anything fixed or sticky takes its
+   place in this order:
+      30 the editors' save bar     40 the Atlas card on phones
+      45 the chapter pill          48 back to top
+      50 reading progress          60 the header, its menus inside it
+      90 search                   110 a question (ui/alert-dialog)
+     120 lists and tooltips       200 the skip link
+   Messages (ui/sonner) bring their own, above all of these. */
+
 /* Skip-to-content link (App.tsx). Off-screen until focused, then pinned to
    the top-left above the sticky nav. Not `display: none` / `visibility:
    hidden` — those remove it from the tab order, which is the whole point of
@@ -298,7 +313,7 @@ main:focus-visible {
   position: fixed;
   right: 2rem;
   bottom: 2rem;
-  z-index: 100;
+  z-index: 48;
   visibility: hidden;
   opacity: 0;
   transform: translateY(20px) scale(0.8);

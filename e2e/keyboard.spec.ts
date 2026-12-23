@@ -112,7 +112,7 @@ test.describe('search overlay', () => {
     await openSearch(page);
 
     const live = page.locator('[role="status"][aria-live="polite"]');
-    await page.getByPlaceholder(/Try |Încearcă /).fill('a');
+    await page.getByRole('combobox', { name: /Search the archive|Caută în arhivă/ }).fill('a');
 
     // One character is below SEARCH_MIN_LENGTH, so the region should carry the
     // "keep typing" hint rather than silently staying blank.

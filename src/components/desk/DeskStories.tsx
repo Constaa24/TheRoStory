@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Eye, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +9,8 @@ import { articleCoverUrl, countLabel, formatArticleDate, joinMeta } from "@/lib/
 import { placeOf } from "@/lib/story-facts";
 import { storageCrop } from "@/lib/image-url";
 import { FORMATS, kindName, kindOf, type AtlasKind } from "@/lib/atlas/model";
-import { isAbortError } from "@/lib/utils";
+import { isAbortError, resting } from "@/lib/utils";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { DeskEmpty, DeskFailed, DeskLoading } from "./DeskLines";
 import { editorPath } from "./DeskOverview";
 import type { DeskConfirm } from "./types";
@@ -44,6 +45,8 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
   const [kind, setKind] = useState<AtlasKind | "">("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const focusAfter = useFocusAfter(root);
 
   const load = useCallback(async () => {
     try {
@@ -107,6 +110,8 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
         ? (en ? (ids.length === 1 ? "Published." : `${ids.length} stories published.`) : (ids.length === 1 ? "Publicată." : `${countLabel(ids.length, "story", "ro")} publicate.`))
         : (en ? (ids.length === 1 ? "Moved to drafts." : `${ids.length} stories moved to drafts.`) : (ids.length === 1 ? "Mutată la ciorne." : `${countLabel(ids.length, "story", "ro")} mutate la ciorne.`)));
       setSelected(new Set());
+      // Listed by status, the story leaves the list with the change.
+      if (status !== "all") focusAfter(".rs-check");
       await load();
     } catch {
       toast.error(en ? "The change could not be saved." : "Schimbarea nu a putut fi salvată.");
@@ -175,7 +180,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
       )}
       {!locked(r) && <Link to={editorPath(r)} className="rs-icon-act" aria-label={en ? `Edit ${title}` : `Editează ${title}`} title={en ? "Edit" : "Editează"}><Pencil className="w-4 h-4" /></Link>}
       {isAdmin && (
-        <button type="button" className="rs-icon-act" disabled={busy} onClick={() => (r.isPublished ? unpublish([r.id]) : publish([r.id], true))}
+        <button type="button" className="rs-icon-act" {...resting(busy, () => { if (r.isPublished) unpublish([r.id]); else void publish([r.id], true); })}
           aria-label={r.isPublished ? (en ? `Move ${title} to drafts` : `Mută ${title} la ciorne`) : (en ? `Publish ${title}` : `Publică ${title}`)}
           title={r.isPublished ? (en ? "Move to drafts" : "Mută la ciorne") : (en ? "Publish" : "Publică")}>
           {r.isPublished ? <X className="w-4 h-4" /> : <Check className="w-4 h-4" />}
@@ -190,7 +195,7 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
   );
 
   return (
-    <div className="grid grid-cols-1 gap-5">
+    <div ref={root} className="grid grid-cols-1 gap-5">
       <div className="flex flex-wrap items-center gap-2.5">
         <input
           type="search"
@@ -219,12 +224,12 @@ export const DeskStories: React.FC<{ language: Lang; isAdmin: boolean; ownerId?:
           <span style={{ fontFamily: "var(--ui)", fontSize: 13, fontWeight: 700, color: "var(--parchment)" }}>{en ? `${ids.length} selected` : `${ids.length} selectate`}</span>
           {isAdmin && (
             <>
-              <button type="button" className="rs-btn" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }} disabled={busy} onClick={() => publish(ids, true)}>{en ? "Publish" : "Publică"}</button>
-              <button type="button" className="rs-btn rs-btn-ghost" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }} disabled={busy} onClick={() => unpublish(ids)}>{en ? "Move to drafts" : "Mută la ciorne"}</button>
+              <button type="button" className="rs-btn" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }} {...resting(busy, () => { focusAfter(".rs-check"); void publish(ids, true); })}>{en ? "Publish" : "Publică"}</button>
+              <button type="button" className="rs-btn rs-btn-ghost" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }} {...resting(busy, () => unpublish(ids))}>{en ? "Move to drafts" : "Mută la ciorne"}</button>
             </>
           )}
-          <button type="button" className="rs-btn rs-btn-ghost rs-btn-danger" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }} disabled={busy} onClick={() => remove(ids)}>{en ? "Delete" : "Șterge"}</button>
-          <button type="button" className="rs-link-quiet ml-auto" onClick={() => setSelected(new Set())}>{en ? "Clear selection" : "Anulează selecția"}</button>
+          <button type="button" className="rs-btn rs-btn-ghost rs-btn-danger" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }} {...resting(busy, () => remove(ids))}>{en ? "Delete" : "Șterge"}</button>
+          <button type="button" className="rs-link-quiet ml-auto" onClick={() => { focusAfter(".rs-check"); setSelected(new Set()); }}>{en ? "Clear selection" : "Anulează selecția"}</button>
         </div>
       )}
 

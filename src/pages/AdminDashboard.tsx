@@ -95,6 +95,12 @@ const AdminDashboard: React.FC = () => {
   // send it twice.
   const [acting, setActing] = useState(false);
   const confirm = useCallback<DeskConfirm>((q) => { setQuestion(q); setAsking(true); }, []);
+  // Closing it gives the keyboard back to the button that asked. When that
+  // went with its row, it carries on from the section, not from the page's top.
+  const panel = useRef<HTMLDivElement>(null);
+  const keepPlace = () => requestAnimationFrame(() => {
+    if (document.activeElement === document.body) panel.current?.focus({ preventScroll: true });
+  });
 
   // noindex mirrors robots.txt's /admin block.
   const pageHead = (
@@ -166,14 +172,14 @@ const AdminDashboard: React.FC = () => {
         </TabsList>
 
         {sections.map(({ key }) => (
-          <TabsContent key={key} value={key} className="space-y-6 mt-0 min-w-0">{panels[key]}</TabsContent>
+          <TabsContent key={key} ref={key === section ? panel : undefined} value={key} className="space-y-6 mt-0 min-w-0">{panels[key]}</TabsContent>
         ))}
       </Tabs>
 
       {/* It can't be closed while the answer is still being carried out:
           a click outside or Escape would hide how it ended. */}
       <AlertDialog open={asking} onOpenChange={(open) => { if (!open && !acting) setAsking(false); }}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={keepPlace}>
           <AlertDialogHeader>
             <AlertDialogTitle>{question?.title}</AlertDialogTitle>
             <AlertDialogDescription>{question?.description}</AlertDialogDescription>
@@ -184,9 +190,9 @@ const AdminDashboard: React.FC = () => {
                 dialog as soon as it is pressed. */}
             <Button
               variant={question?.tone === "gold" ? "default" : "destructive"}
-              disabled={acting}
+              aria-disabled={acting || undefined}
               onClick={async () => {
-                if (!question) return;
+                if (!question || acting) return;
                 setActing(true);
                 try {
                   await question.onConfirm();

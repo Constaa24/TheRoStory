@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useLanguage } from "@/hooks/use-language";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { User, Menu, X, Search, Sun, Moon, Loader2, Heart, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
@@ -356,6 +357,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
   const debounceRef = React.useRef<number | undefined>(undefined);
   const openWhenReadyRef = React.useRef(false);
   const en = language === "en";
+  const roomy = useMediaQuery("(min-width: 640px)");
 
   // The trap first, so it remembers what had focus before (the search
   // button) and hands focus back there on close; then into the box.
@@ -366,6 +368,19 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
 
   React.useEffect(() => {
     fetchCategories().then(setCategories).catch(() => {});
+  }, []);
+
+  // On a phone the keyboard covers the lower part of the page, and only the
+  // visual viewport knows. The panel is sized to what is left, so the last
+  // stories can be scrolled into view above the keys.
+  const placeRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const seen = window.visualViewport;
+    if (!seen) return;
+    const fit = () => placeRef.current?.style.setProperty("--seen", `${Math.round(seen.height * seen.scale)}px`);
+    fit();
+    seen.addEventListener("resize", fit);
+    return () => seen.removeEventListener("resize", fit);
   }, []);
 
   // The page behind must not scroll while the search is open.
@@ -479,13 +494,13 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
   return (
     <div className="no-print">
       <div className="fixed inset-0 z-[90]" style={{ background: "var(--overlay-deep)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }} onClick={onClose} aria-hidden="true" />
-      <div className="fixed inset-x-0 z-[91] flex justify-center px-4 pointer-events-none top-3 sm:top-[88px]">
+      <div ref={placeRef} className="rs-search-place">
         <div
           ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="nav-search-title"
-          className="rs-search pointer-events-auto rs-in"
+          className="rs-search rs-in"
         >
           <div className="flex items-center justify-between gap-4" style={{ padding: "22px 26px 0" }}>
             <p className="rs-kicker" id="nav-search-title">{en ? "Search the archive" : "Caută în arhivă"}</p>
@@ -511,7 +526,9 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
               aria-labelledby="nav-search-title"
               aria-describedby="nav-search-hint"
               aria-activedescendant={showList ? `nav-search-r${selected}` : undefined}
-              placeholder={en ? "Try a place, a name, a tradition…" : "Încearcă un loc, un nume, o tradiție…"}
+              placeholder={roomy
+                ? (en ? "Try a place, a name, a tradition…" : "Încearcă un loc, un nume, o tradiție…")
+                : (en ? "A place, a name…" : "Un loc, un nume…")}
               className="rs-search-input"
             />
             {isSearching ? (
@@ -539,7 +556,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
               once there was finally a browser to catch it in. The "wander"
               chips sit outside it for the same reason: they are there from
               the start, and must not make the region announce on opening. */}
-          <div className="overflow-y-auto" style={{ maxHeight: "min(52vh, 460px)", padding: showResults ? "12px 14px 8px" : 0 }}>
+          <div className="rs-search-found" data-open={showResults}>
             {/* The live region carries the state of the search in a few
                 words: "Searching…", "3 stories found", "No stories found".
                 The results themselves sit outside it, in the listbox, so a
@@ -612,8 +629,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
             </div>
           )}
 
-          {/* Keys only mean something with a keyboard; phones skip the line. */}
-          <div aria-hidden="true" className="hidden sm:flex justify-end gap-[18px]" style={{ padding: "12px 26px", borderTop: "1px solid var(--line-soft)", fontFamily: "var(--ui)", fontSize: 11.5, color: "var(--text-mute)" }}>
+          <div aria-hidden="true" className="rs-search-keys">
             <span>↑ ↓ {en ? "to move" : "mută"}</span>
             <span>↵ {en ? "to open" : "deschide"}</span>
             <span>esc {en ? "to close" : "închide"}</span>

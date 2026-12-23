@@ -108,6 +108,8 @@ const Home: React.FC = () => {
   const goToPage = (next: number) => {
     setCurrentPage(next, selectedCategory);
     toArchive();
+    // The keyboard goes along: the pager is below everything new.
+    document.getElementById('archive-title')?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
@@ -465,7 +467,7 @@ const Home: React.FC = () => {
             <div className="flex flex-wrap items-end justify-between gap-5 mb-9">
               <div>
                 <p className="rs-eyebrow" style={{ marginBottom: 12 }}>{en ? 'The archive' : 'Arhiva'}</p>
-                <h2 className="rs-display" style={{ fontSize: 'clamp(40px, 4.6vw, 68px)', lineHeight: 1 }}>{en ? 'From the field.' : 'Din teren.'}</h2>
+                <h2 id="archive-title" tabIndex={-1} className="rs-display outline-none" style={{ fontSize: 'clamp(40px, 4.6vw, 68px)', lineHeight: 1 }}>{en ? 'From the field.' : 'Din teren.'}</h2>
               </div>
               <Link to="/categories" className="rs-btn rs-btn-ghost" style={{ minHeight: 46 }}>
                 {en ? 'All shelves →' : 'Toate rafturile →'}

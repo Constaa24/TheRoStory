@@ -32,7 +32,7 @@
 :where(.sb-tag) { display: inline-flex; }
 :where(.sb-path) { display: grid; position: relative; }
 :where(.sb-path-step) { display: grid; position: relative; }
-:where(.sb-place-card) { display: grid; }
+:where(.sb-place-card) { display: grid; grid-template-columns: minmax(0, 1fr); }
 :where(.sb-field) { display: grid; }
 :where(.sb-chapter-head) { display: grid; }
 :where(.sb-chapter-pill) { display: grid; }
@@ -101,7 +101,8 @@
   cursor: pointer; white-space: nowrap; transition: background 0.2s, border-color 0.2s;
 }
 .sb-btn:hover { background: var(--gold-2); border-color: var(--gold-2); }
-.sb-btn:disabled { opacity: 0.45; cursor: default; }
+.sb-btn:disabled,
+.sb-btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 .sb-btn-ghost { background: transparent; color: var(--parchment); border-color: var(--line); }
 .sb-btn-ghost:hover { background: var(--glow); border-color: var(--gold-deep); }
 .sb-btn-danger { color: var(--danger); border-color: rgba(168, 60, 60, 0.45); }
@@ -123,6 +124,9 @@
 }
 .sb-seg-btn[aria-pressed="true"],
 .sb-seg-btn[aria-current="page"] { background: var(--gold); color: var(--on-gold); }
+@media (max-width: 359px) {
+  .sb-seg-btn { padding: 8px 10px; font-size: 12px; }
+}
 
 /* ---------- the thread ---------- */
 .sb-thread { height: 2px; background: repeating-linear-gradient(90deg, var(--gold) 0 8px, transparent 8px 14px); opacity: 0.45; }
@@ -414,10 +418,23 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-menu-link:hover,
 .rs-menu-link[aria-current="page"] { color: var(--gold); }
 
-/* Search */
+/* Search. The panel is never taller than what the reader can see: `--seen`
+   (Navbar, SearchDialog) is the height an on-screen keyboard leaves. The
+   list of stories gives way and scrolls; the rest keeps its size. */
+.rs-search-place { --search-top: 12px; position: fixed; top: var(--search-top); right: 0; left: 0; z-index: 91; padding: 0 16px; pointer-events: none; }
 .rs-search {
-  width: min(760px, 100%); max-height: calc(100vh - 24px); overflow: hidden; display: flex; flex-direction: column;
+  width: min(760px, 100%); max-height: calc(var(--seen, 100dvh) - var(--search-top) - 12px); margin: 0 auto; overflow: hidden auto;
+  overscroll-behavior: contain; display: flex; flex-direction: column; pointer-events: auto;
   background: var(--ink-2); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow-dropdown);
+}
+.rs-search-found { flex: 0 1 auto; max-height: 460px; overflow-y: auto; overscroll-behavior: contain; }
+.rs-search-found[data-open="true"] { min-height: 132px; padding: 12px 14px 8px; }
+.rs-search-keys { justify-content: flex-end; gap: 18px; padding: 12px 26px; border-top: 1px solid var(--line-soft); font-family: var(--ui); font-size: 11.5px; color: var(--text-mute); }
+/* Keys only mean something with a keyboard; phones, and screens with no height to spare, skip the line. */
+:where(.rs-search-keys) { display: none; }
+@media (min-width: 640px) and (min-height: 600px) {
+  .rs-search-place { --search-top: 88px; }
+  .rs-search-keys { display: flex; }
 }
 .rs-search-input {
   width: 100%; background: transparent; border: 0; border-bottom: 2px solid var(--gold-deep); border-radius: 0;
@@ -520,9 +537,13 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-btn:hover { background: var(--gold-2); border-color: var(--gold-2); color: var(--on-gold); }
 .rs-btn-ghost { background: transparent; border-color: var(--line); color: var(--parchment); }
 .rs-btn-ghost:hover { background: var(--glow); border-color: var(--gold-deep); color: var(--parchment); }
-.rs-btn:disabled { opacity: 0.45; cursor: default; }
-.rs-btn:disabled:hover { background: var(--gold); border-color: var(--gold); }
-.rs-btn-ghost:disabled:hover { background: transparent; border-color: var(--line); }
+/* `aria-disabled`: a button that is only resting (`resting`, lib/utils). */
+.rs-btn:disabled,
+.rs-btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.rs-btn:disabled:hover,
+.rs-btn[aria-disabled="true"]:hover { background: var(--gold); border-color: var(--gold); }
+.rs-btn-ghost:disabled:hover,
+.rs-btn-ghost[aria-disabled="true"]:hover { background: transparent; border-color: var(--line); }
 .rs-chip[aria-pressed="true"] { background: var(--glow); border-color: var(--gold-deep); color: var(--gold-2); }
 .rs-chip-n { font-size: 12px; font-weight: 700; color: var(--text-mute); }
 /* On a chosen chip's gold tint the muted count fell below 4.5:1. */
@@ -636,7 +657,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 }
 /* "More from this shelf": three stories in one row, never two and a lone one
    (between a phone and a tablet the third steps aside instead). */
-.rs-related { display: grid; gap: 48px 24px; }
+.rs-related { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px 24px; }
 @media (min-width: 480px) and (max-width: 699px) {
   .rs-related { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rs-related > :nth-child(3) { display: none; }
@@ -671,7 +692,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   background: transparent; color: var(--parchment); cursor: pointer; font-size: 18px;
 }
 .rs-round.is-gold { border-color: var(--gold); background: var(--gold); color: var(--on-gold); }
-.rs-round:disabled { opacity: 0.4; cursor: default; }
+.rs-round[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 /* A 24 px target (WCAG 2.5.8) around a 12 px knot. */
 .rs-diamond { place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .rs-diamond::before { content: ""; width: 11px; height: 11px; transform: rotate(45deg); border: 1.5px solid var(--gold); }
@@ -847,6 +868,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   font-family: var(--ui); font-size: 12.5px; font-weight: 700; color: var(--text-dim);
 }
 .rs-link-quiet:hover { color: var(--parchment); }
+.rs-link-quiet[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 .rs-desk-table { width: 100%; border-collapse: collapse; }
 .rs-desk-table th {
   padding: 14px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap;
@@ -876,7 +898,8 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-icon-act:hover { border-color: var(--gold-deep); color: var(--gold); }
 .rs-icon-act.is-danger { color: var(--danger); }
 .rs-icon-act.is-danger:hover { border-color: var(--danger); color: var(--danger); }
-.rs-icon-act:disabled { opacity: 0.4; cursor: default; }
+.rs-icon-act:disabled,
+.rs-icon-act[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 .rs-nav-badge {
   min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--gold); color: var(--on-gold);
   font-family: var(--ui); font-size: 12px; font-weight: 700; text-align: center;

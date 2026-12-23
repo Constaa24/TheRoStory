@@ -42,7 +42,8 @@ test('on a phone the list and the map keep to the screen', async ({ page }) => {
   const table = page.getByRole('table');
   await expect(table).toBeVisible();
   await expect(table.getByRole('columnheader')).toHaveCount(5);
-  const over = await table.evaluate((t) => [...t.querySelectorAll('td')].filter((c) => c.getBoundingClientRect().right > innerWidth).length);
+  // Not `innerWidth`: a phone zooms out to fit a page that is too wide, and that number grows with it.
+  const over = await table.evaluate((t) => [...t.querySelectorAll('td')].filter((c) => c.getBoundingClientRect().right > document.documentElement.clientWidth).length);
   expect(over).toBe(0);
 });
 

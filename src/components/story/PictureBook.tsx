@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { storageImage, storageSrcSet } from "@/lib/image-url";
 import { toRoman } from "@/lib/story-facts";
+import { resting } from "@/lib/utils";
 
 type Lang = "en" | "ro";
 export type Frame = { url: string; caption: { en: string; ro: string } };
@@ -111,8 +112,8 @@ export const PictureBook: React.FC<{ frames: Frame[]; title: string; language: L
             {caption}
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className="rs-round" aria-label={en ? "Previous frame" : "Cadrul anterior"} onClick={() => go(index - 1)} disabled={index === 0}>←</button>
-            <button type="button" className="rs-round is-gold" aria-label={en ? "Next frame" : "Cadrul următor"} onClick={() => go(index + 1)} disabled={index === total - 1}>→</button>
+            <button type="button" className="rs-round" aria-label={en ? "Previous frame" : "Cadrul anterior"} {...resting(index === 0, () => go(index - 1))}>←</button>
+            <button type="button" className="rs-round is-gold" aria-label={en ? "Next frame" : "Cadrul următor"} {...resting(index === total - 1, () => go(index + 1))}>→</button>
             <div role="group" aria-label={en ? "All frames" : "Toate cadrele"} className="flex flex-wrap ml-1">
               {frames.map((f, i) => (
                 <button

@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCooldown } from "@/hooks/use-cooldown";
 import { useLanguage } from "@/hooks/use-language";
 import { takeReturnPath } from "@/lib/return-path";
-import { cn } from "@/lib/utils";
+import { cn, resting } from "@/lib/utils";
 import { PageHead } from "@/components/layout/PageHead";
 import { Rosette, Thread } from "@/components/story/Ornaments";
 import { Button } from "@/components/ui/button";
@@ -106,9 +106,9 @@ const PasswordField: React.FC<{ id: string; label: string; isNew?: boolean; valu
   );
 };
 
-/** The label stays while it works, so the button never loses its name. */
+/** The label stays while it works, so the button never loses its name; `run` ignores a second press. */
 const Submit: React.FC<{ busy: boolean; children: React.ReactNode }> = ({ busy, children }) => (
-  <Button type="submit" className={PRIMARY} disabled={busy}>
+  <Button type="submit" className={PRIMARY} aria-disabled={busy || undefined}>
     {busy && <Loader2 className="animate-spin" aria-hidden="true" />}
     {children}
   </Button>
@@ -227,6 +227,7 @@ const Auth: React.FC = () => {
 
   /** Runs one form: one thing at a time, and its error said in the form. */
   const run = async (action: () => Promise<void>, explain: (error: unknown) => string | null) => {
+    if (isLoading) return;
     setIsLoading(true);
     setProblem(null);
     try {
@@ -360,7 +361,7 @@ const Auth: React.FC = () => {
             {awaiting === "signup" && <> {en ? "If you already have an account with this address, sign in instead." : "Dacă ai deja un cont cu această adresă, intră în el."}</>}
           </p>
           <Problem>{problem}</Problem>
-          <Button className={PRIMARY} onClick={handleResend} disabled={isLoading || resendIn > 0 || !email.trim()}>
+          <Button className={PRIMARY} {...resting(isLoading || resendIn > 0 || !email.trim(), handleResend)}>
             {isLoading && <Loader2 className="animate-spin" aria-hidden="true" />}
             {t("auth.resend")}{resendIn > 0 && <span className="tabular-nums">({resendIn} s)</span>}
           </Button>
@@ -422,7 +423,7 @@ const Auth: React.FC = () => {
         <span className="sb-meta">{t("auth.orContinueWith")}</span>
         <Thread className="flex-1" />
       </div>
-      <Button variant="outline" className={GHOST} onClick={handleGoogleSignIn} disabled={isLoading}>
+      <Button variant="outline" className={GHOST} {...resting(isLoading, handleGoogleSignIn)}>
         <GoogleIcon />
         {en ? "Continue with Google" : "Continuă cu Google"}
       </Button>

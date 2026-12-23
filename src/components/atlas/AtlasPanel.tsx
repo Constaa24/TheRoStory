@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { countLabel } from '@/lib/article-utils';
 import { countyName } from '@/lib/story-facts';
+import { resting } from '@/lib/utils';
 import type { Journey } from '@/lib/data/story';
 import {
   eraName, eraOf, formatYear, kindName, pick, whenOf, ACROSS_ROMANIA,
@@ -258,8 +259,8 @@ const AtlasPanel: React.FC<Props> = ({
             ))}
           </ol>
           <div className="at-jnav">
-            <button type="button" className="at-btn-ghost" onClick={() => onStop(stop - 1)} disabled={stop === 0}>← {copy.prev}</button>
-            <button type="button" className="at-btn-gold" onClick={() => onStop(stop + 1)} disabled={stop >= ss.length - 1}>{copy.next} →</button>
+            <button type="button" className="at-btn-ghost" {...resting(stop === 0, () => onStop(stop - 1))}>← {copy.prev}</button>
+            <button type="button" className="at-btn-gold" {...resting(stop >= ss.length - 1, () => onStop(stop + 1))}>{copy.next} →</button>
           </div>
           <div><button type="button" className="at-link" onClick={onLeaveJourney}>{copy.leave}</button></div>
         </section>

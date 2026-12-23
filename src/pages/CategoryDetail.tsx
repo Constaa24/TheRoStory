@@ -1,11 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { getLocalized, type Category, type ArticleCard, type Journey } from "@/lib/data/story";
 import { fetchArticlesPage, fetchCategories, fetchJourneysWithCards, fetchViewCounts } from "@/lib/data/archive";
 import { useLanguage } from "@/hooks/use-language";
 import { useFavorites } from "@/hooks/use-favorites";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { LayoutGrid, List, Loader2 } from "lucide-react";
-import { isAbortError, toJsonLd } from "@/lib/utils";
+import { isAbortError, resting, toJsonLd } from "@/lib/utils";
 import { PageHead } from "@/components/layout/PageHead";
 import { StoryCard } from "@/components/ui/story-card";
 import { LoadError } from "@/components/ui/load-error";
@@ -68,6 +69,8 @@ const shelfFacts = (articles: ArticleCard[], total: number, complete: boolean, l
 const Shelf: React.FC<{ id: string }> = ({ id }) => {
   const { language, t } = useLanguage();
   const { handleFavoriteToggle, isFavorited } = useFavorites();
+  const section = useRef<HTMLElement>(null);
+  const focusAfter = useFocusAfter(section);
   const [shelves, setShelves] = useState<Category[]>([]);
   const [articles, setArticles] = useState<ArticleCard[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -169,28 +172,30 @@ const Shelf: React.FC<{ id: string }> = ({ id }) => {
     return () => { cancelled = true; };
   }, [sort, views, articles]);
 
-  const loadMore = useCallback(async () => {
+  /** `asked`: by the button, not by a change of order. */
+  const loadMore = useCallback(async (asked = false) => {
     if (isLoadingMore || reachedEnd) return;
     setIsLoadingMore(true);
     setMoreFailed(false);
     try {
       const nextPage = loadedPages + 1;
-      const { articles: more, total } = await fetchArticlesPage(nextPage, CATEGORY_PAGE_SIZE, id);
-      setArticles((prev) => {
-        const seen = new Set(prev.map((a) => a.id));
-        return [...prev, ...more.filter((a) => !seen.has(a.id))];
-      });
+      const { articles: page, total } = await fetchArticlesPage(nextPage, CATEGORY_PAGE_SIZE, id);
+      const seen = new Set(articles.map((a) => a.id));
+      const more = page.filter((a) => !seen.has(a.id));
+      // The new stories come before the button: the keyboard goes to the first of them.
+      if (asked && more[0]) focusAfter(`a[href$="/article/${more[0].id}"]`);
+      setArticles([...articles, ...more]);
       setTotalCount(total);
       setLoadedPages(nextPage);
       setViews(null);
-      if (more.length < CATEGORY_PAGE_SIZE) setReachedEnd(true);
+      if (page.length < CATEGORY_PAGE_SIZE) setReachedEnd(true);
     } catch (error) {
       if (!isAbortError(error)) console.error("Error loading more articles:", error);
       setMoreFailed(true);
     } finally {
       setIsLoadingMore(false);
     }
-  }, [id, isLoadingMore, reachedEnd, loadedPages]);
+  }, [id, articles, isLoadingMore, reachedEnd, loadedPages, focusAfter]);
 
   // An order other than newest first, or a kind filter, ranks the whole
   // shelf: the pages not loaded yet come in first, or "Oldest first" would
@@ -304,7 +309,7 @@ const Shelf: React.FC<{ id: string }> = ({ id }) => {
         </div>
       </section>
 
-      <section className="ed-container" style={{ paddingTop: 28 }}>
+      <section ref={section} className="ed-container" style={{ paddingTop: 28 }}>
         {/* One story needs no filter and no sort. */}
         {articles.length > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-9" style={{ borderBottom: '1px dashed var(--line)' }}>
@@ -388,7 +393,7 @@ const Shelf: React.FC<{ id: string }> = ({ id }) => {
 
         {articles.length > 0 && !reachedEnd && (
           <div className="flex justify-center pt-12">
-            <button type="button" onClick={loadMore} disabled={isLoadingMore} className="rs-btn rs-btn-ghost">
+            <button type="button" {...resting(isLoadingMore, () => { void loadMore(true); })} className="rs-btn rs-btn-ghost">
               {isLoadingMore ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

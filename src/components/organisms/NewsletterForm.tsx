@@ -82,7 +82,7 @@ export const NewsletterForm: React.FC<{ language: "en" | "ro" }> = ({ language }
           className="sb-input"
           style={{ flex: "1 1 240px", width: "auto", minHeight: 50, background: "var(--ink-2)" }}
         />
-        <button type="submit" className="rs-btn" disabled={isSubmitting} style={{ minHeight: 50 }}>
+        <button type="submit" className="rs-btn" aria-disabled={isSubmitting || undefined} style={{ minHeight: 50 }}>
           {isSubmitting
             ? (en ? "Sending…" : "Se trimite…")
             : (en ? "Send me the letters" : "Trimite-mi scrisorile")}

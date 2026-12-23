@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import type { Category } from "@/lib/data/story";
 import { fetchCategories, fetchRandomArticle } from "@/lib/data/archive";
 import { ErrorBoundary, isChunkLoadError } from "@/components/ui/ErrorBoundary";
+import { resting } from "@/lib/utils";
 
 // After a deploy, content-hashed chunk filenames change and the old ones are
 // removed from the server. A tab still running the previous build (browser or
@@ -352,8 +353,7 @@ const App: React.FC = () => {
             type="button"
             className="rs-underline"
             style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--ui)', fontSize: 13, fontWeight: 700 }}
-            onClick={handleResendVerification}
-            disabled={isVerifying}
+            {...resting(isVerifying, handleResendVerification)}
           >
             {isVerifying
               ? (language === 'en' ? "Sending…" : "Se trimite…")

@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { AlertCircle, ArrowLeft, Loader2, Save } from "lucide-react";
 import { PageHead } from "@/components/layout/PageHead";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { scrollBehavior } from "@/lib/utils";
+import { resting, scrollBehavior } from "@/lib/utils";
 import { EditorQuestion } from "./EditorQuestion";
 import { PlaceTimeFields } from "./PlaceTimeFields";
 import { PublishingFields } from "./PublishingFields";
@@ -84,7 +84,7 @@ const SaveBar: React.FC<{ editor: StoryEditor<object>; labels: { publish: string
       <div className="ed-container rs-savebar">
         <PreviewLink editor={editor} />
         <button type="button" onClick={() => void leave()} disabled={saving} className="ed-bar-link">{en ? "Cancel" : "Anulează"}</button>
-        <button type="button" onClick={() => void save()} disabled={!!waiting} className="rs-btn">
+        <button type="button" {...resting(!!waiting, () => void save())} className="rs-btn">
           {waiting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Save className="w-4 h-4" aria-hidden="true" />}
           {waiting ?? (action === "publish" ? labels.publish
             : action === "schedule" ? labels.schedule

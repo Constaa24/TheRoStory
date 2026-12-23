@@ -324,7 +324,7 @@ const ContactUs: React.FC = () => {
                   {en ? 'Privacy Policy' : 'Politica de confidențialitate'}
                 </Link>.
               </p>
-              <button type="submit" className="rs-btn" style={{ minHeight: 50 }} disabled={busy}>
+              <button type="submit" className="rs-btn" style={{ minHeight: 50 }} aria-disabled={busy || undefined}>
                 {isSubmitting
                   ? <Loader2 className="sb-ico animate-spin" aria-hidden="true" />
                   : null}

@@ -6,7 +6,9 @@ import { fetchArticleCategoryCounts, fetchCategories, invalidatePublicContentCac
 import { SLUG_PATTERN, addShelf, deleteShelf, saveShelfOrder, slugify, updateShelf, SHELF_DESCRIPTION_MAX, SHELF_NAME_MAX } from "@/lib/data/desk";
 import { countLabel } from "@/lib/article-utils";
 import { categoryDescription, shelfBlurb } from "@/lib/category-copy";
+import { resting } from "@/lib/utils";
 import { useDiscardGuard } from "@/hooks/use-discard-guard";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { DeskFailed, DeskHeading, DeskLoading } from "./DeskLines";
 import type { DeskConfirm } from "./types";
 
@@ -27,6 +29,8 @@ export const DeskShelves: React.FC<{ language: Lang; confirm: DeskConfirm }> = (
   const dirty = editing !== null && (draft.en !== openedAs.current.en || draft.ro !== openedAs.current.ro);
   const mayDiscard = useDiscardGuard(dirty, en ? "Discard your changes to this shelf?" : "Renunți la modificările făcute acestui raft?");
   const [busy, setBusy] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  const focusAfter = useFocusAfter(list);
 
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
@@ -50,6 +54,7 @@ export const DeskShelves: React.FC<{ language: Lang; confirm: DeskConfirm }> = (
     const next = shelves.slice();
     [next[i], next[j]] = [next[j], next[i]];
     const before = shelves;
+    focusAfter(`[data-shelf="${shelves[i].id}"] [data-move="${d}"]`);
     setShelves(next);
     setBusy(true);
     try {
@@ -66,6 +71,7 @@ export const DeskShelves: React.FC<{ language: Lang; confirm: DeskConfirm }> = (
     setBusy(true);
     try {
       await updateShelf(id, { descriptionEn: draft.en, descriptionRo: draft.ro });
+      focusAfter(`[data-shelf="${id}"] [data-edit]`);
       setEditing(null);
       toast.success(en ? "Saved." : "Salvat.");
       await load();
@@ -110,12 +116,12 @@ export const DeskShelves: React.FC<{ language: Lang; confirm: DeskConfirm }> = (
           {en ? "Order here is the order on the site. Descriptions show on each shelf page." : "Ordinea de aici e ordinea de pe site. Descrierile apar pe pagina fiecărui raft."}
         </p>
       </div>
-      <div className="grid gap-4 items-start grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))]">
+      <div ref={list} className="grid gap-4 items-start grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))]">
         {shelves.map((c, i) => {
           const name = en ? c.nameEn : c.nameRo;
           const on = editing === c.id;
           return (
-            <div key={c.id} className="rs-desk-card" style={{ padding: 18, borderColor: on ? "var(--gold-deep)" : undefined }}>
+            <div key={c.id} data-shelf={c.id} className="rs-desk-card" style={{ padding: 18, borderColor: on ? "var(--gold-deep)" : undefined }}>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="font-display min-w-0" style={{ fontSize: 24, lineHeight: 1.1, color: "var(--parchment)", overflowWrap: "anywhere" }}>{name}</span>
                 <span className="shrink-0" style={{ fontFamily: "var(--ui)", fontSize: 12, color: "var(--text-mute)" }}>{countLabel(counts[c.id] || 0, "story", language)}</span>
@@ -142,25 +148,26 @@ export const DeskShelves: React.FC<{ language: Lang; confirm: DeskConfirm }> = (
                     {en ? "Left empty, a language keeps the line shown in grey." : "Lăsată goală, o limbă păstrează rândul afișat cu gri."}
                   </p>
                   <div className="flex gap-2">
-                    <button type="button" className="rs-btn" style={{ minHeight: 36, padding: "0 16px", fontSize: 12.5 }} disabled={busy} onClick={() => save(c.id)}>{en ? "Save" : "Salvează"}</button>
-                    <button type="button" className="rs-link-quiet" onClick={() => { if (mayDiscard()) setEditing(null); }}>{en ? "Cancel" : "Renunță"}</button>
+                    <button type="button" className="rs-btn" style={{ minHeight: 36, padding: "0 16px", fontSize: 12.5 }} {...resting(busy, () => { void save(c.id); })}>{en ? "Save" : "Salvează"}</button>
+                    <button type="button" className="rs-link-quiet" onClick={() => { if (mayDiscard()) { focusAfter(`[data-shelf="${c.id}"] [data-edit]`); setEditing(null); } }}>{en ? "Cancel" : "Renunță"}</button>
                   </div>
                 </div>
               ) : (
                 <>
                   <p className="m-0 mb-3" style={{ fontSize: 15, lineHeight: 1.5, color: "var(--text-dim)" }}>{shelfBlurb(c, language)}</p>
                   <div className="flex items-center gap-2">
-                    <button type="button" className="rs-btn rs-btn-ghost" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }}
+                    <button type="button" data-edit className="rs-btn rs-btn-ghost" style={{ minHeight: 36, padding: "0 14px", fontSize: 12.5 }}
                       onClick={() => {
                         if (!mayDiscard()) return;
+                        focusAfter(`[data-shelf="${c.id}"] textarea`);
                         openedAs.current = { en: c.descriptionEn || "", ro: c.descriptionRo || "" };
                         setDraft(openedAs.current);
                         setEditing(c.id);
                       }}>
                       {en ? "Edit" : "Editează"}<span className="sr-only"> {name}</span>
                     </button>
-                    <button type="button" className="rs-icon-act" disabled={busy || i === 0} onClick={() => move(i, -1)} aria-label={en ? `Move ${name} up` : `Mută ${name} mai sus`}>↑</button>
-                    <button type="button" className="rs-icon-act" disabled={busy || i === shelves.length - 1} onClick={() => move(i, 1)} aria-label={en ? `Move ${name} down` : `Mută ${name} mai jos`}>↓</button>
+                    <button type="button" className="rs-icon-act" data-move="-1" {...resting(busy || i === 0, () => { void move(i, -1); })} aria-label={en ? `Move ${name} up` : `Mută ${name} mai sus`}>↑</button>
+                    <button type="button" className="rs-icon-act" data-move="1" {...resting(busy || i === shelves.length - 1, () => { void move(i, 1); })} aria-label={en ? `Move ${name} down` : `Mută ${name} mai jos`}>↓</button>
                     <button type="button" className="rs-icon-act is-danger ml-auto" onClick={() => askDelete(c)} aria-label={en ? `Delete ${name}` : `Șterge ${name}`} title={en ? "Delete" : "Șterge"}>
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -248,7 +255,7 @@ const AddShelf: React.FC<{ language: Lang; taken: string[]; nextOrder: number; o
         />
       </label>
       {error && <p role="alert" className="m-0 font-ui text-[13.5px]" style={{ color: "var(--danger)" }}>{error}</p>}
-      <button type="submit" className="rs-btn justify-center" style={{ minHeight: 44 }} disabled={busy}>
+      <button type="submit" className="rs-btn justify-center" style={{ minHeight: 44 }} aria-disabled={busy || undefined}>
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {en ? "Add shelf" : "Adaugă raftul"}
       </button>

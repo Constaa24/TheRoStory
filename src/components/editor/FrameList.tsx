@@ -5,11 +5,12 @@ import { ARTICLE_LIMITS } from "@/lib/data/save-story";
 import { PICTURE_TYPES } from "@/lib/data/storage";
 import { countLabel } from "@/lib/article-utils";
 import { storageCrop } from "@/lib/image-url";
+import { resting } from "@/lib/utils";
 import { DropZone } from "./DropZone";
 import { orOriginal, PICTURE_LIMIT } from "./PictureField";
 import { TwoLanguages } from "./TwoLanguages";
 import { insertAt, moveItem } from "./story-form";
-import { useFocusAfter } from "./use-focus-after";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import type { EssayForm, Frame } from "./visual-essay";
 import type { StoryEditor } from "./use-story-editor";
 
@@ -86,8 +87,7 @@ export const FrameList: React.FC<{ editor: StoryEditor<EssayForm> }> = ({ editor
             const first = i === 0;
             const last = i === frames.length - 1;
             const step = (button: string, to: number, blocked: boolean, label: string, Icon: typeof ArrowUp) => (
-              // aria-disabled, not disabled: a frame that reaches the end keeps the keyboard on its button.
-              <button type="button" className="ed-tool" data-move={button} aria-disabled={blocked || undefined} aria-label={label} title={label} onClick={() => move(i, to, button)}>
+              <button type="button" className="ed-tool" data-move={button} aria-label={label} title={label} {...resting(blocked, () => move(i, to, button))}>
                 <Icon className="w-4 h-4" aria-hidden="true" />
               </button>
             );

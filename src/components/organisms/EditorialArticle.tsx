@@ -483,7 +483,7 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
       {related.length > 0 && (
         <section className="no-print ed-container" style={{ paddingTop: "clamp(64px, 8vw, 112px)" }}>
           <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-            <h2 className="rs-display" style={{ fontSize: "clamp(36px, 4vw, 52px)", lineHeight: 1 }}>
+            <h2 className="rs-display min-w-0" style={{ fontSize: "clamp(36px, 4vw, 52px)", lineHeight: 1 }}>
               {categoryName && related.every((r) => r.categoryId === article.categoryId)
                 ? `${en ? "More from" : "Mai mult din"} ${categoryName}`
                 : (en ? "Keep wandering." : "Continuă să rătăcești.")}

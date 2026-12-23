@@ -3,6 +3,7 @@ import { CheckCircle2, HardDrive, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { fetchOrphanedMedia, purgeOrphanedMedia, SWEEPABLE_BUCKETS, type OrphanedMediaReport } from "@/lib/data/admin";
 import { countLabel } from "@/lib/article-utils";
+import { resting } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DeskHeading } from "./DeskLines";
 import type { DeskConfirm } from "./types";
@@ -92,12 +93,12 @@ export const DeskStorage: React.FC<{ language: "en" | "ro"; confirm: DeskConfirm
       </p>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <Button variant="outline" onClick={scan} disabled={!!busy}>
+        <Button variant="outline" {...resting(!!busy, () => { void scan(); })}>
           {busy === "scan" ? <Loader2 className="animate-spin" /> : <HardDrive />}
           {busy === "scan" ? (en ? "Checking…" : "Se verifică…") : (en ? "Look for unused files" : "Caută fișiere nefolosite")}
         </Button>
         {count > 0 && (
-          <Button variant="destructive" onClick={askPurge} disabled={!!busy}>
+          <Button variant="destructive" {...resting(!!busy, askPurge)}>
             {busy === "purge" ? <Loader2 className="animate-spin" /> : <Trash2 />}
             {busy === "purge" ? (en ? "Deleting…" : "Se șterg…") : (en ? "Delete unused files" : "Șterge fișierele nefolosite")}
           </Button>

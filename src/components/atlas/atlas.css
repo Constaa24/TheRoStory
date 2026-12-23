@@ -89,7 +89,8 @@
 .at-btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--parchment); }
 .at-btn-ghost:hover { border-color: var(--gold-deep); background: var(--glow); }
 .at-btn-gold:disabled,
-.at-btn-ghost:disabled { opacity: 0.4; cursor: default; }
+.at-btn-gold[aria-disabled="true"],
+.at-btn-ghost[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 .at-ico { width: 12px; height: 12px; flex: none; }
 .at-link {
   display: inline-flex; align-items: center; min-height: 28px; border: 0; background: none; padding: 0; cursor: pointer;
@@ -293,8 +294,8 @@
   border: 0; background: transparent; color: var(--parchment); transition: background-color 0.15s, color 0.15s;
 }
 .at-zoom-btn:hover { color: var(--gold); background: var(--glow); }
-.at-zoom-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.at-zoom-btn:disabled:hover { color: inherit; background: transparent; }
+.at-zoom-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.at-zoom-btn[aria-disabled="true"]:hover { color: inherit; background: transparent; }
 .at-zoom-ico { width: 15px; height: 15px; }
 .at-tools { position: absolute; left: 24px; top: 24px; display: flex; gap: 8px; pointer-events: auto; }
 .at-tool { position: relative; }
@@ -506,7 +507,7 @@
 .at-tab:hover { color: var(--parchment); }
 .at-tab[aria-selected="true"] { background: var(--gold); color: var(--on-gold); }
 .at-tab-n { font-size: 12px; font-weight: 700; opacity: 0.8; }
-.at-pane { display: grid; gap: 16px; padding: 18px 20px 22px; }
+.at-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px 20px 22px; }
 /* The panes not on show: `display: grid` above would otherwise beat [hidden]
    and leave each an empty padded box above the one that is. */
 .at-pane[hidden] { display: none; }
@@ -543,7 +544,7 @@
 .at-empty { margin: 8px 0; font-family: var(--display); font-style: italic; font-size: 20px; color: var(--text-dim); }
 
 /* The chosen story. */
-.at-card { display: grid; gap: 10px; }
+.at-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .at-card-cover { position: relative; aspect-ratio: 16 / 10; max-width: 100%; overflow: hidden; border-radius: 50% 50% 14px 14px / 18% 18% 14px 14px; background: var(--at-ink-3); }
 .at-card-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .at-card-kind {
@@ -568,7 +569,7 @@
 .at-chip:hover { background: var(--glow); }
 
 /* Counties still unwritten. */
-.at-unw { display: grid; gap: 12px; }
+.at-unw { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .at-unw p { margin: 0; font-family: var(--ui); font-size: 13px; line-height: 1.55; color: var(--text-dim); }
 .at-county-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .at-county-chip {
@@ -580,11 +581,11 @@
 .at-county-chip[aria-pressed="true"] { border-style: solid; border-color: var(--gold-deep); color: var(--gold-2); background: var(--glow); }
 
 /* Journeys: each a card, its stops a stitched route. */
-.at-journey { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); }
+.at-journey { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); }
 .at-journey-title { margin: 0; font-family: var(--display); font-weight: 500; font-size: 30px; line-height: 1.05; letter-spacing: -0.01em; color: var(--parchment); text-wrap: balance; }
 .at-journey p { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--text-dim); }
 .at-journey .at-jmeta { font-family: var(--ui); font-size: 12px; font-weight: 600; color: var(--gold); }
-.at-stops { list-style: none; margin: 0 0 0 10px; padding: 0; display: grid; border-left: 2px dashed var(--gold-deep); }
+.at-stops { list-style: none; margin: 0 0 0 10px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); border-left: 2px dashed var(--gold-deep); }
 .at-stops li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); padding: 6px 0 6px 22px; }
 .at-stop-no {
   position: absolute; left: -11px; top: 8px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;

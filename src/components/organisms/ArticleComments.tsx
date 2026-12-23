@@ -4,7 +4,8 @@ import { useLanguage } from "@/hooks/use-language";
 import { NOTE_DRAFT_PREFIX } from "@/lib/story-draft";
 import type { Comment } from "@/lib/data/story";
 import { fetchComments, fetchCommentsThroughPage, postComment, deleteComment, updateComment, fetchMyFlags, flagNote } from "@/lib/data/notes";
-import { isAbortError } from "@/lib/utils";
+import { isAbortError, resting } from "@/lib/utils";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { countLabel } from "@/lib/article-utils";
 import {
   AlertDialog,
@@ -64,6 +65,8 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
   const [flaggedIds, setFlaggedIds] = useState<Set<string>>(new Set());
 
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const focusAfter = useFocusAfter(sectionRef);
   const mountedRef = useRef(true);
   const currentArticleIdRef = useRef(articleId);
   // Read language via a ref inside the load effect so toggling locale
@@ -138,6 +141,8 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
       const nextPage = commentsPage + 1;
       const data = await fetchComments(articleId, nextPage);
       if (!mountedRef.current || currentArticleIdRef.current !== articleId) return;
+      // The new notes come before the button: the keyboard goes to the first of them.
+      if (data.comments[0]) focusAfter(`[data-note="${data.comments[0].id}"]`);
       setComments((prev) => [...prev, ...data.comments]);
       setCommentsTotal(data.total);
       setCommentsPage(nextPage);
@@ -215,7 +220,9 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
           // Storage unavailable — the cooldown is best-effort, the post stands.
         }
         setNewComment("");
-        await reloadComments();
+        // On to the note itself, the newest first; or back to the box if the
+        // list could not be read again just now.
+        focusAfter(await reloadComments() ? "[data-note]" : "textarea");
         toast.success(language === "en" ? "Your note is posted" : "Nota ta a fost publicată");
       } else {
         toast.error(
@@ -307,7 +314,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
   const composeId = `note-${articleId}`;
 
   return (
-    <section aria-labelledby={`${composeId}-h`} className="no-print" style={{ maxWidth: 680 }}>
+    <section ref={sectionRef} aria-labelledby={`${composeId}-h`} className="no-print" style={{ maxWidth: 680 }}>
         <div className="flex flex-col">
           <h2 id={`${composeId}-h`} ref={headingRef} tabIndex={-1} className="rs-display" style={{ margin: "0 0 6px", fontSize: 36, lineHeight: 1.1, letterSpacing: 0, outline: "none" }}>
             {en ? "Notes from readers" : "Note de la cititori"}
@@ -341,7 +348,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
                   {en ? " · notes are public" : " · notele sunt publice"}
                   {" · "}{newComment.length}/{NOTE_MAX}
                 </p>
-                <button type="button" className="rs-btn" style={{ minHeight: 44 }} onClick={handlePost} disabled={isPosting || !newComment.trim()}>
+                <button type="button" className="rs-btn" style={{ minHeight: 44 }} {...resting(isPosting || !newComment.trim(), handlePost)}>
                   {isPosting ? (en ? "Leaving it…" : "Se lasă…") : (en ? "Post the note" : "Publică nota")}
                   <Send className="w-[15px] h-[15px]" aria-hidden="true" />
                 </button>
@@ -390,7 +397,7 @@ export const ArticleComments: React.FC<Props> = ({ articleId }) => {
 
             {comments.length > 0 && comments.length < commentsTotal && (
               <div className="flex justify-start pt-4">
-                <button type="button" onClick={loadMore} disabled={isLoadingMore} className="rs-btn rs-btn-ghost" style={{ minHeight: 44 }}>
+                <button type="button" {...resting(isLoadingMore, () => { void loadMore(); })} className="rs-btn rs-btn-ghost" style={{ minHeight: 44 }}>
                   {isLoadingMore
                     ? (en ? "Loading…" : "Se încarcă…")
                     : en

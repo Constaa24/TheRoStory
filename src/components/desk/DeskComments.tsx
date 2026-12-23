@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { countLabel, formatArticleDate } from "@/lib/article-utils";
-import { cn } from "@/lib/utils";
+import { cn, resting } from "@/lib/utils";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { clearNoteFlags, deleteNote, fetchDeskNotes, groupNotes, setNoteHidden, type DeskNote } from "@/lib/data/desk";
 import { DeskFailed, DeskLoading } from "./DeskLines";
 import type { DeskConfirm } from "./types";
@@ -23,6 +24,8 @@ export const DeskComments: React.FC<{ language: Lang; confirm: DeskConfirm; onCh
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const focusAfter = useFocusAfter(root);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -39,11 +42,13 @@ export const DeskComments: React.FC<{ language: Lang; confirm: DeskConfirm; onCh
   // Opens on what needs a look, if anything does.
   const current: Tab = tab ?? (groups.flagged.length ? "flagged" : "visible");
 
-  const act = async (id: string, fn: () => Promise<void>, done: string) => {
+  /** `next`: where the keyboard goes once the note has left this list. */
+  const act = async (id: string, fn: () => Promise<void>, done: string, next?: string) => {
     setBusy(id);
     try {
       await fn();
       toast.success(done);
+      if (next) focusAfter(next);
       await load();
       onChanged?.();
     } catch {
@@ -61,17 +66,20 @@ export const DeskComments: React.FC<{ language: Lang; confirm: DeskConfirm; onCh
   const small = { minHeight: 34, padding: "0 14px", fontSize: 12.5 } as const;
 
   return (
-    <div className="grid grid-cols-1 gap-5">
+    <div ref={root} className="grid grid-cols-1 gap-5">
       <div role="group" aria-label={en ? "Which notes" : "Care note"} className="sb-seg self-start" style={{ justifySelf: "start" }}>
         {tabs.map(([k, label]) => (
-          <button key={k} type="button" className="sb-seg-btn" aria-pressed={current === k} onClick={() => setTab(k)}>{label} · {groups[k].length}</button>
+          <button key={k} type="button" className="sb-seg-btn whitespace-nowrap" aria-pressed={current === k} onClick={() => setTab(k)}>{label} · {groups[k].length}</button>
         ))}
       </div>
       <div className="grid grid-cols-1 gap-3">
-        {rows.map((c) => {
+        {rows.map((c, i) => {
           const story = (en ? c.storyTitleEn : c.storyTitleRo) || c.storyTitleEn;
+          const after = rows[i + 1] ?? rows[i - 1];
+          const next = after ? `[data-note="${after.id}"] button` : '[aria-pressed="true"]';
+          const button = (fn: () => Promise<void>, done: string) => resting(busy === c.id, () => { void act(c.id, fn, done, next); });
           return (
-            <article key={c.id} className={cn("rs-desk-card grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto]", c.flags > 0 && !c.hiddenAt && "is-flagged")} style={{ padding: "18px 20px" }}>
+            <article key={c.id} data-note={c.id} className={cn("rs-desk-card grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_auto]", c.flags > 0 && !c.hiddenAt && "is-flagged")} style={{ padding: "18px 20px" }}>
               <div className="min-w-0">
                 <p className="m-0 mb-1" style={{ fontFamily: "var(--ui)", fontSize: 12, color: "var(--text-mute)" }}>
                   <strong style={{ color: "var(--parchment)" }}>{c.userDisplayName || (en ? "A reader" : "Un cititor")}</strong>
@@ -85,18 +93,18 @@ export const DeskComments: React.FC<{ language: Lang; confirm: DeskConfirm; onCh
               </div>
               <div className="flex sm:flex-col flex-wrap gap-1.5">
                 {c.flags > 0 && !c.hiddenAt && (
-                  <button type="button" className="rs-btn" style={small} disabled={busy === c.id} onClick={() => act(c.id, () => clearNoteFlags(c.id), en ? "Kept. Flags cleared." : "Păstrată. Semnalările au fost șterse.")}>{en ? "Keep" : "Păstrează"}</button>
+                  <button type="button" className="rs-btn" style={small} {...button(() => clearNoteFlags(c.id), en ? "Kept. Flags cleared." : "Păstrată. Semnalările au fost șterse.")}>{en ? "Keep" : "Păstrează"}</button>
                 )}
                 {c.hiddenAt
-                  ? <button type="button" className="rs-btn rs-btn-ghost" style={small} disabled={busy === c.id} onClick={() => act(c.id, () => setNoteHidden(c.id, false), en ? "Back on the site." : "Din nou pe site.")}>{en ? "Show again" : "Arată din nou"}</button>
-                  : <button type="button" className="rs-btn rs-btn-ghost" style={small} disabled={busy === c.id} onClick={() => act(c.id, () => setNoteHidden(c.id, true), en ? "Hidden." : "Ascunsă.")}>{en ? "Hide" : "Ascunde"}</button>}
-                <button type="button" className="rs-btn rs-btn-ghost rs-btn-danger" style={small} disabled={busy === c.id}
-                  onClick={() => confirm({
+                  ? <button type="button" className="rs-btn rs-btn-ghost" style={small} {...button(() => setNoteHidden(c.id, false), en ? "Back on the site." : "Din nou pe site.")}>{en ? "Show again" : "Arată din nou"}</button>
+                  : <button type="button" className="rs-btn rs-btn-ghost" style={small} {...button(() => setNoteHidden(c.id, true), en ? "Hidden." : "Ascunsă.")}>{en ? "Hide" : "Ascunde"}</button>}
+                <button type="button" className="rs-btn rs-btn-ghost rs-btn-danger" style={small}
+                  {...resting(busy === c.id, () => confirm({
                     title: en ? "Delete this note?" : "Ștergi această notă?",
                     description: en ? "It is removed for good. To take it off the site but keep it, hide it instead." : "Este ștearsă definitiv. Ca să o scoți de pe site dar să o păstrezi, ascunde-o.",
                     confirmLabel: en ? "Delete" : "Șterge",
                     onConfirm: () => act(c.id, () => deleteNote(c.id), en ? "Deleted." : "Ștearsă."),
-                  })}>
+                  }))}>
                   {en ? "Delete" : "Șterge"}
                 </button>
               </div>

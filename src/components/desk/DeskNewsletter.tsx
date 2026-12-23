@@ -4,6 +4,7 @@ import { getLocalized } from "@/lib/data/story";
 import { fetchDeskArticles, fetchDeskStats, fetchDispatches, searchable, sendDispatch, DISPATCH_LIMITS, type DeskStory, type Dispatch } from "@/lib/data/desk";
 import { articleCoverUrl, countLabel, formatArticleDate } from "@/lib/article-utils";
 import { storageCrop } from "@/lib/image-url";
+import { resting } from "@/lib/utils";
 import { DISPATCH_DRAFT_KEY } from "@/lib/story-draft";
 import type { DeskConfirm } from "./types";
 
@@ -168,10 +169,10 @@ export const DeskNewsletter: React.FC<{ language: Lang; confirm: DeskConfirm }> 
           </div>
         </div>
         <div className="flex flex-wrap justify-end gap-2.5">
-          <button type="button" className="rs-btn rs-btn-ghost" style={{ minHeight: 42 }} disabled={!ready || !!busy} onClick={test}>
+          <button type="button" className="rs-btn rs-btn-ghost" style={{ minHeight: 42 }} {...resting(!ready || !!busy, () => { void test(); })}>
             {busy === "test" ? (en ? "Sending…" : "Se trimite…") : (en ? "Send a test to me" : "Trimite-mi un test")}
           </button>
-          <button type="button" className="rs-btn" style={{ minHeight: 42 }} disabled={!ready || !!busy || subscribers === 0} onClick={send}>
+          <button type="button" className="rs-btn" style={{ minHeight: 42 }} {...resting(!ready || !!busy || subscribers === 0, send)}>
             {busy === "send"
               ? (en ? "Sending…" : "Se trimite…")
               : subscribers == null ? (en ? "Send to subscribers" : "Trimite abonaților")

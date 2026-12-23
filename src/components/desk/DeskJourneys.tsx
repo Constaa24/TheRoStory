@@ -5,8 +5,9 @@ import type { ArticleCard, Journey } from "@/lib/data/story";
 import { fetchAtlasArticles } from "@/lib/data/archive";
 import { deleteJourney, fetchAdminJourneys, saveJourney, JOURNEY_LIMITS, SLUG_PATTERN, slugify } from "@/lib/data/desk";
 import { countLabel } from "@/lib/article-utils";
-import { cn, isAbortError, scrollBehavior } from "@/lib/utils";
+import { cn, isAbortError, resting, scrollBehavior } from "@/lib/utils";
 import { useDiscardGuard } from "@/hooks/use-discard-guard";
+import { useFocusAfter } from "@/hooks/use-focus-after";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -91,7 +92,10 @@ export const DeskJourneys: React.FC<{ language: "en" | "ro"; confirm: DeskConfir
     setOpened((n) => n + 1);
   };
   const set = (patch: Partial<Journey>) => { setProblem(null); setDraft((d) => (d ? { ...d, ...patch } : d)); };
-  const move = (i: number, by: number) =>
+  const stopList = useRef<HTMLDivElement>(null);
+  const focusAfter = useFocusAfter(stopList);
+  const move = (i: number, by: -1 | 1) => {
+    focusAfter(`[data-stop="${i + by}"] [data-move="${by}"]`);
     setDraft((d) => {
       if (!d) return d;
       const stops = d.stops.slice();
@@ -99,6 +103,11 @@ export const DeskJourneys: React.FC<{ language: "en" | "ro"; confirm: DeskConfir
       stops.splice(i + by, 0, s);
       return { ...d, stops };
     });
+  };
+  const takeOff = (i: number, stops: string[]) => {
+    focusAfter(stops.length > 1 ? `[data-stop="${Math.min(i, stops.length - 2)}"] [data-remove]` : "select");
+    set({ stops: stops.filter((_, k) => k !== i) });
+  };
 
   const idValid = !!draft && SLUG_PATTERN.test(draft.id);
 
@@ -239,17 +248,17 @@ export const DeskJourneys: React.FC<{ language: "en" | "ro"; confirm: DeskConfir
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div ref={stopList} className="space-y-2">
               <p className={cn("m-0", label)}>{en ? "Stops, in walking order" : "Opriri, în ordinea parcurgerii"}</p>
               {draft.stops.length === 0 && <p className="m-0 font-ui text-[13px]" style={{ color: "var(--text-mute)" }}>{en ? "Add at least two stories." : "Adaugă cel puțin două povești."}</p>}
               <ol className="list-none m-0 p-0 grid gap-1.5">
                 {draft.stops.map((id, i) => (
-                  <li key={id} className="flex items-center gap-1.5 rounded-xl px-3 py-1.5" style={{ border: "1px solid var(--line-soft)", background: "var(--paper)" }}>
+                  <li key={id} data-stop={i} className="flex items-center gap-1.5 rounded-xl px-3 py-1.5" style={{ border: "1px solid var(--line-soft)", background: "var(--paper)" }}>
                     <span className="font-ui text-[12px] font-bold w-5 shrink-0" style={{ color: "var(--gold)" }}>{i + 1}</span>
                     <span className="flex-1 min-w-0 truncate font-display text-[17px]" title={title(id)}>{title(id)}</span>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" disabled={i === 0} onClick={() => move(i, -1)} aria-label={en ? `Move ${title(id)} up` : `Mută ${title(id)} mai sus`}><ArrowUp /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" disabled={i === draft.stops.length - 1} onClick={() => move(i, 1)} aria-label={en ? `Move ${title(id)} down` : `Mută ${title(id)} mai jos`}><ArrowDown /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" style={{ color: "var(--danger)" }} onClick={() => set({ stops: draft.stops.filter((s) => s !== id) })} aria-label={en ? `Remove ${title(id)}` : `Elimină ${title(id)}`}><X /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" data-move="-1" {...resting(i === 0, () => move(i, -1))} aria-label={en ? `Move ${title(id)} up` : `Mută ${title(id)} mai sus`}><ArrowUp /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" data-move="1" {...resting(i === draft.stops.length - 1, () => move(i, 1))} aria-label={en ? `Move ${title(id)} down` : `Mută ${title(id)} mai jos`}><ArrowDown /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" style={{ color: "var(--danger)" }} data-remove onClick={() => takeOff(i, draft.stops)} aria-label={en ? `Remove ${title(id)}` : `Elimină ${title(id)}`}><X /></Button>
                   </li>
                 ))}
               </ol>
@@ -259,8 +268,8 @@ export const DeskJourneys: React.FC<{ language: "en" | "ro"; confirm: DeskConfir
                   <option value="">{en ? "Choose a published story…" : "Alege o poveste publicată…"}</option>
                   {available.map((s) => <option key={s.id} value={s.id}>{en ? s.titleEn : s.titleRo}</option>)}
                 </select>
-                <Button variant="outline" size="sm" disabled={!addStop || draft.stops.length >= JOURNEY_LIMITS.STOPS_MAX}
-                  onClick={() => { set({ stops: [...draft.stops, addStop] }); setAddStop(""); }}>
+                <Button variant="outline" size="sm"
+                  {...resting(!addStop || draft.stops.length >= JOURNEY_LIMITS.STOPS_MAX, () => { focusAfter("select"); set({ stops: [...draft.stops, addStop] }); setAddStop(""); })}>
                   <Plus />{en ? "Add" : "Adaugă"}
                 </Button>
               </div>
@@ -281,7 +290,7 @@ export const DeskJourneys: React.FC<{ language: "en" | "ro"; confirm: DeskConfir
             {problem && <p role="alert" className="m-0 font-ui text-[13.5px]" style={{ color: "var(--danger)" }}>{problem}</p>}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={close} disabled={saving}>{en ? "Cancel" : "Anulează"}</Button>
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" aria-disabled={saving || undefined}>
                 {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
                 {en ? "Save journey" : "Salvează traseul"}
               </Button>

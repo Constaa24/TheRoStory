@@ -29,6 +29,14 @@ export const scrollBehavior = (): ScrollBehavior =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
 /**
+ * For a button that can't act just now but will again: while something
+ * loads, or at the end of a list. `disabled` would take the keyboard's place
+ * away with it; this one stays where it is, looks spent and does nothing.
+ */
+export const resting = (blocked: boolean, act: () => void) =>
+  ({ 'aria-disabled': blocked || undefined, onClick: blocked ? undefined : act }) as const;
+
+/**
  * Serializes a value for safe embedding inside a
  * <script type="application/ld+json"> tag. Escapes `<` so a stray
  * "</script>" or "<!--" in the data (e.g. an article title) can't terminate
