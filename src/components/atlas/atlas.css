@@ -491,7 +491,7 @@
 
 /* ---------- side column ---------- */
 .at-panel {
-  position: sticky; top: 96px; max-height: calc(100vh - 112px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  position: sticky; top: 96px; max-height: calc(100vh - 112px); overflow: auto; scrollbar-width: thin;
   border: 1px solid var(--line); border-radius: 24px; background: var(--ink-2);
 }
 /* Stories / Journeys / Unwritten: the same gold-filled switch as Map / List. */

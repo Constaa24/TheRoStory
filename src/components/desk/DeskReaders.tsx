@@ -194,8 +194,12 @@ export const DeskReaders: React.FC<{ language: Lang; ownId?: string; confirm: De
       : (en ? `Page ${page}` : `Pagina ${page}`);
   const pager = (atFoot: boolean) => (page > 1 || hasMore) && (
     <div className="flex items-center gap-2">
-      <Button variant="outline" size="sm" {...resting(page <= 1 || loading, () => turn(-1, atFoot))} aria-label={en ? "Previous page" : "Pagina anterioară"}>{en ? "Previous" : "Anterioara"}</Button>
-      <Button variant="outline" size="sm" {...resting(!hasMore || loading, () => turn(1, atFoot))} aria-label={en ? "Next page" : "Pagina următoare"}>{en ? "Next" : "Următoarea"}</Button>
+      <Button variant="outline" size="sm" {...resting(page <= 1 || loading, () => turn(-1, atFoot))}>
+        {en ? <>Previous<span className="sr-only">page</span></> : <><span className="sr-only">Pagina</span><span className="first-letter:uppercase">anterioară</span></>}
+      </Button>
+      <Button variant="outline" size="sm" {...resting(!hasMore || loading, () => turn(1, atFoot))}>
+        {en ? <>Next<span className="sr-only">page</span></> : <><span className="sr-only">Pagina</span><span className="first-letter:uppercase">următoare</span></>}
+      </Button>
     </div>
   );
 

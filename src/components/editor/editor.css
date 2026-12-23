@@ -34,7 +34,7 @@
   /* The side column stays beside a long story, between the site's bar and
      the save bar, and scrolls by itself. The padding leaves room for the
      focus rings, which a scrolling box would cut off. */
-  .ed-side { position: sticky; top: 88px; max-height: calc(100vh - 88px - 90px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin: -6px; padding: 6px; }
+  .ed-side { position: sticky; top: 88px; max-height: calc(100vh - 88px - 90px); overflow-y: auto; scrollbar-width: thin; margin: -6px; padding: 6px; }
 }
 
 /* ---------- blocks and rows ---------- */

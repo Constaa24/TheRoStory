@@ -327,7 +327,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .sb-caption span { background: rgba(13, 11, 8, 0.8); color: #f4ead7; font-family: var(--ui); font-weight: 600; font-size: clamp(13px, 2.1vw, 22px); line-height: 1.55; padding: 2px 10px; border-radius: 6px; white-space: pre-line; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .video-frame[data-full] .sb-caption span { font-size: clamp(16px, 2.2vw, 40px); }
 .video-frame video::cue { background: rgba(13, 11, 8, 0.8); color: #f4ead7; font-family: Manrope, system-ui, sans-serif; }
-.sb-readalong-list { max-height: min(440px, 60vh); overflow-y: auto; margin-top: 14px; padding-right: 8px; overscroll-behavior: contain; }
+.sb-readalong-list { max-height: min(440px, 60vh); overflow-y: auto; margin-top: 14px; padding-right: 8px; }
 .sb-readalong-list section + section { margin-top: 22px; }
 .sb-readalong-p { font-family: var(--serif); font-size: 18px; line-height: 1.8; color: var(--text-dim); margin: 0 0 14px; }
 .sb-readalong-chapter { display: inline-flex; align-items: baseline; gap: 12px; margin: 0 0 10px; padding: 0; border: 0; background: none; cursor: pointer; font-family: var(--display); font-style: italic; font-size: 21px; color: var(--parchment); text-align: left; }
@@ -652,8 +652,10 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 }
 @media (min-width: 1100px) {
   .rs-story-grid { grid-template-columns: minmax(0, 1fr) 340px; }
-  /* Sticky beside the words; scrolls on its own if it is taller than the screen. */
-  .rs-aside { position: sticky; top: 100px; max-height: calc(100vh - 116px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  /* Sticky beside the words; scrolls on its own if it is taller than the
+     screen. Past its end the page goes on (no overscroll-behavior): held
+     back, the wheel did nothing at all for a mouse resting on it. */
+  .rs-aside { position: sticky; top: 100px; max-height: calc(100vh - 116px); overflow-y: auto; scrollbar-width: thin; }
 }
 /* "More from this shelf": three stories in one row, never two and a lone one
    (between a phone and a tablet the third steps aside instead). */
@@ -792,7 +794,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 @media (min-width: 1280px) {
   .rs-legal-side {
     position: sticky; top: 100px; display: flex; flex-direction: column; gap: 28px; max-height: calc(100vh - 116px);
-    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    overflow-y: auto; scrollbar-width: thin;
   }
   .rs-legal-contents { display: none; }
 }

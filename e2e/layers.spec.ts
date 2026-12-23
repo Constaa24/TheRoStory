@@ -105,3 +105,17 @@ test('a long web address does not stretch a small screen', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBe(0);
   }
 });
+
+test('the wheel moves the page on once a side column has reached its end', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'columns side by side only');
+  await page.setViewportSize({ width: 1366, height: 700 });
+  await page.goto('/privacy');
+  const side = page.locator('.rs-legal-side');
+  await expect(side).toBeVisible();
+  expect(await side.evaluate((column) => column.scrollHeight - column.clientHeight)).toBeGreaterThan(0);
+  await side.hover();
+  await expect(async () => {
+    await page.mouse.wheel(0, 400);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  }).toPass();
+});
