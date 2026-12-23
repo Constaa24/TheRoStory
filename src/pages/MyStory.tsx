@@ -89,11 +89,11 @@ const MyStory: React.FC = () => {
           <figure className="rs-arch-frame m-0 w-full max-w-[520px] justify-self-center min-[1000px]:justify-self-end">
             <div className="relative overflow-hidden" style={{ aspectRatio: '4 / 4.4', borderRadius: '50% 50% 14px 14px / 30% 30% 14px 14px', background: 'var(--paper)' }}>
               <picture>
-                <source type="image/avif" srcSet="/hero/my-story-560.avif 560w, /hero/my-story.avif 1120w" sizes="(min-width: 580px) 498px, calc(100vw - 62px)" />
-                <source type="image/webp" srcSet="/hero/my-story-560.webp 560w, /hero/my-story.webp 1120w" sizes="(min-width: 580px) 498px, calc(100vw - 62px)" />
+                <source type="image/avif" srcSet="/hero/my-story-study-560.avif 560w, /hero/my-story-study.avif 1120w" sizes="(min-width: 580px) 498px, calc(100vw - 62px)" />
+                <source type="image/webp" srcSet="/hero/my-story-study-560.webp 560w, /hero/my-story-study.webp 1120w" sizes="(min-width: 580px) 498px, calc(100vw - 62px)" />
                 <img
-                  src="/hero/my-story.jpg"
-                  alt={en ? 'Illustration: a castle on a cliff above a misty mountain valley, at sunset' : 'Ilustrație: un castel pe o stâncă, deasupra unei văi de munte în ceață, la apus'}
+                  src="/hero/my-story-study.jpg"
+                  alt={en ? 'Illustration: someone at a desk, seen from behind, in a dim room full of books and globes, facing a great round window of stars and smoke' : 'Ilustrație: cineva la un birou, văzut din spate, într-o cameră întunecată plină de cărți și globuri, în fața unei ferestre mari și rotunde cu stele și fum'}
                   className="absolute inset-0 w-full h-full object-cover"
                   loading="eager"
                 />
