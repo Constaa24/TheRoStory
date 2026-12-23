@@ -178,7 +178,7 @@ function StorybookFooter({ language }: { language: 'en' | 'ro' }) {
             <Link key="map" to="/map" className="rs-foot-link">{en ? 'The Atlas' : 'Atlasul'}</Link>,
             <Link key="shelves" to="/categories" className="rs-foot-link">{en ? 'All shelves' : 'Toate rafturile'}</Link>,
             <button key="random" type="button" onClick={randomStory} className="rs-foot-link text-left p-0 border-0 bg-transparent cursor-pointer" style={{ fontFamily: 'inherit' }}>
-              {en ? 'A story at random' : 'O poveste la întâmplare'}
+              {en ? 'Wander the archive' : 'Rătăcește prin arhivă'}
             </button>,
             <Link key="about" to="/my-story" className="rs-foot-link">{en ? 'My Story' : 'Povestea mea'}</Link>,
             <Link key="support" to="/support" className="rs-foot-link">{en ? 'Support the archive' : 'Susține arhiva'}</Link>,

@@ -293,7 +293,7 @@ const Home: React.FC = () => {
                   <ArrowRight className="w-[15px] h-[15px]" strokeWidth={2} aria-hidden="true" />
                 </Link>
                 <button type="button" className="rs-btn rs-btn-ghost" onClick={handleRandomStory}>
-                  {en ? 'A story at random' : 'O poveste la întâmplare'}
+                  {en ? 'Wander the archive' : 'Rătăcește prin arhivă'}
                 </button>
               </div>
             </div>
