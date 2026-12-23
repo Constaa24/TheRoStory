@@ -29,7 +29,7 @@ const MyStory: React.FC = () => {
       visionTitle: "The vision",
       vision: "Through The RoStory, I want to change perceptions one story at a time. Each article is carefully crafted to share authentic experiences, historical facts, and cultural insights that paint the real picture of Romania.",
       callToAction: "Join the journey.",
-      callToActionText: "Whether you're Romanian wanting to reconnect with your roots, or a curious traveler looking to discover a hidden gem of Europe then this archive is for you. Let's wander together.",
+      callToActionText: "Whether you're Romanian wanting to reconnect with your roots, or a curious traveler looking to discover a hidden gem of Europe, this archive is for you. Let's wander together.",
       signature: "With love for Romania",
     },
     ro: {
@@ -39,7 +39,7 @@ const MyStory: React.FC = () => {
       greeting: "Bună și bine ai venit.",
       intro: "Sunt creatorul din spatele The RoStory și vreau să îți împărtășesc motivul pentru care există acest proiect.",
       missionTitle: "Misiunea",
-      mission: "Să facem cunoscută România autentică, o țară cu o istorie profundă, o cultură vie și o frumusețe naturală remarcabilă, încă prea puțin înțeleasă.",
+      mission: "Să fac cunoscută România autentică, o țară cu o istorie profundă, o cultură vie și o frumusețe naturală remarcabilă, încă prea puțin înțeleasă.",
       problemTitle: "Ce am văzut",
       problem: "Călătorind în străinătate și întâlnind oameni din alte țări, am observat ceva îngrijorător. Mulți aveau o percepție foarte limitată sau chiar negativă despre România. O asociau cu stereotipuri și idei greșite sau pur și simplu nu știau ce oferă cu adevărat țara.",
       truthTitle: "Adevărul despre România",
@@ -52,7 +52,7 @@ const MyStory: React.FC = () => {
       visionTitle: "Viziunea",
       vision: "Prin The RoStory, vreau să schimb percepții, spunând câte o poveste pe rând. Fiecare articol este realizat cu grijă pentru a împărtăși experiențe autentice, fapte istorice și perspective culturale care pictează imaginea reală a României.",
       callToAction: "Alătură-te călătoriei.",
-      callToActionText: "Fie că ești român și vrei să te reconectezi cu rădăcinile tale, sau un călător curios care vrea să descopere un loc ascuns al Europei atunci această arhivă este pentru tine. Hai să rătăcim împreună.",
+      callToActionText: "Fie că ești român și vrei să te reconectezi cu rădăcinile tale, sau un călător curios care vrea să descopere un loc ascuns al Europei, această arhivă este pentru tine. Hai să rătăcim împreună.",
       signature: "Cu dragoste pentru România",
     },
   };
