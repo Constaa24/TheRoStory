@@ -406,21 +406,23 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
             </div>
           </div>
           {showHero && (
-            <figure className="m-0" style={{ padding: 10, border: "1px solid var(--line)", borderRadius: "50% 50% 24px 24px / 26% 26% 24px 24px" }}>
-              <div className="relative overflow-hidden" style={{ aspectRatio: "4 / 4.6", borderRadius: "50% 50% 14px 14px / 30% 30% 14px 14px", background: "var(--paper)" }}>
-                <img
-                  src={storageCrop(coverSrc, 1200, "cover")}
-                  srcSet={storageCropSet(coverSrc, [600, 800, 1200], "cover")}
-                  sizes="(min-width: 1000px) 45vw, 94vw"
-                  alt={title}
-                  fetchPriority="high"
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-              </div>
-              <figcaption className="text-center" style={{ padding: "12px 8px 2px", fontFamily: "var(--ui)", fontSize: 12, fontWeight: 500, color: "var(--text-mute)" }}>
-                {en ? "An AI illustration, not a photograph." : "O ilustrație AI, nu o fotografie."}
-              </figcaption>
-            </figure>
+            <div className="rs-arch-room">
+              <figure className="rs-arch-frame m-0">
+                <div className="relative overflow-hidden" style={{ aspectRatio: "4 / 4.6", borderRadius: "50% 50% 14px 14px / 30% 30% 14px 14px", background: "var(--paper)" }}>
+                  <img
+                    src={storageCrop(coverSrc, 1200, "cover")}
+                    srcSet={storageCropSet(coverSrc, [600, 800, 1200], "cover")}
+                    sizes="(min-width: 1000px) 45vw, 94vw"
+                    alt={title}
+                    fetchPriority="high"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                </div>
+                <figcaption className="text-center" style={{ padding: "12px 8px 2px", fontFamily: "var(--ui)", fontSize: 12, fontWeight: 500, color: "var(--text-mute)" }}>
+                  {en ? "An AI illustration, not a photograph." : "O ilustrație AI, nu o fotografie."}
+                </figcaption>
+              </figure>
+            </div>
           )}
         </div>
       </header>

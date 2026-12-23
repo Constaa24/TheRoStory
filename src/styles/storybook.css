@@ -153,6 +153,22 @@
 .sb-frame { overflow: hidden; border-radius: 14px; background: var(--paper); }
 /* An arch: the shape of a monastery niche or a lit window — every story's door. */
 .sb-arch { overflow: hidden; border-radius: 50% 50% 14px 14px / 30% 30% 14px 14px; background: var(--paper); }
+/* A thin outline round an arched picture, the same distance from it all the way.
+   --arch is the picture's own arch, as a share of its height; --pad is the gap. */
+.rs-arch-frame, .rs-shelf-window {
+  --arch: 0.3; --pad: 10px;
+  --rise: calc(var(--arch) * 100% + (var(--pad) + 1px) * 0.4);
+  --foot: calc(var(--pad) + 15px);
+
+  padding: var(--pad); border: 1px solid var(--line);
+  border-radius: 50% 50% var(--foot) var(--foot) / var(--rise) var(--rise) var(--foot) var(--foot);
+}
+/* With a caption under the picture (4 / 4.6) the outline is taller than the
+   picture, so its arch is worked out from the width they share. */
+@supports (width: 1cqw) {
+  .rs-arch-room { container-type: inline-size; }
+  .rs-arch-room > .rs-arch-frame { --rise: calc((100cqw - 2 * (var(--pad) + 1px)) * 1.15 * var(--arch) + var(--pad) + 1px); }
+}
 .sb-arch-thumb { border-radius: 50% 50% 9px 9px / 36% 36% 9px 9px; }
 .sb-frame > img,
 .sb-arch > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -561,9 +577,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 :where(.rs-shelf-window) { display: block; }
 .rs-shelves { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: clamp(40px, 5vw, 64px) clamp(24px, 3vw, 40px); }
 .rs-shelf { flex-direction: column; text-align: left; color: inherit; }
-.rs-shelf-window {
-  padding: 8px; border: 1px solid var(--line); border-radius: 50% 50% 20px 20px / 30% 30% 20px 20px; transition: border-color 0.3s;
-}
+.rs-shelf-window { --pad: 8px; transition: border-color 0.3s; }
 .rs-shelf:hover .rs-shelf-window { border-color: var(--gold-deep); }
 /* Four across on a wide screen, every other door set lower: a shelf, not a grid. */
 @media (min-width: 1100px) {

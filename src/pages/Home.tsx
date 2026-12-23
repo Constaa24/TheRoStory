@@ -306,7 +306,7 @@ const Home: React.FC = () => {
             {lead ? (
               <article>
                 <Link to={`/article/${lead.id}`} state={HOME_LINK_STATE} className="rs-card block">
-                  <div style={{ padding: 10, border: '1px solid var(--line)', borderRadius: '50% 50% 24px 24px / 18% 18% 24px 24px' }}>
+                  <div className="rs-arch-frame" style={{ '--arch': 0.18 } as React.CSSProperties}>
                     <div className="relative overflow-hidden" style={{ aspectRatio: '5 / 4', borderRadius: '50% 50% 14px 14px / 18% 18% 14px 14px', background: 'var(--paper)' }}>
                       {leadCover ? (
                         <img

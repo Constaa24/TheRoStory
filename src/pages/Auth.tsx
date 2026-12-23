@@ -33,16 +33,16 @@ const HINT = "m-0 font-ui text-[13px] leading-relaxed text-[color:var(--text-mut
 /** The title of the view on show. The button that led there is gone, so the keyboard carries on from here. */
 const TITLE = { id: "auth-title", tabIndex: -1 } as const;
 
-/** Every view of this page: the castle in an arch, its line written across it, beside the form. */
+/** Every view of this page: a valley at dusk in an arch, its line written across it, beside the form. */
 const AuthFrame: React.FC<{ language: "en" | "ro"; children: React.ReactNode }> = ({ language, children }) => (
   <div className="ed-container rs-in" style={{ paddingTop: "clamp(40px, 6vw, 72px)", paddingBottom: "clamp(32px, 5vw, 64px)" }}>
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-[clamp(40px,5vw,88px)] items-center min-h-[70vh]">
-      <figure className="m-0 w-full max-w-[520px] justify-self-center hidden lg:block" style={{ padding: 10, border: "1px solid var(--line)", borderRadius: "50% 50% 24px 24px / 26% 26% 24px 24px" }}>
+      <figure className="rs-arch-frame m-0 w-full max-w-[520px] justify-self-center hidden lg:block">
         <div className="relative overflow-hidden" style={{ aspectRatio: "4 / 4.8", borderRadius: "50% 50% 14px 14px / 30% 30% 14px 14px", background: "var(--paper)" }}>
           <picture>
-            <source type="image/avif" srcSet="/hero/castle.avif" />
-            <source type="image/webp" srcSet="/hero/castle.webp" />
-            <img src="/hero/castle.jpg" alt="" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+            <source type="image/avif" srcSet="/hero/sign-in-560.avif 560w, /hero/sign-in.avif 1120w" sizes="498px" />
+            <source type="image/webp" srcSet="/hero/sign-in-560.webp 560w, /hero/sign-in.webp 1120w" sizes="498px" />
+            <img src="/hero/sign-in.jpg" alt="" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
           </picture>
           <div className="sb-scrim" />
           <figcaption className="absolute inset-x-0 bottom-0 font-display italic" style={{ padding: "0 28px 30px", fontSize: 26, lineHeight: 1.3, color: "#f4ead7" }}>

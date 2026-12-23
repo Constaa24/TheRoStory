@@ -182,7 +182,7 @@ const ContactUs: React.FC = () => {
                 ))}
               </div>
             </div>
-            <div className="hidden lg:block max-w-[380px]" style={{ padding: 8, border: '1px solid var(--line)', borderRadius: '50% 50% 20px 20px / 22% 22% 20px 20px' }}>
+            <div className="rs-arch-frame hidden lg:block max-w-[380px]" style={{ '--arch': 0.18, '--pad': '8px' } as React.CSSProperties}>
               <div className="relative overflow-hidden" style={{ aspectRatio: '4 / 3.4', borderRadius: '50% 50% 14px 14px / 18% 18% 14px 14px', background: 'var(--paper)' }}>
                 <picture>
                   <source type="image/avif" srcSet="/bucharest_reading_room.avif" />
