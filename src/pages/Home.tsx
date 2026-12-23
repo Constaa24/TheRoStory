@@ -284,8 +284,8 @@ const Home: React.FC = () => {
             <div className="flex flex-col gap-[22px] pb-2.5">
               <p className="rs-lede">
                 {en
-                  ? 'A living archive of histories, traditions, and visual stories — gathered village by village, century by century, across the country we call home.'
-                  : 'O arhivă vie de istorii, tradiții și povești vizuale — adunate sat cu sat, secol cu secol, prin țara pe care o numim acasă.'}
+                  ? 'A living archive of histories, traditions, and visual stories, gathered village by village, century by century, across the country we call home.'
+                  : 'O arhivă vie de istorii, tradiții și povești vizuale, adunate sat cu sat, secol cu secol, prin țara pe care o numim acasă.'}
               </p>
               <div className="flex flex-wrap gap-2.5">
                 <Link to="/map" className="rs-btn">
