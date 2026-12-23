@@ -154,7 +154,7 @@ const ContactUs: React.FC = () => {
               <p className="m-0" style={{ fontSize: 19, lineHeight: 1.6, color: 'var(--text-dim)' }}>
                 {en
                   ? "Whether it's press, partnerships, corrections, or an old letter you'd like to share, we'd be glad to hear from you."
-                  : 'Fie că este vorba de presă, parteneriate, corecturi sau o scrisoare veche pe care doriți să o împărtășiți, ne-ar face plăcere să ne scrieți.'}
+                  : 'Fie că este vorba de presă, parteneriate, corecturi sau o scrisoare veche pe care vrei să o împărtășești, ne-ar face plăcere să ne scrii.'}
               </p>
             </div>
             <div style={{ padding: 22, border: '1px solid var(--line)', borderRadius: 20 }}>
