@@ -32,20 +32,20 @@ const SITE_URL = "https://therostory.com";
 
 const confirmEmailText = (confirmUrl: string, lang: "en" | "ro") =>
   lang === "ro"
-    ? `Confirmă-ți abonarea la buletinul The RoStory (o scrisoare pe lună, de pe drum):\n\n${confirmUrl}\n\nDacă nu tu ai cerut acest email, îl poți ignora liniștit — nu vei primi nimic fără confirmare.\n`
-    : `Confirm your subscription to The RoStory dispatch (one letter a month, from the road):\n\n${confirmUrl}\n\nIf you didn't request this, you can safely ignore this email — nothing is sent without confirmation.\n`;
+    ? `Confirmă-ți abonarea la buletinul The RoStory (o scrisoare lunară, de pe drum):\n\n${confirmUrl}\n\nDacă nu tu ai cerut acest email, îl poți ignora liniștit — nu vei primi nimic fără confirmare.\n`
+    : `Confirm your subscription to The RoStory dispatch (a monthly letter from the road):\n\n${confirmUrl}\n\nIf you didn't request this, you can safely ignore this email — nothing is sent without confirmation.\n`;
 
 const confirmEmailHtml = (confirmUrl: string, lang: "en" | "ro") => {
   const copy = lang === "ro"
     ? {
         title: "Confirmă-ți abonarea",
-        body: "Apasă butonul de mai jos pentru a confirma abonarea la buletinul The RoStory — o scrisoare pe lună, de pe drum.",
+        body: "Apasă butonul de mai jos pentru a confirma abonarea la buletinul The RoStory — o scrisoare lunară, de pe drum.",
         button: "Confirmă abonarea",
         ignore: "Dacă nu tu ai cerut acest email, îl poți ignora liniștit — nu vei primi nimic fără confirmare.",
       }
     : {
         title: "Confirm your subscription",
-        body: "Click the button below to confirm your subscription to The RoStory dispatch — one letter a month, from the road.",
+        body: "Click the button below to confirm your subscription to The RoStory dispatch — a monthly letter from the road.",
         button: "Confirm subscription",
         ignore: "If you didn't request this, you can safely ignore this email — nothing is sent without confirmation.",
       };

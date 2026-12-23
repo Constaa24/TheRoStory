@@ -229,7 +229,7 @@ export const Navbar: React.FC = () => {
                       <Thread style={{ opacity: 0.3 }} />
                       <div className="py-2">
                         <AccountRow num={1} to="/profile?tab=settings" label={t("nav.profile")} sub={en ? "Account & Settings" : "Cont și Setări"} onNav={() => setProfileOpen(false)} />
-                        <AccountRow num={2} to="/profile?tab=favorites" label={t("nav.favorites")} sub={en ? "Your Shelf" : "Raftul Tău"} onNav={() => setProfileOpen(false)} />
+                        <AccountRow num={2} to="/profile?tab=favorites" label={t("nav.favorites")} sub={en ? "Your Shelf" : "Raftul tău"} onNav={() => setProfileOpen(false)} />
                         {showDashboard && (
                           <AccountRow num={3} to="/admin" label={isAdmin ? t("nav.admin") : t("nav.dashboard")} sub={en ? "Editorial Dashboard" : "Panou Editorial"} onNav={() => setProfileOpen(false)} />
                         )}

@@ -15,8 +15,8 @@ const WORDS: Record<Outcome, Record<"en" | "ro", { title: string; body: string }
     ro: { title: "", body: "Se confirmă abonarea…" },
   },
   success: {
-    en: { title: "You're in!", body: "Your subscription is confirmed. One letter a month, from the road — see you in your inbox." },
-    ro: { title: "Gata!", body: "Abonarea ta este confirmată. O scrisoare pe lună, de pe drum — ne vedem în inbox." },
+    en: { title: "You're in!", body: "Your subscription is confirmed. A monthly letter from the road — see you in your inbox." },
+    ro: { title: "Gata!", body: "Abonarea ta este confirmată. O scrisoare lunară, de pe drum — ne vedem în inbox." },
   },
   already: {
     en: { title: "You're in!", body: "Your subscription was already confirmed — there's nothing more to do. See you in your inbox." },
