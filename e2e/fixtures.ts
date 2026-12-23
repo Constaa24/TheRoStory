@@ -50,6 +50,10 @@ export const test = base.extend<{ archive: void }, { kept: Map<string, Promise<K
       });
     }
     await use();
+    // A request still being answered when a test ends is not a failure of the
+    // test. Offline first: without its routes, a page would ask the real site.
+    await context.setOffline(true);
+    for (const asked of [...context.pages(), context]) await asked.unrouteAll({ behavior: 'ignoreErrors' });
   }, { auto: true }],
 });
 

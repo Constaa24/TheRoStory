@@ -66,9 +66,6 @@ const recordHeadings = (page: Page) => page.addInitScript(() => {
   }).observe(document, { childList: true, subtree: true, characterData: true });
 });
 
-// A request still being answered when a test ends is not a failure of the test.
-test.afterEach(async ({ context }) => { await context.unrouteAll({ behavior: 'ignoreErrors' }); });
-
 for (const { prefix, button, heading } of [
   { prefix: '', button: 'Continue with Google', heading: 'Signed in' },
   { prefix: '/ro', button: 'Continuă cu Google', heading: 'Autentificat' },
