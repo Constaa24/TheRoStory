@@ -134,7 +134,7 @@ export const DeskShelves: React.FC<{ language: Lang; confirm: DeskConfirm }> = (
                         value={draft[l]}
                         onChange={(e) => setDraft((d) => ({ ...d, [l]: e.target.value }))}
                         className="rs-desk-input"
-                        style={{ minHeight: 84, padding: "10px 12px", fontFamily: "var(--serif)", fontSize: 15, lineHeight: 1.5, resize: "vertical" }}
+                        style={{ minHeight: 84, padding: "10px 12px", fontFamily: "var(--serif)", fontSize: 16, lineHeight: 1.5, resize: "vertical" }}
                       />
                     </label>
                   ))}

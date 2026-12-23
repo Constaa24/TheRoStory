@@ -333,10 +333,8 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .sb-cue:hover { color: var(--text); }
 .sb-cue.is-active { color: var(--parchment); background: rgba(201, 169, 110, 0.18); box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.18); }
 .sb-cue-speaker { font-family: var(--ui); font-size: 13px; font-weight: 600; color: var(--gold); }
-
-@media print {
-  .sb-readalong-list { max-height: none; overflow: visible; }
-}
+/* Every frame of a visual essay, one after another: only for paper. */
+.rs-print-frames { display: none; }
 
 /* ---------- the site frame ----------
    The redesign's shell (RoStory.dc.html): header, account menu, phone
@@ -454,7 +452,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 /* Menus and dialogs in the frame rise in quickly (0.2 s, the design's
    rs-in); the page entrance (.screen-anim, 0.6 s) left a menu see-through
    for half a second. */
-.rs-in { animation: rs-in 0.2s ease both; }
+.rs-in { animation: rs-in 0.2s ease backwards; }
 @keyframes rs-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
@@ -620,6 +618,7 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-act:disabled { opacity: 0.5; cursor: default; }
 .rs-act:disabled:hover { border-color: var(--line); }
 .rs-story-grid { grid-template-columns: minmax(0, 1fr); gap: clamp(40px, 5vw, 88px); align-items: start; }
+.rs-story-end { margin: 64px 0 48px; }
 .rs-aside { flex-direction: column; gap: 28px; }
 /* One column on tablets: keep the line a readable length, and set the margin
    cards two across under the story instead of one stretched card per row. */
@@ -765,7 +764,9 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-legal-count { font-weight: 500; color: var(--text-mute); }
 .rs-legal-contents > .rs-toc { margin: 4px 20px 20px; }
 .rs-legal-contents .rs-toc-link { padding: 9px 0; font-size: 14px; }
-.rs-legal-list { display: grid; gap: 12px; margin: 0; padding: 0 0 0 20px; list-style: disc; }
+.rs-legal-section { margin-bottom: 36px; padding-bottom: 36px; border-bottom: 1px solid var(--line-soft); scroll-margin-top: 26px; }
+.rs-legal-text { margin: 0; font-size: 18px; line-height: 1.75; color: var(--text); text-wrap: pretty; }
+.rs-legal-list { display: grid; gap: 12px; padding: 0 0 0 20px; list-style: disc; }
 .rs-legal-list > li::marker { color: var(--gold); }
 @media (min-width: 1280px) {
   .rs-legal-side {
@@ -832,6 +833,10 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   background: var(--ink-2); color: var(--text); font-family: var(--ui); font-size: 14px; font-weight: 400;
 }
 .rs-desk-input:focus { border-color: var(--gold); }
+/* Under 16px, an iPhone zooms the whole page in as soon as a field is tapped. */
+@media (pointer: coarse) {
+  .rs-select, .rs-desk-input { font-size: 16px; }
+}
 .rs-bulk { flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; border: 1px dashed var(--gold-deep); background: var(--glow); }
 .rs-btn-danger { color: var(--danger); border-color: var(--danger); border-color: color-mix(in oklab, var(--danger) 45%, transparent); }
 .rs-btn-danger:hover { color: var(--danger); border-color: var(--danger); }
@@ -912,6 +917,58 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   :root { --gutter: clamp(16px, 5vw, 24px); }
 }
 
+/* ---------- on paper ----------
+   Black on white and without controls (index.css), and here set as a book
+   would be: the cover beside the title, type at book size (in step with the
+   size the reader chose), and nothing that only works on a screen. */
+@media print {
+  /* A page printed as it opens is at the start of its fade: a blank sheet. */
+  .rs-in { animation: none; }
+  /* The ornaments are drawn as backgrounds, which stay off paper unless they
+     say otherwise. */
+  .sb-rosette, .sb-motif, .sb-thread, .sb-knot::after { print-color-adjust: exact; }
+
+  .rs-story-head { grid-template-columns: minmax(0, 1fr) 58mm; gap: 10mm; }
+  .sb-paper { padding: 0 !important; border: 0; background: none; }
+  .sb-prose p { font-size: calc(var(--sb-prose-size, 20px) * 0.78); line-height: 1.6; }
+  .sb-prose figure { margin: 24px 0 !important; }
+  .sb-chapter-head,
+  .rs-legal-heading { break-after: avoid; }
+  .sb-prose section + section > .sb-chapter-head { margin: 28px 0 14px !important; }
+  .sb-prose .sb-motif { margin: 26px auto 18px !important; }
+  /* The poem's own closing ornament: "The end" brings one right after it. */
+  .sb-paper > .sb-chapter-head:last-child { display: none; }
+  .rs-story-grid { gap: 28px; }
+  .rs-story-end { margin: 28px 0 0; break-inside: avoid; }
+
+  .sb-verse { line-height: 1.45; }
+  .sb-poem-one { row-gap: 20px; }
+  .sb-poem-one > div { break-inside: avoid; }
+  .sb-poem-one .sb-verse { font-size: calc(var(--sb-prose-size, 20px) * 0.9) !important; }
+  .sb-poem-two .sb-poem-ro,
+  .sb-poem-two .sb-poem-en { font-size: calc(var(--sb-prose-size, 20px) * 0.8); }
+  .sb-poem-two > :not([data-first], .sb-poem-head) { break-before: avoid; }
+  .sb-poem-two .sb-poem-no[data-first],
+  .sb-poem-two .sb-poem-ro[data-first],
+  .sb-poem-two .sb-poem-en[data-first] { padding-top: 20px; }
+
+  .video-frame { max-width: 110mm; margin-inline: auto; }
+  .sb-readalong-list { max-height: none; overflow: visible; }
+  .sb-readalong-p { font-size: 15px; line-height: 1.6; }
+  .rs-print-frames { display: block; margin: 0; padding: 0; list-style: none; }
+  .rs-print-frames > li { break-inside: avoid; margin-bottom: 20px; }
+  .rs-print-frames img { display: block; width: auto; height: auto; max-height: 75mm; margin-inline: auto; }
+  .rs-print-frames figcaption { margin-top: 8px; text-align: center; }
+
+  .rs-aside { position: static; display: block; max-height: none; overflow: visible; columns: auto; }
+  .rs-aside > * { break-inside: avoid; margin-bottom: 16px; }
+
+  .rs-legal-side,
+  .rs-legal-contents { display: none; }
+  .rs-legal-section { margin-bottom: 18px; padding-bottom: 14px; }
+  .rs-legal-text { font-size: 14.5px; line-height: 1.55; }
+  .rs-legal-list { gap: 6px; }
+}
 
 /* ---------- high contrast ----------
    Windows' contrast themes (forced colours) paint over every background, and

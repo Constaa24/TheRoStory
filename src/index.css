@@ -481,7 +481,8 @@ main:focus-visible {
      as a black slab. */
   .sb-btn,
   .sb-icon-btn,
-  .sb-seg {
+  .sb-seg,
+  .rs-btn {
     display: none !important;
   }
 
@@ -492,8 +493,11 @@ main:focus-visible {
     line-height: 1.5;
   }
 
-  /* Site chrome, controls, and everything after the article body. */
+  /* Site chrome, controls, and everything after the article body. The skip
+     link too: parked above the screen, it printed over the last line of
+     every page. */
   .ed-nav,
+  .skip-link,
   .grain-overlay,
   .scroll-to-top,
   .no-print {
@@ -509,11 +513,9 @@ main:focus-visible {
 
   /* Full measure — the on-screen layout reserves space for a sidebar
      the printed page doesn't have. */
-  .ed-container { max-width: none !important; padding: 0 !important; }
-
-  /* The visual essays' heroes are sized in viewport units, which map to
-     the full page height in print and push everything else off page one. */
-  section { height: auto !important; min-height: 0 !important; }
+  .ed-container { max-width: none !important; padding-inline: 0 !important; }
+  /* The paper has its own margin above the title. */
+  main header.ed-container { padding-top: 0 !important; }
 
   img { max-width: 100% !important; break-inside: avoid; }
   figure, blockquote { break-inside: avoid; }
@@ -521,13 +523,6 @@ main:focus-visible {
   p { orphans: 3; widows: 3; }
 
   a { color: #000 !important; text-decoration: none !important; }
-  /* Links lose their destination on paper — print it once, inline. Only for
-     real external destinations; in-app hrefs would just be noise. */
-  article a[href^="http"]::after {
-    content: " (" attr(href) ")";
-    font-size: 9pt;
-    word-break: break-all;
-  }
 
   @page { margin: 18mm 16mm; }
 }

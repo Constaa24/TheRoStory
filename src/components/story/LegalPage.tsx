@@ -15,8 +15,6 @@ type LegalSection = { heading: string; body: string | LegalBlock[]; id?: string 
 /** A paragraph, or a list of what the paragraph before it speaks of. */
 type LegalBlock = string | { list: string[] };
 
-const TEXT: React.CSSProperties = { fontSize: 18, lineHeight: 1.75, color: "var(--text)", textWrap: "pretty" as React.CSSProperties["textWrap"] };
-
 /**
  * The fine print, set like the rest of the storybook: a switch between the
  * two documents, three lines quoted at a glance, numbered sections with a
@@ -111,15 +109,15 @@ export const LegalPage: React.FC<{
             </nav>
           </details>
           {sections.map((s, i) => (
-            <section key={ids[i]} id={ids[i]} style={{ paddingBottom: 36, marginBottom: 36, borderBottom: "1px solid var(--line-soft)", scrollMarginTop: 26 }}>
-              <div className="flex items-baseline gap-3.5 mb-3">
+            <section key={ids[i]} id={ids[i]} className="rs-legal-section">
+              <div className="rs-legal-heading flex items-baseline gap-3.5 mb-3">
                 <span aria-hidden="true" className="font-display italic shrink-0" style={{ fontSize: 22, color: "var(--gold)", minWidth: 34 }}>{toRoman(i + 1)}</span>
                 <h2 className="rs-display" style={{ fontSize: 32, lineHeight: 1.1, letterSpacing: 0, color: i === active ? "var(--gold-2)" : undefined }}>{s.heading}</h2>
               </div>
               <div className="grid gap-4 sm:ml-12">
                 {(typeof s.body === "string" ? [s.body] : s.body).map((block, b) => typeof block === "string"
-                  ? <p key={b} className="m-0" style={TEXT}>{block}</p>
-                  : <ul key={b} className="rs-legal-list" style={TEXT}>{block.list.map((item) => <li key={item}>{item}</li>)}</ul>)}
+                  ? <p key={b} className="rs-legal-text">{block}</p>
+                  : <ul key={b} className="rs-legal-text rs-legal-list">{block.list.map((item) => <li key={item}>{item}</li>)}</ul>)}
               </div>
             </section>
           ))}
@@ -129,7 +127,7 @@ export const LegalPage: React.FC<{
               {en ? "That’s all of it. Thank you for reading the small print." : "Asta e tot. Mulțumim că ai citit și literele mici."}
             </p>
           </div>
-          <div className="grid gap-5 mt-10 xl:hidden">{aside}</div>
+          <div className="no-print grid gap-5 mt-10 xl:hidden">{aside}</div>
         </div>
       </div>
     </div>

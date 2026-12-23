@@ -106,7 +106,7 @@ export const NearbyCard: React.FC<{ county: string; stories: ArticleCard[]; lang
   if (!stories.length) return null;
   const shown = countyName(county, language);
   return (
-    <div className="sb-place-card" style={{ gap: 12 }}>
+    <div className="sb-place-card no-print" style={{ gap: 12 }}>
       <p className="sb-kicker-sm">{language === "en" ? `Also in ${shown}` : `Tot în ${shown}`}</p>
       {stories.map((s) => <StoryLine key={s.id} story={s} language={language} from={from} />)}
     </div>
@@ -120,7 +120,7 @@ export const JourneyCard: React.FC<{ stop: JourneyStop; language: Lang; from: st
   const intro = getLocalized(journey, "intro", language);
   const where = (s: ArticleCard) => placeOf(s, language) || whenOf(s, language) || (en ? "across the country" : "în toată țara");
   return (
-    <div className="sb-place-card">
+    <div className="sb-place-card no-print">
       <p className="sb-kicker-sm">
         {en ? `On a journey · stop ${index + 1} of ${journey.stops.length}` : `Într-o călătorie · oprirea ${index + 1} din ${journey.stops.length}`}
       </p>

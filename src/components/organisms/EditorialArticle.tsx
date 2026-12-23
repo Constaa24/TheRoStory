@@ -214,13 +214,16 @@ const MediaText: React.FC<{ article: Article; language: Lang; fold: boolean }> =
   // Before captions had a column of their own, a visual essay's lines after
   // the first were its captions, shown with the frames (see framesOf).
   const linesAreCaptions = article.type === "carousel" && !article.mediaCaptions?.length;
-  const body = linesAreCaptions ? [] : fold && !open ? preview.paragraphs : rest;
+  const folded = fold && !open && preview.truncated;
+  const body = linesAreCaptions ? [] : folded ? preview.paragraphs : rest;
   return (
     <div className="sb-prose">
       {dek && <p className="font-display italic" style={{ fontSize: "clamp(22px, 2.2vw, 26px)", lineHeight: 1.45, color: "var(--parchment)" }}>{dek}</p>}
       {body.length > 0 && (
         <>
-          <div id={id}>{body.map((p, i) => <p key={i}>{p}</p>)}</div>
+          <div id={id} className={folded ? "print:hidden" : undefined}>{body.map((p, i) => <p key={i}>{p}</p>)}</div>
+          {/* Nobody can unfold a sheet of paper. */}
+          {folded && <div className="hidden print:block">{rest.map((p, i) => <p key={i}>{p}</p>)}</div>}
           {fold && preview.truncated && (
             <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={id} className="rs-word no-print" style={{ fontSize: 19 }}>
               {open ? (en ? "Show less" : "Arată mai puțin") : (en ? "Read the whole story" : "Citește toată povestea")}
@@ -356,7 +359,7 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
       )}
 
       <header className="ed-container" style={{ paddingTop: "clamp(32px, 5vw, 64px)", paddingBottom: "clamp(32px, 4vw, 48px)" }}>
-        <div className={cn("grid grid-cols-1 items-center gap-[clamp(32px,5vw,72px)]", showHero && "min-[1000px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]")}>
+        <div className={cn("grid grid-cols-1 items-center gap-[clamp(32px,5vw,72px)]", showHero && "rs-story-head min-[1000px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]")}>
           <div className="flex flex-col gap-5">
             <nav aria-label={en ? "Breadcrumb" : "Fir de navigare"} className="rs-story-crumbs no-print">
               <button type="button" onClick={onBack} className="rs-crumb-back">← {en ? "Back" : "Înapoi"}</button>
@@ -436,7 +439,7 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
             {kind === "visual" && <MediaText article={article} language={language} fold={false} />}
           </div>
           {/* The rosette closes every story. */}
-          <div id={END_ID} className="max-w-[680px] flex flex-col items-center text-center gap-3" style={{ margin: "64px 0 48px" }}>
+          <div id={END_ID} className="rs-story-end max-w-[680px] flex flex-col items-center text-center gap-3">
             <Rosette size="lg" />
             <p className="rs-display m-0" style={{ fontSize: 32, lineHeight: 1.1, letterSpacing: 0 }}>{en ? "The end" : "Sfârșit"}</p>
           </div>
@@ -453,7 +456,8 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
           {marks.length > 1 && (kind === "essay" || kind === "short") && (
             <div className="hidden min-[1100px]:block"><ChapterPath marks={marks} active={active} language={language} /></div>
           )}
-          <PlaceCard article={article} language={language} label={en ? "Place & time" : "Loc și timp"} />
+          {/* Not on paper: the lines under the title already say it. */}
+          <PlaceCard article={article} language={language} label={en ? "Place & time" : "Loc și timp"} className="no-print" />
           {article.location && <NearbyCard county={article.location} stories={neighbours.nearby} language={language} from={here} />}
           {journey && <JourneyCard stop={journey} language={language} from={here} showIntro={kind === "poem"} />}
           <NoteCard article={article} language={language} label={kind === "poem" ? (en ? "About the poem" : "Despre poem") : undefined} />
@@ -469,7 +473,7 @@ export const EditorialArticle: React.FC<Props> = ({ article, views, journeyStop,
                   ? "Researched and written by hand from archives and field notes. The pictures and films are made with AI tools and marked as illustrations."
                   : "Documentată și scrisă de mână, din arhive și note de teren. Imaginile și filmele sunt realizate cu instrumente AI și marcate ca ilustrații.")}
             </p>
-            <Link to="/terms#pictures" className="rs-underline inline-flex items-center min-h-[28px] mt-1.5" style={{ fontFamily: "var(--ui)", fontSize: 13, fontWeight: 700 }}>
+            <Link to="/terms#pictures" className="rs-underline no-print inline-flex items-center min-h-[28px] mt-1.5" style={{ fontFamily: "var(--ui)", fontSize: 13, fontWeight: 700 }}>
               {en ? "About the pictures" : "Despre imagini"}
             </Link>
           </div>

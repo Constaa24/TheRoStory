@@ -142,12 +142,12 @@ export const PictureBook: React.FC<{ frames: Frame[]; title: string; language: L
       </div>
 
       {/* On paper, the whole book. */}
-      <ol className="hidden print:block list-none m-0 p-0">
+      <ol className="rs-print-frames">
         {frames.map((f, i) => (
-          <li key={`${f.url}-print-${i}`} style={{ breakInside: "avoid", marginBottom: 24 }}>
+          <li key={`${f.url}-print-${i}`}>
             <figure className="m-0">
-              <img src={storageImage(f.url, "feature")} alt={altOf(f, i)} loading="lazy" decoding="async" style={{ width: "100%", height: "auto" }} />
-              {captionOf(f, language) && <figcaption style={{ marginTop: 8 }}>{toRoman(i + 1)}. {captionOf(f, language)}</figcaption>}
+              <img src={storageImage(f.url, "medium")} alt={altOf(f, i)} loading="lazy" decoding="async" />
+              {captionOf(f, language) && <figcaption>{toRoman(i + 1)}. {captionOf(f, language)}</figcaption>}
             </figure>
           </li>
         ))}

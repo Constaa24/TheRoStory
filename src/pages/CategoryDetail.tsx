@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { getLocalized, type Category, type ArticleCard, type Journey } from "@/lib/data/story";
 import { fetchArticlesPage, fetchCategories, fetchJourneysWithCards, fetchViewCounts } from "@/lib/data/archive";
 import { useLanguage } from "@/hooks/use-language";
@@ -65,12 +65,10 @@ const shelfFacts = (articles: ArticleCard[], total: number, complete: boolean, l
 };
 
 /** A shelf (the redesign's Shelves detail): its stories, by kind and in the reader's order. */
-const CategoryDetail: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+const Shelf: React.FC<{ id: string }> = ({ id }) => {
   const { language, t } = useLanguage();
   const { handleFavoriteToggle, isFavorited } = useFavorites();
-  const [category, setCategory] = useState<Category | null>(null);
+  const [shelves, setShelves] = useState<Category[]>([]);
   const [articles, setArticles] = useState<ArticleCard[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -86,9 +84,7 @@ const CategoryDetail: React.FC = () => {
   // the dedupe drops a row, which left "Load more" visible forever.
   const [reachedEnd, setReachedEnd] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [notFound, setNotFound] = useState(false);
   const [moreFailed, setMoreFailed] = useState(false);
-  const [otherShelves, setOtherShelves] = useState<Category[]>([]);
   const [journey, setJourney] = useState<{ journey: Journey; stops: ArticleCard[] } | null>(null);
   const [kind, setKind] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>('new');
@@ -97,6 +93,8 @@ const CategoryDetail: React.FC = () => {
     try { return localStorage.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
   });
   const en = language === 'en';
+  const category = shelves.find((c) => c.id === id);
+  const otherShelves = shelves.filter((c) => c.id !== id);
 
   const setLayout = (next: Layout) => {
     setLayoutState(next);
@@ -111,29 +109,15 @@ const CategoryDetail: React.FC = () => {
   // signal rather than closing over one, so a retry started after the effect
   // has torn down still applies its result.
   const loadData = useCallback(async (isCancelled: () => boolean = () => false) => {
-    if (!id) { navigate("/categories"); return; }
     setIsLoading(true);
     setLoadFailed(false);
-    setNotFound(false);
-    setArticles([]);
-    setTotalCount(0);
-    setLoadedPages(1);
-    setReachedEnd(false);
-    setMoreFailed(false);
-    setKind(null);
-    setViews(null);
     try {
-      const [shelves, articlesPage] = await Promise.all([
+      const [allShelves, articlesPage] = await Promise.all([
         fetchCategories(),
         fetchArticlesPage(1, CATEGORY_PAGE_SIZE, id),
       ]);
       if (isCancelled()) return;
-      const shelf = shelves.find((c) => c.id === id);
-      // An unknown shelf is a 404 page, as an unknown story is, rather than a
-      // silent redirect to the shelves (a soft 404 to search engines, and no
-      // word to the reader of why they landed there).
-      if (!shelf) { setNotFound(true); return; }
-      setCategory(shelf);
+      setShelves(allShelves);
       setArticles(articlesPage.articles);
       setTotalCount(articlesPage.total);
       setReachedEnd(articlesPage.articles.length < CATEGORY_PAGE_SIZE);
@@ -146,7 +130,7 @@ const CategoryDetail: React.FC = () => {
     } finally {
       if (!isCancelled()) setIsLoading(false);
     }
-  }, [id, navigate]);
+  }, [id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -154,19 +138,10 @@ const CategoryDetail: React.FC = () => {
     return () => { cancelled = true; };
   }, [loadData]);
 
-  // The rest of the page is garnish — the other shelves, and a journey that
-  // walks through this one. Each fails quietly by leaving its section off.
+  // A journey that walks through this shelf is garnish: if it can't be
+  // fetched, its card is simply left off.
   useEffect(() => {
     let cancelled = false;
-    fetchCategories()
-      .then((cats) => { if (!cancelled) setOtherShelves(cats.filter((c) => c.id !== id)); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [id]);
-
-  useEffect(() => {
-    let cancelled = false;
-    setJourney(null);
     fetchJourneysWithCards()
       .then((journeys) => {
         // The journey that spends the most stops on this shelf, if it spends
@@ -195,7 +170,7 @@ const CategoryDetail: React.FC = () => {
   }, [sort, views, articles]);
 
   const loadMore = useCallback(async () => {
-    if (!id || isLoadingMore || reachedEnd) return;
+    if (isLoadingMore || reachedEnd) return;
     setIsLoadingMore(true);
     setMoreFailed(false);
     try {
@@ -247,7 +222,6 @@ const CategoryDetail: React.FC = () => {
   if (isLoading) {
     return <StoryLoading language={language} className="items-center" style={{ minHeight: '100vh' }} />;
   }
-  if (notFound) return <NotFound />;
   if (loadFailed) {
     return (
       <div className="rs-in">
@@ -257,7 +231,10 @@ const CategoryDetail: React.FC = () => {
       </div>
     );
   }
-  if (!category) return null;
+  // An unknown shelf is a 404 page, as an unknown story is, rather than a
+  // silent redirect to the shelves (a soft 404 to search engines, and no
+  // word to the reader of why they landed there).
+  if (!category) return <NotFound />;
 
   const categoryName = getLocalized(category, "name", language);
   const pageDescription = en
@@ -345,7 +322,8 @@ const CategoryDetail: React.FC = () => {
               </div>
             )}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 ml-auto">
-              <label htmlFor="shelf-sort" style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 700, color: 'var(--text-mute)' }}>{en ? 'Sort' : 'Ordonează'}</label>
+              {/* On the narrowest phones the choice speaks for itself, and the row stays one line. */}
+              <label htmlFor="shelf-sort" className="max-[359px]:sr-only" style={{ fontFamily: 'var(--ui)', fontSize: 12, fontWeight: 700, color: 'var(--text-mute)' }}>{en ? 'Sort' : 'Ordonează'}</label>
               <select id="shelf-sort" className="rs-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
                 <option value="new">{en ? 'Newest first' : 'Cele mai noi'}</option>
                 <option value="old">{en ? 'Oldest first' : 'Cele mai vechi'}</option>
@@ -478,6 +456,16 @@ const CategoryDetail: React.FC = () => {
       </section>
     </div>
   );
+};
+
+/**
+ * Begun afresh for each shelf: going from one to the next by its pill keeps
+ * the route, and a page of the first still on its way would have landed on
+ * the second.
+ */
+const CategoryDetail: React.FC = () => {
+  const { id = '' } = useParams<{ id: string }>();
+  return <Shelf key={id} id={id} />;
 };
 
 export default CategoryDetail;
