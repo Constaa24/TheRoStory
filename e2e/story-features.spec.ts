@@ -4,8 +4,8 @@ import AxeBuilder from '@axe-core/playwright';
 /**
  * Moments (text stories) and Read along (films), with test data injected
  * into real stories' responses, so these run before any story has them and
- * never write anything. Film playback isn't covered here: the bundled
- * Chromium has no H.264 decoder, so these stop short of pressing play.
+ * never write anything. Playing a film is covered by film.spec.ts: the bundled
+ * Chromium can't decode these films (H.264), so these stop short of pressing play.
  */
 const ESSAY = 'art_ee60d4bc-146f-4773-b891-91bdf287f9cb';
 const FILM = 'art_c2d6a6bf-9009-4829-a34d-18c906cf55d9';

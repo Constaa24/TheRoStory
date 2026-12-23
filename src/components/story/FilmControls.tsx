@@ -58,7 +58,7 @@ export const SeekBar: React.FC<{
     else if (e.key === "End") to = duration;
     // The next chapter; or back to the start of this one, and from there to
     // the one before it.
-    else if (e.key === "PageDown" && chapters.length) to = chapters.find((c) => c.t > time + 0.5)?.t ?? time;
+    else if (e.key === "PageDown" && chapters.length) to = chapters.find((c) => c.t > time + 0.1)?.t ?? time;
     else if (e.key === "PageUp" && chapters.length) to = [...chapters].reverse().find((c) => c.t < time - 2)?.t ?? 0;
     if (to === undefined) return;
     e.preventDefault();
@@ -109,7 +109,8 @@ export const SeekBar: React.FC<{
 /**
  * Sound. With a mouse, pointing at the button opens the slider and a click
  * mutes. Touch has no pointing, so a tap opens the slider, with its own mute
- * button, and a tap elsewhere closes it. iPhones and iPads ignore a page's
+ * button, and a tap elsewhere closes it; it lies flat there, since a phone's
+ * player is too low for an upright one. iPhones and iPads ignore a page's
  * volume (the side buttons are the only control), so they get mute alone.
  */
 export const VolumeControl: React.FC<{ videoRef: Video; language: Lang }> = ({ videoRef, language }) => {
@@ -172,9 +173,14 @@ export const VolumeControl: React.FC<{ videoRef: Video; language: Lang }> = ({ v
       </PlayerButton>
       {open && !fixed && (
         <div
-          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-3 rounded-xl flex flex-col items-center gap-2"
+          className={`absolute z-10 bottom-full mb-2 rounded-xl flex items-center gap-2 ${isTouch ? "right-0 pl-1 pr-4 py-1" : "left-1/2 -translate-x-1/2 px-3 py-3"}`}
           style={{ background: "rgba(13,11,8,0.88)", backdropFilter: "blur(10px)", border: "1px solid rgba(201,169,110,0.3)" }}
         >
+          {isTouch && (
+            <PlayerButton onClick={toggleMute} aria-label={muteLabel}>
+              {silent ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </PlayerButton>
+          )}
           <input
             type="range"
             min="0"
@@ -182,14 +188,12 @@ export const VolumeControl: React.FC<{ videoRef: Video; language: Lang }> = ({ v
             step="0.05"
             value={muted ? 0 : volume}
             onChange={onSlide}
-            style={{ writingMode: "vertical-lr", direction: "rtl", width: isTouch ? 20 : 4, height: 80, accentColor: "#c9a96e", cursor: "pointer" }}
+            style={{
+              accentColor: "#c9a96e", cursor: "pointer",
+              ...(isTouch ? { width: 120, height: 36 } : { writingMode: "vertical-lr", direction: "rtl", width: 4, height: 80 }),
+            }}
             aria-label={en ? "Volume" : "Volum"}
           />
-          {isTouch && (
-            <PlayerButton onClick={toggleMute} aria-label={muteLabel}>
-              {silent ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </PlayerButton>
-          )}
         </div>
       )}
     </div>

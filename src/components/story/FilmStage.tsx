@@ -263,7 +263,7 @@ export const FilmStage: React.FC<{ article: Article; language: Lang; onDuration?
               <div className="font-ui text-[13px] font-semibold whitespace-nowrap">
                 {formatClock(currentTime)} / {formatClock(duration)}
               </div>
-              <div className={`${fullscreen ? 'block' : 'hidden md:block'} font-display italic text-[16px] truncate max-w-[200px]`} style={{ color: '#d9bf8c' }}>
+              <div className={`${fullscreen ? 'block' : 'hidden md:block'} font-display italic text-[16px] truncate max-w-[200px] pr-1`} style={{ color: '#d9bf8c' }}>
                 {currentChapter}
               </div>
               <SeekBar
