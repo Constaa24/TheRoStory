@@ -289,7 +289,7 @@ const Home: React.FC = () => {
               </p>
               <div className="flex flex-wrap gap-2.5">
                 <Link to="/map" className="rs-btn">
-                  {en ? 'Open the map' : 'Deschide harta'}
+                  {en ? 'Open the Atlas' : 'Deschide Atlasul'}
                   <ArrowRight className="w-[15px] h-[15px]" strokeWidth={2} aria-hidden="true" />
                 </Link>
                 <button type="button" className="rs-btn rs-btn-ghost" onClick={handleRandomStory}>

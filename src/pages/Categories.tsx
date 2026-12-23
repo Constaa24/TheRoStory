@@ -169,7 +169,7 @@ const Categories: React.FC = () => {
             </h2>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            <Link to="/map" className="rs-btn">{en ? 'Open the map →' : 'Deschide harta →'}</Link>
+            <Link to="/map" className="rs-btn">{en ? 'Open the Atlas →' : 'Deschide Atlasul →'}</Link>
             <button type="button" className="rs-btn rs-btn-ghost" onClick={handleRandomStory}>
               {en ? 'Wander the archive' : 'Rătăcește prin arhivă'}
             </button>

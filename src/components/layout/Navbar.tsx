@@ -623,7 +623,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
                     {getLocalized(c, "name", language)}
                   </button>
                 ))}
-                <button type="button" className="rs-chip" onClick={() => goTo("/map")}>{en ? "Open the map" : "Deschide harta"}</button>
+                <button type="button" className="rs-chip" onClick={() => goTo("/map")}>{en ? "Open the Atlas" : "Deschide Atlasul"}</button>
                 <button type="button" className="rs-chip" onClick={handleRandom}>{en ? "Wander the archive" : "Rătăcește prin arhivă"}</button>
               </div>
             </div>

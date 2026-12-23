@@ -156,7 +156,7 @@ const MyStory: React.FC = () => {
         </p>
         <div className="flex flex-wrap justify-center gap-2.5">
           <Link to="/" className="rs-btn">{en ? 'Begin with a story →' : 'Începe cu o poveste →'}</Link>
-          <Link to="/map" className="rs-btn rs-btn-ghost">{en ? 'Open the map' : 'Deschide harta'}</Link>
+          <Link to="/map" className="rs-btn rs-btn-ghost">{en ? 'Open the Atlas' : 'Deschide Atlasul'}</Link>
         </div>
       </section>
     </div>
