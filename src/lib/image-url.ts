@@ -44,7 +44,7 @@ const isRenderable = (url: string): boolean =>
 
 /**
  * The rendition's address, or the input unchanged when it is anything other
- * than a transformable storage object: a local asset (`/hero/my-story.jpg`), a
+ * than a transformable storage object: a local asset (`/hero/my-story-study.jpg`), a
  * Google OAuth avatar, a video file, an already-transformed URL, undefined.
  * That pass-through is the whole safety story: every call site can hand this
  * whatever it has. A query the caller already had is kept.
