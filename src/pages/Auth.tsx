@@ -438,7 +438,7 @@ const Auth: React.FC = () => {
         title={activeTab === "login" ? t("auth.continueJourney") : t("auth.startStory")}
       />
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 rounded-full p-1 h-12 bg-transparent border border-[color:var(--line)]">
+        <TabsList aria-label={en ? "Sign in or sign up" : "Autentificare sau înregistrare"} className="grid w-full grid-cols-2 rounded-full p-1 h-12 bg-transparent border border-[color:var(--line)]">
           <TabsTrigger value="login" className="h-full rounded-full font-ui font-semibold text-[14px] data-[state=active]:bg-[color:var(--gold)] data-[state=active]:text-[color:var(--on-gold)]">{t("auth.signIn")}</TabsTrigger>
           <TabsTrigger value="signup" className="h-full rounded-full font-ui font-semibold text-[14px] data-[state=active]:bg-[color:var(--gold)] data-[state=active]:text-[color:var(--on-gold)]">{t("auth.signUp")}</TabsTrigger>
         </TabsList>

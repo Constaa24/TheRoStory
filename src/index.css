@@ -331,7 +331,7 @@ main:focus-visible {
 /* Container & gutters */
 .ed-container { max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter); }
 
-/* Press-style placeholder image — striped, with caption slot */
+/* Where a picture is missing: a striped plate in one of five tones. */
 .ph {
   position: relative;
   overflow: hidden;
@@ -365,21 +365,6 @@ main:focus-visible {
     repeating-linear-gradient(135deg, rgba(220, 200, 160, 0.16) 0 2px, transparent 2px 14px),
     radial-gradient(ellipse at 50% 30%, #2a2418 0%, #0e0a06 70%);
 }
-.ph::after {
-  content: attr(data-label);
-  position: absolute;
-  left: 16px; bottom: 14px;
-  font-family: var(--ui);
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(233, 223, 200, 0.55);
-  background: rgba(13, 11, 8, 0.55);
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  backdrop-filter: blur(4px);
-}
-.ph[data-label=""]::after, .ph:not([data-label])::after { display: none; }
 
 .light .ph[data-tone="warm"]    { background: repeating-linear-gradient(135deg, rgba(140,110,60,.16) 0 2px, transparent 2px 14px), radial-gradient(ellipse at 30% 30%, #e6d6b6 0%, #d4bf95 70%); }
 .light .ph[data-tone="forest"]  { background: repeating-linear-gradient(135deg, rgba(80,100,60,.16) 0 2px, transparent 2px 14px), radial-gradient(ellipse at 60% 40%, #c8d2b8 0%, #b0bf9a 70%); }

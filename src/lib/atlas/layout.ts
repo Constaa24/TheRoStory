@@ -5,7 +5,7 @@ export type View = { k: number; tx: number; ty: number };
 export type Placed = AtlasStory & { sx: number; sy: number; dim: boolean };
 export type Cluster = { key: string; x: number; y: number; m: Placed[] };
 /** From a pin that had to step aside (x2, y2) back to its true place. */
-export type Leg = { x1: number; y1: number; x2: number; y2: number };
+type Leg = { x1: number; y1: number; x2: number; y2: number };
 
 /** On screen, in pixels. Pins closer than this merge into a cluster. */
 const MERGE = 22;
