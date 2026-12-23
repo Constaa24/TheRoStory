@@ -371,7 +371,7 @@ const Profile: React.FC = () => {
             requestAnimationFrame(() => document.getElementById(`profile-tab-${next}`)?.focus());
           }}
         >
-          {([['shelf', en ? 'Your Shelf' : 'Raftul tău'], ['notes', en ? 'Your notes' : 'Notele tale'], ['settings', en ? 'Settings' : 'Setări']] as const).map(([key, label]) => (
+          {([['shelf', en ? 'Your Shelf' : 'Raftul Tău'], ['notes', en ? 'Your Notes' : 'Notele Tale'], ['settings', en ? 'Settings' : 'Setări']] as const).map(([key, label]) => (
             <button
               key={key}
               id={`profile-tab-${key}`}
