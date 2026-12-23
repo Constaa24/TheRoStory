@@ -29,18 +29,19 @@ test.describe('panels on a phone', () => {
       await expectOnScreen(page, '.rs-pop-account', width);
     });
 
-    test(`the desk's New story menu fits at ${width}`, async ({ page, context }) => {
-      await signInAs(context, 'admin');
-      await page.setViewportSize({ width, height: 700 });
-      await page.goto('/admin');
-      await page.getByRole('button', { name: /new story/i }).click();
-      const menu = page.locator('#new-story-kinds');
-      await expect(menu).toBeVisible();
-      const box = (await menu.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(width);
-    });
   }
+
+  // From 480 to 640 its button used to sit at the right, and the list ran off the screen.
+  test("the desk's New story menu fits at every width", async ({ page, context }) => {
+    await signInAs(context, 'admin');
+    await page.goto('/admin');
+    await page.getByRole('button', { name: /new story/i }).click();
+    await expect(page.locator('#new-story-kinds')).toBeVisible();
+    for (const width of [320, 390, 480, 568, 639, 640, 768]) {
+      await page.setViewportSize({ width, height: 700 });
+      await expectOnScreen(page, '#new-story-kinds', width);
+    }
+  });
 });
 
 test('a film that fails offers another try', async ({ page }) => {

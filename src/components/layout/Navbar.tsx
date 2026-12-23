@@ -140,12 +140,15 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
+      {/* The bar is 72px high whatever text size the browser is set to, so its
+          spaces and icons are in px as well: in rem they grew with that
+          setting and pushed the menu button off a phone's screen. */}
       <header ref={headerRef} className="ed-nav">
-        <div className="ed-container flex items-center gap-5" style={{ height: 72 }}>
-          <Link to="/" className="flex items-center gap-3 shrink-0" aria-label={en ? "The RoStory, home" : "The RoStory, acasă"}>
+        <div className="ed-container flex items-center gap-[20px]" style={{ height: 72 }}>
+          <Link to="/" className="flex items-center gap-[12px] shrink-0" aria-label={en ? "The RoStory, home" : "The RoStory, acasă"}>
             <picture>
               <source type="image/webp" srcSet="/logo-128.webp" />
-              <img src="/logo-128.png" alt="" width={40} height={40} className="h-10 w-10 object-contain" />
+              <img src="/logo-128.png" alt="" width={40} height={40} className="h-[40px] w-[40px] object-contain" />
             </picture>
             {/* Hidden only on the narrowest phones, where it would push the
                 buttons off the edge. */}
@@ -165,7 +168,7 @@ export const Navbar: React.FC = () => {
             })}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2.5">
+          <div className="ml-auto flex items-center gap-[10px]">
             {/* One accessible name at every width: the words are only
                 visually hidden on narrow screens, where the icon stands in. */}
             <button
@@ -176,15 +179,15 @@ export const Navbar: React.FC = () => {
               aria-keyshortcuts="Meta+K Control+K"
               className="rs-pill"
             >
-              <Search className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <Search className="w-[16px] h-[16px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span className="sr-only min-[1280px]:not-sr-only min-[1280px]:whitespace-nowrap">{en ? "Search the Archive" : "Caută în Arhivă"}</span>
               <kbd aria-hidden="true" className="rs-kbd hidden min-[1280px]:inline whitespace-nowrap">{isMac ? "⌘K" : "Ctrl K"}</kbd>
             </button>
 
-            <div className="hidden min-[760px]:flex items-center gap-2.5">
+            <div className="hidden min-[760px]:flex items-center gap-[10px]">
               {langSwitch(false)}
               <button type="button" onClick={toggleTheme} aria-label={themeLabel} className="sb-icon-btn grid" style={{ width: 42, height: 42 }}>
-                {isDark ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
+                {isDark ? <Sun className="w-[16px] h-[16px]" strokeWidth={1.75} /> : <Moon className="w-[16px] h-[16px]" strokeWidth={1.75} />}
               </button>
             </div>
 
@@ -204,7 +207,7 @@ export const Navbar: React.FC = () => {
                 {user ? (
                   <UserPicture src={user.avatarUrl} alt={user.displayName || user.email || ""} initial={initial} className="text-lg" />
                 ) : (
-                  <User className="w-4 h-4" strokeWidth={1.75} />
+                  <User className="w-[16px] h-[16px]" strokeWidth={1.75} />
                 )}
               </button>
 
@@ -575,7 +578,7 @@ const SearchDialog: React.FC<{ onClose: () => void; language: "en" | "ro" }> = (
                 quiet(en ? "Search is unavailable right now." : "Căutarea nu este disponibilă acum.")
               ) : results.length > 0 ? (
                 <p className="m-0" style={{ margin: "6px 12px 8px", fontFamily: "var(--ui)", fontSize: 12, fontWeight: 600, color: "var(--text-mute)" }}>
-                  {en ? `${countLabel(results.length, "story", "en")} found` : `${countLabel(results.length, "story", "ro")} găsite`}
+                  {en ? `${countLabel(results.length, "story", "en")} found` : `${countLabel(results.length, "story", "ro")} ${results.length === 1 ? "găsită" : "găsite"}`}
                 </p>
               ) : (
                 quiet(en ? "No stories found." : "Nu am găsit povești.")

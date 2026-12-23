@@ -80,7 +80,7 @@ export const NewsletterForm: React.FC<{ language: "en" | "ro" }> = ({ language }
           aria-invalid={!!problem}
           aria-describedby={problem ? "nl-problem" : undefined}
           className="sb-input"
-          style={{ flex: "1 1 240px", width: "auto", minHeight: 50, background: "var(--ink-2)" }}
+          style={{ flex: "1 1 240px", width: "auto", minWidth: 0, minHeight: 50, background: "var(--ink-2)" }}
         />
         <button type="submit" className="rs-btn" aria-disabled={isSubmitting || undefined} style={{ minHeight: 50 }}>
           {isSubmitting
@@ -89,7 +89,7 @@ export const NewsletterForm: React.FC<{ language: "en" | "ro" }> = ({ language }
         </button>
       </div>
       {problem && <p id="nl-problem" role="alert" className="sb-error">{problem}</p>}
-      <p className="m-0" style={{ fontFamily: "var(--ui)", fontSize: 12.5, fontWeight: 500, lineHeight: 1.5, color: "var(--text-mute)" }}>
+      <p className="m-0 max-w-[560px]" style={{ fontFamily: "var(--ui)", fontSize: 12.5, fontWeight: 500, lineHeight: 1.5, color: "var(--text-mute)" }}>
         {en
           ? "We’ll send a quick confirmation link first. Unsubscribe whenever you like. For readers aged 16 and over. "
           : "Îți trimitem întâi un link de confirmare. Poți renunța oricând. Pentru cititori de peste 16 ani. "}

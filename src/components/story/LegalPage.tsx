@@ -89,7 +89,7 @@ export const LegalPage: React.FC<{
         </ul>
       </section>
 
-      <div className="ed-container grid grid-cols-1 xl:grid-cols-[240px_minmax(0,720px)] gap-[clamp(40px,5vw,88px)] items-start">
+      <div className="ed-container grid grid-cols-1 min-[1024px]:grid-cols-[240px_minmax(0,720px)] gap-[clamp(40px,5vw,88px)] items-start">
         <div className="rs-legal-side">
           <nav aria-label={en ? "Contents" : "Cuprins"} className="rs-toc">
             <p className="rs-kicker" style={{ marginBottom: 10 }}>{en ? "Contents" : "Cuprins"}</p>
@@ -127,7 +127,7 @@ export const LegalPage: React.FC<{
               {en ? "That’s all of it. Thank you for reading the small print." : "Asta e tot. Mulțumim că ai citit și literele mici."}
             </p>
           </div>
-          <div className="no-print grid gap-5 mt-10 xl:hidden">{aside}</div>
+          <div className="no-print grid gap-5 mt-10 min-[1024px]:hidden">{aside}</div>
         </div>
       </div>
     </div>

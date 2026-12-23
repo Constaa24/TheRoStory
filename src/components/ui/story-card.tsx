@@ -51,7 +51,8 @@ export const StoryCard = React.memo<StoryCardProps>(({ article, category, langua
           <img
             src={storageCrop(picture, shape === 'card' ? 800 : 200, shape)}
             srcSet={shape === 'card' ? storageCropSet(picture, [480, 800], 'card') : undefined}
-            sizes={shape === 'card' ? '(min-width: 1100px) 360px, (min-width: 700px) 45vw, 94vw' : undefined}
+            // The grids of cards have two columns from 732px and three from 1100px.
+            sizes={shape === 'card' ? '(min-width: 1100px) 376px, (min-width: 732px) 44vw, 90vw' : undefined}
             alt=""
             loading="lazy"
             className="rs-card-img"

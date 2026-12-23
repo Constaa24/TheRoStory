@@ -89,7 +89,7 @@ export const DeskComments: React.FC<{ language: Lang; confirm: DeskConfirm; onCh
                     <>{" · "}<span style={{ color: "var(--danger)", fontWeight: 700 }}>{en ? (c.flags === 1 ? "Flagged by a reader" : `Flagged by ${c.flags} readers`) : (c.flags === 1 ? "Semnalată de un cititor" : `Semnalată de ${countLabel(c.flags, "reader", "ro")}`)}</span></>
                   )}
                 </p>
-                <p className="m-0" style={{ fontSize: 16, lineHeight: 1.55, color: "var(--text)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{c.content}</p>
+                <p className="m-0 max-w-[720px]" style={{ fontSize: 16, lineHeight: 1.55, color: "var(--text)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{c.content}</p>
               </div>
               <div className="flex sm:flex-col flex-wrap gap-1.5">
                 {c.flags > 0 && !c.hiddenAt && (

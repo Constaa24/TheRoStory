@@ -161,6 +161,10 @@
   .ed-frame { grid-template-columns: 72px minmax(0, 1fr); }
   .ed-frame .ed-tools { gap: 2px; }
 }
+@media (max-width: 319px) {
+  .ed-frame .ed-tools { flex-wrap: wrap; }
+  .ed-list-count { white-space: normal; }
+}
 @media (min-width: 768px) {
   .ed-frame { grid-template-columns: 180px minmax(0, 1fr); }
   .ed-frame-picture { grid-row: 1 / span 2; }

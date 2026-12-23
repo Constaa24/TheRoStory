@@ -439,7 +439,6 @@ main:focus-visible {
 .font-display { font-family: var(--display); }
 .font-ui { font-family: var(--ui); }
 .text-gold { color: var(--gold); }
-.border-line { border-color: var(--line); }
 
 /* ============================================================
    Print — the article footer offers a Print button, and without

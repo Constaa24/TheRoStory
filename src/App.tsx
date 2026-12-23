@@ -202,7 +202,7 @@ function StorybookFooter({ language }: { language: 'en' | 'ro' }) {
             {/* Site-wide AI disclosure; each story also says it in its
                 "How this was made" note. See aiPhrase in EditorialArticle. */}
             <p className="m-0">
-              <Link to="/terms#pictures" className="rs-underline">{en ? 'Visuals created with AI' : 'Imagini și clipuri generate cu AI'}</Link>.
+              <Link to="/terms#pictures" className="rs-underline inline-block py-[4px] -my-[4px]">{en ? 'Visuals created with AI' : 'Imagini și clipuri generate cu AI'}</Link>.
             </p>
           </div>
           <figure className="m-0 max-w-[560px]" style={{ color: 'var(--text-dim)' }}>

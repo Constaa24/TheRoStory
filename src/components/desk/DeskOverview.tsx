@@ -272,8 +272,10 @@ export const NewStoryMenu: React.FC<{ language: Lang; onPick: (path: string) => 
     { path: "/admin/video-story/create", label: "Film", sub: en ? "A video with subtitles and chapters" : "Un video cu subtitrare și capitole" },
     { path: "/admin/carousel-story/create", label: en ? "Visual essay" : "Eseu vizual", sub: en ? "Frames with captions" : "Cadre cu legende" },
   ];
+  // On a phone the button has a line of its own, at the left, so the list
+  // that hangs from its left edge always fits. Beside the title it would not.
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative w-full min-[640px]:w-auto">
       <button ref={buttonRef} type="button" className="rs-btn" aria-expanded={open} aria-controls="new-story-kinds" onClick={() => setOpen((o) => !o)}>
         + {en ? "New story" : "Poveste nouă"}
       </button>

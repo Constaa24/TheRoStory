@@ -251,7 +251,7 @@ export const DeskJourneys: React.FC<{ language: "en" | "ro"; confirm: DeskConfir
             <div ref={stopList} className="space-y-2">
               <p className={cn("m-0", label)}>{en ? "Stops, in walking order" : "Opriri, în ordinea parcurgerii"}</p>
               {draft.stops.length === 0 && <p className="m-0 font-ui text-[13px]" style={{ color: "var(--text-mute)" }}>{en ? "Add at least two stories." : "Adaugă cel puțin două povești."}</p>}
-              <ol className="list-none m-0 p-0 grid gap-1.5">
+              <ol className="list-none m-0 p-0 grid grid-cols-1 gap-1.5">
                 {draft.stops.map((id, i) => (
                   <li key={id} data-stop={i} className="flex items-center gap-1.5 rounded-xl px-3 py-1.5" style={{ border: "1px solid var(--line-soft)", background: "var(--paper)" }}>
                     <span className="font-ui text-[12px] font-bold w-5 shrink-0" style={{ color: "var(--gold)" }}>{i + 1}</span>

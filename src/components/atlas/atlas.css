@@ -557,7 +557,7 @@
 .at-card-title:focus { outline: none; }
 .at-card-title:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 .at-card-place { margin: 0; font-family: var(--ui); font-size: 12px; font-weight: 600; color: var(--gold); }
-.at-card-ex { margin: 0; font-size: 16px; line-height: 1.6; color: var(--text-dim); }
+.at-card-ex { margin: 0; max-width: 720px; font-size: 16px; line-height: 1.6; color: var(--text-dim); }
 .at-card-ex-wait { min-height: 3.2em; }
 .at-card-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .at-card-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 0; font-family: var(--ui); font-size: 12px; font-weight: 600; color: var(--text-mute); }

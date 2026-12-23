@@ -796,10 +796,10 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
 .rs-legal-contents > .rs-toc { margin: 4px 20px 20px; }
 .rs-legal-contents .rs-toc-link { padding: 9px 0; font-size: 14px; }
 .rs-legal-section { margin-bottom: 36px; padding-bottom: 36px; border-bottom: 1px solid var(--line-soft); scroll-margin-top: 26px; }
-.rs-legal-text { margin: 0; font-size: 18px; line-height: 1.75; color: var(--text); text-wrap: pretty; }
+.rs-legal-text { margin: 0; max-width: 720px; font-size: 18px; line-height: 1.75; color: var(--text); text-wrap: pretty; }
 .rs-legal-list { display: grid; gap: 12px; padding: 0 0 0 20px; list-style: disc; }
 .rs-legal-list > li::marker { color: var(--gold); }
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .rs-legal-side {
     position: sticky; top: 100px; display: flex; flex-direction: column; gap: 28px; max-height: calc(100vh - 116px);
     overflow-y: auto; scrollbar-width: thin;
@@ -948,6 +948,13 @@ body[data-save-bar="on"] .scroll-to-top { bottom: 96px; }
   /* A phone has little width to give away: slimmer margins leave the text,
      cards and forms a wider column. */
   :root { --gutter: clamp(16px, 5vw, 24px); }
+}
+@media (max-width: 319px) {
+  /* A folded phone's outer screen: a long label takes a second line, and the
+     tabs give up some of their padding, rather than widen the page. */
+  .sb-btn,
+  .rs-btn { padding-inline: 14px; white-space: normal; text-align: center; }
+  .sb-seg-btn { padding-inline: 6px; }
 }
 
 /* ---------- on paper ----------
