@@ -638,18 +638,6 @@
   .at-sheet { left: 54%; max-height: calc(100vh - 84px); border-left: 1px solid var(--gold-deep); border-radius: 24px 0 0; }
 }
 
-/* ---------- notes ---------- */
-.at-notes { max-width: 760px; margin-top: 32px; padding-top: 18px; border-top: 1px dashed var(--line); }
-.at-notes summary {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; list-style: none;
-  font-family: var(--ui); font-size: 13px; font-weight: 700; color: var(--text-dim);
-}
-.at-notes summary::-webkit-details-marker { display: none; }
-.at-notes summary::before { content: "+"; display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line); border-radius: 50%; color: var(--gold); }
-.at-notes[open] summary::before { content: "−"; }
-.at-notes summary:hover { color: var(--parchment); }
-.at-notes p { margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: var(--text-mute); }
-
 /* Tall enough that the footer starts below the fold until the map arrives
    (otherwise it shows, then jumps away: a layout shift). */
 .at-loading { display: flex; min-height: 100vh; align-items: center; justify-content: center; }

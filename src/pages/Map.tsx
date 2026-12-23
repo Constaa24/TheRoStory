@@ -659,13 +659,6 @@ const MapPage: React.FC = () => {
                 lang={lang}
               />
             </div>
-
-            {/* The small print about the map, folded away. */}
-            <details className="at-notes">
-              <summary>{copy.notesTitle}</summary>
-              <p>{copy.notesData}</p>
-              <p>{copy.notesPlaces}</p>
-            </details>
           </>
         )}
       </div>
