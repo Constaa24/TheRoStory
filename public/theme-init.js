@@ -17,3 +17,52 @@
     if (bar && light) bar.setAttribute("content", "#f6f1e6");
   } catch { /* storage blocked: the default (dark) stays */ }
 })();
+
+// The site's own files are renamed with every update. For a few seconds while
+// one goes out, a browser can be told that the main file doesn't exist, and
+// Chrome then remembers that answer: the page stayed empty, even refreshed.
+// Nothing in the app can help, since none of it has started, so it is done
+// here: ask again past the browser's memory, and reload once that will help.
+// (Files missing later on are src/App.tsx's, lazyWithReload.)
+(function () {
+  var KEY = "rostory_chunk_reload_at"; // shared with lazyWithReload
+  var missing = [];
+  var started = function () {
+    var root = document.getElementById("root");
+    return !!root && root.childElementCount > 0;
+  };
+  var reload = function () {
+    try {
+      if (Date.now() - Number(sessionStorage.getItem(KEY) || 0) < 10000) return false;
+      sessionStorage.setItem(KEY, String(Date.now()));
+    } catch { return false; /* storage blocked: nothing would stop a loop */ }
+    window.location.reload();
+    return true;
+  };
+  var check = function (tries) {
+    var files = missing.filter(function (url) { return /\.css$/.test(url) || !started(); });
+    if (!files.length) return;
+    Promise.all([
+      fetch("/", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }),
+      Promise.all(files.map(function (url) {
+        return fetch(url, { cache: "reload" }).then(function (r) { return r.ok; });
+      })),
+    ]).then(function (answers) {
+      var page = answers[0];
+      // Either the files are there after all, or the page itself is an old
+      // one and today's names others.
+      var newer = page && files.some(function (url) { return page.indexOf(new URL(url).pathname) < 0; });
+      return (newer || answers[1].every(Boolean)) && reload();
+    }).catch(function () { return false; }).then(function (done) {
+      if (!done && tries < 5) setTimeout(function () { check(tries + 1); }, 2000 * tries);
+    });
+  };
+  // Capturing: a file that fails to load says so on its own tag only.
+  window.addEventListener("error", function (e) {
+    var url = e.target && (e.target.src || e.target.href);
+    if (typeof url !== "string" || url.indexOf(window.location.origin + "/assets/") !== 0) return;
+    // The page's own stylesheet is index-….css; a chunk's belongs to the app.
+    if (/\.css$/.test(url) ? !/\/index-[^/]+$/.test(url) : started()) return;
+    if (missing.push(url) === 1) setTimeout(function () { check(1); }, 800);
+  }, true);
+})();
