@@ -196,13 +196,13 @@ function StorybookFooter({ language }: { language: 'en' | 'ro' }) {
         <div className="flex flex-wrap justify-between items-start gap-x-10 gap-y-5 pb-24 sm:pb-10" style={{ paddingTop: 26 }}>
           <div className="flex flex-col gap-1.5" style={{ fontFamily: 'var(--ui)', fontSize: 13, fontWeight: 500, color: 'var(--text-mute)' }}>
             <p className="m-0">
-              © {new Date().getFullYear()} The RoStory · {en ? 'Made in Bucharest, with field notes from everywhere.' : 'Făcut în București, cu note de teren de pretutindeni.'}
+              {/* From 2028 on, the second year is the current one. */}
+              © 2026–{Math.max(2027, new Date().getFullYear())} The RoStory · {en ? 'Made in Bucharest, inspired from everywhere.' : 'Creat în București, inspirat de pretutindeni.'}
             </p>
             {/* Site-wide AI disclosure; each story also says it beside its
                 title. See aiPhrase in EditorialArticle. */}
             <p className="m-0">
-              {en ? 'Every picture and film here is made with AI: ' : 'Toate imaginile și filmele de aici sunt realizate cu AI: '}
-              <Link to="/terms#pictures" className="rs-underline">{en ? 'illustrations, not photographs' : 'ilustrații, nu fotografii'}</Link>.
+              <Link to="/terms#pictures" className="rs-underline">{en ? 'Visuals created with AI' : 'Imagini și clipuri generate cu AI'}</Link>.
             </p>
           </div>
           <figure className="m-0 max-w-[560px]" style={{ color: 'var(--text-dim)' }}>
