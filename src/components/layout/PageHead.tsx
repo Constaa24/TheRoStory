@@ -5,7 +5,7 @@ import { localizedPath, ogLocaleFor } from "@/lib/locale";
 import { storageOgImage, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "@/lib/image-url";
 
 interface PageHeadProps {
-  /** Page title — will be suffixed with ": The RoStory" automatically */
+  /** Page title — will be suffixed with " - The RoStory" automatically */
   title: string;
   /** Meta description (~155 chars max) */
   description: string;
@@ -79,7 +79,7 @@ export const PageHead: React.FC<PageHeadProps> = ({
   const canonicalUrl = canonical || localized(language);
   const enUrl = localized("en");
   const roUrl = localized("ro");
-  const fullTitle = `${title}: ${SITE_NAME}`;
+  const fullTitle = `${title} - ${SITE_NAME}`;
   // Cropped to exactly the 1200x630 the tags below declare. Passing the raw
   // storage object made those declarations false and, at 7 MB, put the larger
   // covers over X's 5 MB ceiling. Local assets pass through untouched.

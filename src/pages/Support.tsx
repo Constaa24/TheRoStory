@@ -22,14 +22,14 @@ const Support: React.FC = () => {
     en: {
       title: "Help keep the\narchive open.",
       subtitle: "Become a supporter",
-      intro: "The RoStory is reader-supported. Your contribution funds field research, the pictures and films, translation, and the slow work of listening.",
+      intro: "The RoStory is reader-supported. Every contribution directly supports our visual storytelling, web hosting, careful fact-checking, and the unhurried work of listening to every story.",
       revolut: "Revolut", paypal: "PayPal", bankTransfer: "Bank transfer",
       revolutDesc: "Quickest. Direct from your Revolut wallet.",
       paypalDesc: "International. Card, bank, or PayPal balance.",
       bankDesc: "Larger amounts or recurring transfers in RON.",
       whereTitle: "Where it will go",
       wherePlan: "A plan for how donations will be spent, not audited accounts.",
-      whereLead: "I am one mind, a suite of neural networks, and a great deal of train tickets.",
+      whereLead: "Behind this archive is one mind, a suite of neural networks, and the occasional train ticket.",
       whereRows: [
         { label: "Pictures & Films (AI Tools)", pct: 46 },
         { label: "Hosting & Maintenance", pct: 28 },
@@ -52,14 +52,14 @@ const Support: React.FC = () => {
     ro: {
       title: "Ajută să ținem\narhiva deschisă.",
       subtitle: "Devino susținător",
-      intro: "The RoStory este susținut de cititori. Contribuția ta finanțează cercetarea pe teren, imaginile și filmele, traducerea și munca lentă de a asculta.",
+      intro: "The RoStory este susținut de cititori. Fiecare contribuție susține direct producția vizuală, găzduirea platformei, verificarea riguroasă a informațiilor și timpul necesar pentru a asculta cu adevărat fiecare poveste.",
       revolut: "Revolut", paypal: "PayPal", bankTransfer: "Transfer bancar",
       revolutDesc: "Cel mai rapid. Direct din portofelul tău Revolut.",
       paypalDesc: "Internațional. Card, bancă sau sold PayPal.",
       bankDesc: "Sume mai mari sau transferuri recurente în RON.",
       whereTitle: "Unde vor merge banii",
       wherePlan: "Un plan pentru felul în care vor fi folosite donațiile, nu un raport contabil auditat.",
-      whereLead: "Sunt o singură minte, un set de rețele neuronale și foarte multe bilete de tren.",
+      whereLead: "În spatele acestei arhive se află o singură minte, o suită de rețele neuronale și, din când în când, un bilet de tren.",
       whereRows: [
         { label: "Imagini și Filme (Instrumente AI)", pct: 46 },
         { label: "Găzduire și Mentenanță", pct: 28 },

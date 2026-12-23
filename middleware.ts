@@ -182,7 +182,7 @@ const cardHtml = ({ title, description, image, path, language, open, story }: Ca
 <html lang="${language}">
 <head>
 <meta charset="utf-8" />
-<title>${t}: ${SITE_NAME}</title>
+<title>${t} - ${SITE_NAME}</title>
 <meta name="description" content="${d}" />
 <link rel="canonical" href="${url}" />
 <link rel="alternate" hreflang="en" href="${enUrl}" />
@@ -261,8 +261,8 @@ export const PAGE_CARDS: Record<string, Record<Lang, { title: string; descriptio
     ro: { title: "Povestea mea", description: "Povestea din spatele The RoStory — de ce există acest proiect, cine este în spatele lui și dragostea pentru România." },
   },
   "/support": {
-    en: { title: "Become a supporter", description: "The RoStory is reader-supported. Your contribution funds field research, the pictures and films, translation, and the slow work of listening." },
-    ro: { title: "Devino susținător", description: "The RoStory este susținut de cititori. Contribuția ta finanțează cercetarea pe teren, imaginile și filmele, traducerea și munca lentă de a asculta." },
+    en: { title: "Become a supporter", description: "The RoStory is reader-supported. Every contribution directly supports our visual storytelling, web hosting, careful fact-checking, and the unhurried work of listening to every story." },
+    ro: { title: "Devino susținător", description: "The RoStory este susținut de cititori. Fiecare contribuție susține direct producția vizuală, găzduirea platformei, verificarea riguroasă a informațiilor și timpul necesar pentru a asculta cu adevărat fiecare poveste." },
   },
   "/contact-us": {
     en: { title: "Contact Us", description: "Have a question or a story to share? We'd love to hear from you!" },
