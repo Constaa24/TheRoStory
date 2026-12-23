@@ -86,14 +86,16 @@ const MyStory: React.FC = () => {
             <h1 className="rs-display" style={{ fontSize: 'clamp(56px, 8vw, 124px)', lineHeight: 0.92, letterSpacing: '-0.025em' }}>{t.title}</h1>
             <p className="m-0 font-display italic" style={{ fontSize: 'clamp(24px, 2.4vw, 32px)', lineHeight: 1.3, color: 'var(--text)' }}>{t.lead}</p>
           </div>
-          <figure className="m-0 w-full max-w-[520px] justify-self-center min-[1000px]:justify-self-end" style={{ padding: 10, border: '1px solid var(--line)', borderRadius: '50% 50% 24px 24px / 26% 26% 24px 24px' }}>
+          {/* The outline runs 10px (and its own 1px) outside the picture all the
+              way round: the picture's arch, 30% of its height, plus those 11px. */}
+          <figure className="m-0 w-full max-w-[520px] justify-self-center min-[1000px]:justify-self-end" style={{ padding: 10, border: '1px solid var(--line)', borderRadius: '50% 50% 25px 25px / calc(30% + 4.4px) calc(30% + 4.4px) 25px 25px' }}>
             <div className="relative overflow-hidden" style={{ aspectRatio: '4 / 4.4', borderRadius: '50% 50% 14px 14px / 30% 30% 14px 14px', background: 'var(--paper)' }}>
               <picture>
-                <source type="image/avif" srcSet="/hero/salina.avif" />
-                <source type="image/webp" srcSet="/hero/salina.webp" />
+                <source type="image/avif" srcSet="/hero/my-story-560.avif 560w, /hero/my-story.avif 1120w" sizes="(min-width: 580px) 498px, calc(100vw - 62px)" />
+                <source type="image/webp" srcSet="/hero/my-story-560.webp 560w, /hero/my-story.webp 1120w" sizes="(min-width: 580px) 498px, calc(100vw - 62px)" />
                 <img
-                  src="/hero/salina.jpg"
-                  alt={en ? 'Illustration: the salt galleries of Salina Turda' : 'Ilustrație: galeriile de sare ale Salinei Turda'}
+                  src="/hero/my-story.jpg"
+                  alt={en ? 'Illustration: a castle on a cliff above a misty mountain valley, at sunset' : 'Ilustrație: un castel pe o stâncă, deasupra unei văi de munte în ceață, la apus'}
                   className="absolute inset-0 w-full h-full object-cover"
                   loading="eager"
                 />
