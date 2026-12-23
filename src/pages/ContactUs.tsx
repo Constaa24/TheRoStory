@@ -182,28 +182,23 @@ const ContactUs: React.FC = () => {
                 ))}
               </div>
             </div>
-            <figure className="m-0 hidden lg:block max-w-[380px]" style={{ padding: 8, border: '1px solid var(--line)', borderRadius: '50% 50% 20px 20px / 22% 22% 20px 20px' }}>
-              <div>
-                <div className="relative overflow-hidden" style={{ aspectRatio: '4 / 3.4', borderRadius: '50% 50% 14px 14px / 18% 18% 14px 14px', background: 'var(--paper)' }}>
-                  <picture>
-                    <source type="image/avif" srcSet="/bucharest_reading_room.avif" />
-                    <source type="image/webp" srcSet="/bucharest_reading_room.webp" />
-                    <img
-                      src="/bucharest_reading_room.jpg"
-                      alt=""
-                      width={1024}
-                      height={1024}
-                      loading="lazy"
-                      decoding="async"
-                      className="absolute inset-0 w-full h-full object-cover"
-                    />
-                  </picture>
-                </div>
+            <div className="hidden lg:block max-w-[380px]" style={{ padding: 8, border: '1px solid var(--line)', borderRadius: '50% 50% 20px 20px / 22% 22% 20px 20px' }}>
+              <div className="relative overflow-hidden" style={{ aspectRatio: '4 / 3.4', borderRadius: '50% 50% 14px 14px / 18% 18% 14px 14px', background: 'var(--paper)' }}>
+                <picture>
+                  <source type="image/avif" srcSet="/bucharest_reading_room.avif" />
+                  <source type="image/webp" srcSet="/bucharest_reading_room.webp" />
+                  <img
+                    src="/bucharest_reading_room.jpg"
+                    alt=""
+                    width={1024}
+                    height={1024}
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                </picture>
               </div>
-              <figcaption style={{ padding: '10px 6px 2px', fontFamily: 'var(--ui)', fontSize: 12, color: 'var(--text-mute)' }}>
-                {en ? 'A reading room, imagined with AI' : 'O sală de lectură, imaginată cu AI'}
-              </figcaption>
-            </figure>
+            </div>
           </div>
 
           {sentFrom ? (
