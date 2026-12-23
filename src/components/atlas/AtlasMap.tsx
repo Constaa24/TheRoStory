@@ -722,7 +722,7 @@ const AtlasMap: React.FC<Props> = ({
               <svg className="at-ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5 11 4 6 6.5 1 4z" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" /><path d="M1 6.2 6 8.7l5-2.5M1 8.4l5 2.5 5-2.5" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" /></svg>
               {copy.lblLayers}
             </button>
-            <div className="at-pop" id="at-pop-layers" ref={layerPop.popRef} hidden={!layerPop.open}>
+            <div className="at-pop" id="at-pop-layers" ref={layerPop.popRef} hidden={!layerPop.open} tabIndex={-1}>
               <div className="at-pop-list" role="group" aria-labelledby="at-btn-layers">
                 {LAYERS.map(([id, labelKey]) => (
                   <button key={id} type="button" className="at-opt" data-layer={id} aria-pressed={layers[id]} onClick={() => onLayer(id)}>

@@ -5,8 +5,10 @@ import type React from 'react';
  * A button-and-popover pair. Opening moves focus to the pressed option (or
  * the first one); Escape, a click outside, or focus leaving closes it.
  * Because opening one popover moves focus out of any other, at most one is
- * ever open. Escape is marked handled (preventDefault) so the page's own
- * Escape — which clears the selection — leaves it alone.
+ * ever open. Give the popover a tabIndex: in Safari it then takes the focus a
+ * tapped option doesn't, and Escape goes on working. Escape is marked
+ * handled (preventDefault) so the page's own Escape — which clears the
+ * selection — leaves it alone.
  */
 export const usePopover = () => {
   const [open, setOpen] = useState(false);
@@ -37,11 +39,17 @@ export const usePopover = () => {
       if (popRef.current?.contains(t) || btnRef.current?.contains(t)) return;
       setOpen(false);
     };
+    // Safari gives a tapped button no focus: it goes to whatever around the
+    // button takes it (the map, the page). That isn't the reader leaving, and
+    // closing here would lose the tap that is still under way.
+    const focusLeft = (e: Event) => {
+      if (!(e.target as Node).contains(popRef.current)) outside(e);
+    };
     document.addEventListener('pointerdown', outside);
-    document.addEventListener('focusin', outside);
+    document.addEventListener('focusin', focusLeft);
     return () => {
       document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('focusin', outside);
+      document.removeEventListener('focusin', focusLeft);
     };
   }, [open]);
 

@@ -104,7 +104,7 @@ const AtlasToolbar: React.FC<Props> = ({
           <button type="button" ref={formatPop.btnRef} className="at-dd-btn" aria-expanded={formatPop.open} aria-controls="at-pop-format" id="at-btn-format" onClick={formatPop.toggle}>
             <span>{copy.lblFormat}</span><span className="at-dd-v">{filters.format ? kindName(filters.format, lang) : copy.all}</span><CaretIcon />
           </button>
-          <div className="at-pop" id="at-pop-format" ref={formatPop.popRef} hidden={!formatPop.open}>
+          <div className="at-pop" id="at-pop-format" ref={formatPop.popRef} hidden={!formatPop.open} tabIndex={-1}>
             <div className="at-pop-list" role="group" aria-labelledby="at-btn-format">
               <button type="button" className="at-opt" aria-pressed={filters.format === null} onClick={() => { onFormat(null); formatPop.close(true); }}>
                 <span>{copy.all}</span><span className="at-opt-n">{total}</span>
