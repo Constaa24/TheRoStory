@@ -6,7 +6,7 @@
 import { pageLanguage } from '../locale';
 import { supabase } from './client';
 import { fetchAllRows, fromRow, fromRows, rowsOf, type Row } from './rows';
-import type { Article, ArticleCard, Category, Journey } from './story';
+import type { Article, ArticleCard, ArticleSubtype, Category, Journey } from './story';
 
 // ---------------------------------------------------------- kept answers
 
@@ -157,15 +157,64 @@ export const fetchViewCounts = async (ids: string[]): Promise<Record<string, num
  */
 export const SEARCH_MIN_LENGTH = 3;
 
+/** A kind of story as the database keeps it. An essay's subtype may be missing. */
+type Kind = { type: Article['type']; subtype?: ArticleSubtype };
+
 /**
- * Published stories with every word of the search, whatever its accents:
+ * What readers call each kind, in either language. The longer names come
+ * first: a "visual essay" is not an essay.
+ */
+const KIND_NAMES: [Kind, string[]][] = [
+  [{ type: 'carousel' }, ['visual essays', 'visual essay', 'eseuri vizuale', 'eseu vizual']],
+  [{ type: 'text', subtype: 'short_story' }, ['short stories', 'short story', 'povestiri', 'povestire']],
+  [{ type: 'text', subtype: 'poetry' }, ['poems', 'poem', 'poetry', 'poeme', 'poezii', 'poezie']],
+  [{ type: 'video' }, ['films', 'film', 'filme', 'movies', 'movie', 'videos', 'video']],
+  [{ type: 'text', subtype: 'essay' }, ['essays', 'essay', 'eseuri', 'eseu']],
+];
+
+/** The kind a search names, and its other words: "poem Eminescu" is a poem, and "eminescu". */
+const kindIn = (query: string): { kind: Kind; rest: string } | null => {
+  const words = ` ${query.toLowerCase().replace(/\s+/g, ' ')} `;
+  for (const [kind, names] of KIND_NAMES) {
+    const name = names.find((n) => words.includes(` ${n} `));
+    if (name) return { kind, rest: words.replace(` ${name} `, ' ').trim() };
+  }
+  return null;
+};
+
+const newestOfKind = async ({ type, subtype }: Kind, limit: number): Promise<ArticleCard[]> => {
+  const ofType = newestFirst(CARD).eq('type', type);
+  const ofKind = subtype ? ofType.or(subtype === 'essay' ? 'subtype.is.null,subtype.eq.essay' : `subtype.eq.${subtype}`) : ofType;
+  return fromRows(rowsOf(await ofKind.limit(limit)));
+};
+
+/**
+ * Published stories with every one of these words, whatever their accents:
  * "Marasesti" finds "Mărășești". The database does the matching
  * (search_articles), because PostgREST's own filters can't fold accents.
+ */
+const withWords = async (words: string, limit: number): Promise<ArticleCard[]> =>
+  fromRows(rowsOf(await supabase.rpc('search_articles', { p_query: words, p_limit: limit })));
+
+/**
+ * What the search box finds. A story's text doesn't say what kind it is, so
+ * a search that names one ("poem", "film Brașov") is given the stories of
+ * that kind first, then any others with those words.
  */
 export const searchArticles = async (query: string, limit = 6): Promise<ArticleCard[]> => {
   const q = query.trim();
   if (q.length < SEARCH_MIN_LENGTH) return [];
-  return fromRows(rowsOf(await supabase.rpc('search_articles', { p_query: q, p_limit: limit })));
+  const named = kindIn(q);
+  if (!named) return withWords(q, limit);
+  const { kind, rest } = named;
+  const isOfKind = (a: ArticleCard) => a.type === kind.type && (!kind.subtype || (a.subtype || 'essay') === kind.subtype);
+  const [ofKind, others] = await Promise.all([
+    rest.length < SEARCH_MIN_LENGTH
+      ? newestOfKind(kind, limit)
+      : withWords(rest, 50).then((found) => found.filter(isOfKind)),
+    withWords(q, limit),
+  ]);
+  return [...new Map([...ofKind, ...others].map((a) => [a.id, a])).values()].slice(0, limit);
 };
 
 // -------------------------------------------------------------- journeys

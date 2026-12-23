@@ -2,10 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeClient, step, type Asked } from '@/test/fake-client';
 
 const db = fakeClient();
-vi.mock('./client', () => ({ supabase: { from: (table: string) => db.from(table) } }));
+vi.mock('./client', () => ({
+  supabase: {
+    from: (table: string) => db.from(table),
+    rpc: (name: string, args: object) => (db.from(name) as { asking: (args: object) => unknown }).asking(args),
+  },
+}));
 const {
   fetchArchiveIndex, fetchArticlesPage, fetchArticleText, fetchCategories, fetchJourneyStop, fetchRandomArticle, fetchRelatedArticles,
-  invalidatePublicContentCache,
+  invalidatePublicContentCache, searchArticles,
 } = await import('./archive');
 
 const at = (path: string) => window.history.replaceState({}, '', path);
@@ -91,6 +96,67 @@ describe('a story at random', () => {
     at('/article/a');
     index('a');
     expect(await fetchRandomArticle()).toBeNull();
+  });
+});
+
+describe('the search', () => {
+  const words = (q: Asked) => (step(q, 'asking')?.[0] as { p_query: string } | undefined)?.p_query;
+  /** The archive: `listed` answers a list of one kind, `found` a search for these words. */
+  const archive = (listed: object[], found: Record<string, object[]> = {}) => {
+    db.reply = (q) => ({ data: q.table === 'search_articles' ? found[words(q)!] ?? [] : listed });
+  };
+  const ids = async (query: string, limit?: number) => (await searchArticles(query, limit)).map((a) => a.id);
+
+  it('asks for the words as they were typed', async () => {
+    archive([], { 'Marasesti 1917': [{ id: 'a' }] });
+    expect(await ids('  Marasesti 1917 ')).toEqual(['a']);
+    expect(db.asked.map((q) => step(q, 'asking'))).toEqual([[{ p_query: 'Marasesti 1917', p_limit: 6 }]]);
+    expect(await ids('ma')).toEqual([]);
+    expect(db.asked).toHaveLength(1);
+  });
+
+  it.each([
+    ['Poem', 'text', 'subtype.eq.poetry'],
+    ['poezii', 'text', 'subtype.eq.poetry'],
+    ['a short story', 'text', 'subtype.eq.short_story'],
+    ['povestiri', 'text', 'subtype.eq.short_story'],
+    ['Eseu', 'text', 'subtype.is.null,subtype.eq.essay'],
+    ['visual  essays', 'carousel', undefined],
+    ['eseu vizual', 'carousel', undefined],
+    ['film', 'video', undefined],
+  ])('"%s" brings the stories of that kind', async (query, type, subtype) => {
+    archive([{ id: 'one' }]);
+    expect(await ids(query)).toEqual(['one']);
+    const list = db.asked.find((q) => q.table === 'articles')!;
+    expect(list.steps).toContainEqual(['eq', 'is_published', true]);
+    expect(list.steps).toContainEqual(['eq', 'type', type]);
+    expect(step(list, 'or')?.[0]).toBe(subtype);
+  });
+
+  it('puts them before the stories that only use the word, each once', async () => {
+    archive([{ id: 'f1' }, { id: 'f2' }], { film: [{ id: 'mentions' }, { id: 'f2' }, { id: 'also' }] });
+    expect(await ids('film')).toEqual(['f1', 'f2', 'mentions', 'also']);
+    expect(await ids('film', 3)).toEqual(['f1', 'f2', 'mentions']);
+  });
+
+  it('looks for the other words among them', async () => {
+    archive([], { eminescu: [
+      { id: 'essay', type: 'text', subtype: null }, { id: 'poem', type: 'text', subtype: 'poetry' }, { id: 'film', type: 'video' },
+    ] });
+    expect(await ids('poem Eminescu')).toEqual(['poem']);
+    expect(await ids('Eminescu essay')).toEqual(['essay']);
+    expect(await ids('film Eminescu')).toEqual(['film']);
+  });
+
+  it('a word that only looks like a kind is just a word', async () => {
+    archive([{ id: 'none' }], { filmmaker: [{ id: 'a' }] });
+    expect(await ids('filmmaker')).toEqual(['a']);
+    expect(db.asked.every((q) => q.table === 'search_articles')).toBe(true);
+  });
+
+  it('that fails is an error, not "no stories found"', async () => {
+    db.reply = () => ({ error: new Error('lost') });
+    await expect(searchArticles('poem')).rejects.toThrow('lost');
   });
 });
 
